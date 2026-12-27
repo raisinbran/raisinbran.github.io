@@ -240,7 +240,7 @@
 /* The script adds this after the first selection, so nothing moves on page load. */
 @media (prefers-reduced-motion: no-preference) {
   .bookmarks-animate .bookmark {
-    transition: flex-grow .35s ease, margin .35s ease, box-shadow .35s ease;
+    transition: flex-grow .35s ease, margin .35s ease, box-shadow .35s ease, transform .35s ease;
   }
 
   .bookmarks-animate .bookmark img {
@@ -397,16 +397,18 @@
     transform: translate(-50%, -50%) scale(var(--picture-scale, 1));
   }
 
-  /* The picture grows with its own bookmark, on hover and when chosen, not with the row. */
+  /* The picture grows with its own bookmark when chosen, not with the row. */
   .has-bookmarks .bookmark[aria-current] {
     --picture-scale: 1.13;
   }
 }
 
+/* A hovered bookmark scales as a whole, so its picture grows exactly as much as it does. */
 @media (min-width: 721px) and (min-height: 501px) and (hover: hover) {
-  .has-bookmarks .bookmark:hover {
-    --picture-scale: 1.13;
-    margin-bottom: 0;
+  .has-bookmarks .bookmark:not([aria-current]):hover {
+    z-index: 1;
+    transform: scale(var(--hover-scale, 1.02));
+    transform-origin: 50% 0;
   }
 }
 
