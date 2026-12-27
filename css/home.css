@@ -302,7 +302,7 @@
   }
 }
 
-/* A project open makes the row 232 px tall, the open or hovered bookmark 262. */
+/* A project open makes the row 232 px tall, the open bookmark 262. */
 @media (min-width: 721px) and (min-height: 501px) {
 
   .has-bookmarks .bookmarks--page {
@@ -322,9 +322,10 @@
   }
 }
 
-@media (min-width: 721px) and (min-height: 501px) and (hover: hover) {
-  .has-bookmarks .bookmarks--page .bookmark:not([aria-current], .bookmark--logo):hover {
-    margin-bottom: 0;
+/* With a project open, hover scales a closed bookmark from 232 px to the open one's 262. */
+@media (min-width: 721px) and (min-height: 501px) {
+  .has-bookmarks .bookmarks--page:not(.bookmarks--home) .bookmark {
+    --hover-scale: 1.129;
   }
 }
 
@@ -405,7 +406,7 @@
 
 /* A hovered bookmark scales as a whole, so its picture grows exactly as much as it does. */
 @media (min-width: 721px) and (min-height: 501px) and (hover: hover) {
-  .has-bookmarks .bookmark:not([aria-current]):hover {
+  .has-bookmarks .bookmark:not([aria-current], .bookmark--logo):hover {
     z-index: 1;
     transform: scale(var(--hover-scale, 1.02));
     transform-origin: 50% 0;
