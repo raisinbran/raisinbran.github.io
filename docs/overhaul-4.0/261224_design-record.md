@@ -2,7 +2,7 @@
 
 The fourth major overhaul of this website, with changes to Portfolio Studio where the site depends on them. This record holds the design decisions, the reasoning behind them, and what is still undecided. It is updated until the overhaul is complete.
 
-Last updated: 2026-12-26, about 3:10 AM Pacific. All times below are Pacific. The [overhaul plan](261224_overhaul-plan.md) gives the build order. Where the two differ, this record is newer.
+Last updated: 2026-12-26, about 7:50 PM Pacific. All times below are Pacific. The [overhaul plan](261224_overhaul-plan.md) gives the build order. Where the two differ, this record is newer.
 
 ## How to read and update this
 
@@ -22,10 +22,11 @@ The owner approved building on Dec 25.
 | Site at the root address ([PR 92](https://github.com/raisinbran/raisinbran.github.io/pull/92)) | Merged, and the repository is renamed |
 | Smaller Caltrain videos ([PR 95](https://github.com/raisinbran/raisinbran.github.io/pull/95)) | Merged |
 | One projects catalog, one page template, one Projects section in Studio ([PR 96](https://github.com/raisinbran/raisinbran.github.io/pull/96), [PR 97](https://github.com/raisinbran/raisinbran.github.io/pull/97), [PR 99](https://github.com/raisinbran/raisinbran.github.io/pull/99)) | Merged |
-| Video step in Studio ([PR 98](https://github.com/raisinbran/raisinbran.github.io/pull/98)) | Open draft |
+| Video step in Studio ([PR 98](https://github.com/raisinbran/raisinbran.github.io/pull/98)) | Open draft. The latest review asks for changes |
 | Bookmark row ([PR 100](https://github.com/raisinbran/raisinbran.github.io/pull/100)) | Merged into `feature/overhaul-4.0`, not on the live site |
-| Bookmark behavior ([PR 101](https://github.com/raisinbran/raisinbran.github.io/pull/101)) | Open draft against the feature branch while the design is still changing |
-| Loading bloom on the bookmark row ([PR 103](https://github.com/raisinbran/raisinbran.github.io/pull/103)) | Open draft, not on the live site |
+| Bookmark behavior ([PR 101](https://github.com/raisinbran/raisinbran.github.io/pull/101)) | Open draft against the feature branch. Reviewed and approved, not on the live site |
+| Loading bloom on the bookmark row ([PR 103](https://github.com/raisinbran/raisinbran.github.io/pull/103)) | Open draft on top of PR 101. Reviewed and approved, not on the live site |
+| Logo bookmark in place of the top bar ([PR 104](https://github.com/raisinbran/raisinbran.github.io/pull/104)) | Open draft on top of PR 103. Reviewed and approved, not on the live site |
 | Photography inside the main page | Not built. Waiting for its layout to settle |
 
 ## Decided
@@ -189,7 +190,9 @@ No new repository named `design` should be created, because that would break the
 | Should bookmarks have a shape, such as a notched ribbon? | **Suggested:** keep them square. |
 | Do title strips stay on every group, "Archival Work" included? | Not decided. |
 | Are the photos at home in color? | Drawn in color, since nothing is selected. No answer yet. |
-| How does the logo bookmark work on narrow screens and phones? | Not drawn. |
+| How does the logo bookmark work on narrow screens and phones? | Not drawn. The draft in [PR 104](https://github.com/raisinbran/raisinbran.github.io/pull/104) keeps the top bar below 992 px wide, where the logo squeezed the other bookmarks to about 50 px. That was a choice made while building, not the owner's. |
+| Is the hover effect right on the home row? | A hovered photo grows about 13% while its bookmark barely grows or does not grow. Waiting for the owner to look ([PR 101](https://github.com/raisinbran/raisinbran.github.io/pull/101)). |
+| Should the large name heading above the row stay? | The draft keeps it, so the name appears twice. |
 | Is the open bookmark distinct enough, and does a dark one blend into dark content below? | Raised. Height and shadow have been adjusted since. A thin light outline was proposed, and a white border was then rejected. |
 | How does the Photography background get its colors? | It should follow the photos, perhaps as a moving average, and Spotify's album colors were raised as a model. **Suggested:** pick strong colors the way Android's Palette tool does, in the darker variant. It can work in the visitor's browser without Studio. |
 | When does the new main page go live? | **Suggested:** when at least two newer projects have content that may be shown. **Judgment.** |
@@ -226,3 +229,4 @@ Read while comparing the project area and long-project navigation:
 | 2026-12-24 | Record started. Covers Dec 23, 10:50 AM through Dec 24, 9 PM, plus the Home editor layout from Dec 22. |
 | 2026-12-25 | Added one main page, the bookmark design, Photography on the main page, videos, and the state of the build. |
 | 2026-12-26 | Added the loading light, the three effects, and the final logo bookmark and home state, which replace the navigation bar. |
+| 2026-12-26 | Updated the state of the build and added the questions it raised about narrow screens, hover and the name heading. |
