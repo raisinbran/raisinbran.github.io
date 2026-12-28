@@ -1,9 +1,10 @@
 import { Button, Group, Image, Modal, Stack, Table, Text } from "@mantine/core";
 import { Fragment, useState } from "react";
-import type { ConvertedImage, HiddenKind, ImportedMedia } from "../../backend/api/api";
+import type { ConvertedImage, FileChoices, ImportedMedia } from "../../backend/api/api";
 import { colorChanges, imageRows } from "../../shared/image-facts";
 import { call, runShowingErrors } from "../app/portfolio";
 import { KeepHidden } from "./KeepHidden";
+import { Protect } from "./Protect";
 
 interface ImageWindowProps {
   images: ConvertedImage[];
@@ -14,7 +15,7 @@ interface ImageWindowProps {
 /** Shows what importing changed in each image, before any of them enters the website folder. */
 export function ImageWindow({ images: converted, onAdd, onClose }: ImageWindowProps) {
   const [images, setImages] = useState(converted);
-  const [keeps, setKeeps] = useState<Record<number, HiddenKind[]>>({});
+  const [choices, setChoices] = useState<Record<number, FileChoices>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const color = images.some(({ change }) => colorChanges(change));
@@ -31,15 +32,16 @@ export function ImageWindow({ images: converted, onAdd, onClose }: ImageWindowPr
       await call(window.portfolio["media.discard"]());
       onClose();
     });
-  const keepHidden = (at: number, keep: HiddenKind[]) =>
+  const choose = (at: number, choice: FileChoices) =>
     act(async () => {
+      const next = { ...choices[at], ...choice };
       // The box answers at once; the table follows when the image is converted again.
-      setKeeps({ ...keeps, [at]: keep });
+      setChoices({ ...choices, [at]: next });
       try {
-        const change = await call(window.portfolio["media.keep"](at, keep));
+        const change = await call(window.portfolio["media.change"](at, next));
         setImages(images.map((image, index) => (index === at ? { ...image, change } : image)));
       } catch (error) {
-        setKeeps(keeps);
+        setChoices(choices);
         throw error;
       }
     });
@@ -98,19 +100,26 @@ export function ImageWindow({ images: converted, onAdd, onClose }: ImageWindowPr
                     </Table.Td>
                   ))}
                 </Table.Tr>
-                {change.from?.hidden.some((kind) => kind !== "rights") && (
-                  <Table.Tr>
-                    <Table.Td />
-                    <Table.Td colSpan={rows[at].length + 1}>
+                <Table.Tr>
+                  <Table.Td />
+                  <Table.Td colSpan={rows[at].length + 1}>
+                    <Stack gap="xs">
+                      <Protect
+                        file={change}
+                        protect={choices[at]?.protect ?? change.protect}
+                        corner={choices[at]?.corner}
+                        busy={busy}
+                        onChange={(choice) => void choose(at, choice)}
+                      />
                       <KeepHidden
                         file={change.from}
-                        keep={keeps[at] ?? []}
+                        keep={choices[at]?.keep ?? []}
                         busy={busy}
-                        onChange={(keep) => void keepHidden(at, keep)}
+                        onChange={(keep) => void choose(at, { keep })}
                       />
-                    </Table.Td>
-                  </Table.Tr>
-                )}
+                    </Stack>
+                  </Table.Td>
+                </Table.Tr>
               </Fragment>
             ))}
           </Table.Tbody>

@@ -48,8 +48,8 @@ export interface PortfolioApi {
    * waits in `clips`. The catalog itself changes only on Save.
    */
   "media.import"(section: MediaSection, ownerId: string): R<ImportedFiles | null>;
-  /** Converts the image at this place in the list again, with only these kinds of hidden data. */
-  "media.keep"(index: number, keep: HiddenKind[]): R<ImageChange>;
+  /** Converts the image at this place in the list again with these choices. */
+  "media.change"(index: number, choices: FileChoices): R<ImageChange>;
   /** Writes the converted images under the site and returns their catalog paths. */
   "media.add"(): R<ImportedMedia[]>;
   /** Forgets the converted images. */
@@ -123,11 +123,29 @@ export interface ImageFacts {
   keepable: HiddenKind[];
 }
 
+/** What Studio puts on a file against copying: two visible marks and two notes inside the file. */
+export type Protection = "corner" | "tiled" | "copyright" | "ai";
+
+/** Where the corner watermark goes. */
+export type Corner = "bottom-right" | "bottom-left" | "top-right" | "top-left";
+
+/** What the owner chose for one file; what is missing follows Settings. */
+export interface FileChoices {
+  /** The original's hidden data to copy; none when missing. */
+  keep?: HiddenKind[];
+  protect?: Protection[];
+  /** Bottom right when missing. */
+  corner?: Corner;
+}
+
 export interface ImageChange {
   /** The original, or null when its header cannot be read. */
   from: ImageFacts | null;
   to: ImageFacts;
-  watermark: boolean;
+  /** What the owner or Settings asked for. */
+  protect: Protection[];
+  /** What the finished image really has. */
+  protections: Protection[];
 }
 
 /** A video the backend has registered. The UI never sees its path. */
@@ -237,11 +255,9 @@ export interface Orientation {
   straighten: number;
 }
 
-export interface Recipe extends Orientation {
+export interface Recipe extends Orientation, FileChoices {
   /** Fractions of the proxy image, which shows the safe rectangle; none keeps all of it. */
   crop?: { x: number; y: number; width: number; height: number };
-  /** The original's hidden data to copy; none when missing. */
-  keep?: HiddenKind[];
 }
 
 /** A `portfolio://preview/` image held in memory by the backend. */
@@ -285,13 +301,12 @@ export interface PhotoChange {
 }
 
 export interface ImageSettings {
-  /** Written into every image the app adds, as EXIF and XMP. */
+  /** The words of the copyright and the AI notice, written as EXIF and XMP. */
   rights: { author: string; copyright: string; usageTerms: string };
-  watermark: {
-    text: string;
-    /** Draws the grape logo and the text in the bottom right corner. */
-    corner: boolean;
-  };
+  /** Stands beside the grape logo in the corner, and alone in the tiles. */
+  watermark: { text: string };
+  /** What a new file gets unless its own choices differ. */
+  protect: { images: Protection[] };
 }
 
 export interface AppSettings extends ImageSettings {

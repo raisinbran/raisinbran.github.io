@@ -13,6 +13,7 @@ import os from "node:os";
 import path from "node:path";
 import { _electron as electron } from "playwright";
 import { afterEach, beforeEach, expect, it } from "vitest";
+import type { Recipe } from "../api/api";
 import { FFMPEG, makeTestClip } from "./test-clips";
 import { probeVideo } from "./encode";
 
@@ -204,7 +205,8 @@ it("shows what importing changes in an image before anything enters the website 
       ...["Chosen file", "103 KB", "569 × 600", "JPEG", "Rights, other", ""],
     ]);
     expect(await row("Website image")).toEqual([
-      ...["Website image", expect.stringMatching(/KB$/), "569 × 600", "WebP", "Rights", "Added"],
+      ...["Website image", expect.stringMatching(/KB$/), "569 × 600", "WebP", "Rights"],
+      "Corner and tiled watermark, copyright, AI notice",
     ]);
     expect(existsSync(inside("site/images"))).toBe(false);
 
@@ -213,6 +215,12 @@ it("shows what importing changes in an image before anything enters the website 
     await expect.poll(async () => (await row("Website image"))[4], SLOW).toBe("Rights, other");
     await page.keyboard.press("Tab");
     await page.getByRole("tooltip").getByText("Anyone can read its captions").waitFor();
+
+    // One file can go without a protection that Settings has on, and keeps the other choice.
+    await window.getByRole("switch", { name: "Tiled watermark" }).uncheck();
+    await expect
+      .poll(async () => (await row("Website image")).slice(4), SLOW)
+      .toEqual(["Rights, other", "Corner watermark, copyright, AI notice"]);
 
     await window.getByRole("button", { name: "Add image" }).click();
     // The videos of the same import follow.
@@ -258,10 +266,20 @@ it("shows the changes in the Photo Editor and Add all drafts, and still adds one
     await expect
       .poll(() => batch.getByRole("row", { name: "Hidden data" }).first().innerText(), SLOW)
       .toMatch(/Rights, other$/);
+    const corners = batch.getByLabel("Watermark corner");
+    await corners.last().selectOption("Bottom left");
+    await corners.first().selectOption("Top left");
+    await batch.getByRole("switch", { name: "Corner watermark" }).first().uncheck();
+    await expect.poll(() => corners.first().isDisabled()).toBe(true);
+    await expect
+      .poll(() => batch.getByRole("row", { name: "Protections" }).first().innerText(), SLOW)
+      .toMatch(/Tiled watermark, copyright, AI notice$/);
     await batch.getByRole("button", { name: "Cancel" }).click();
     await batch.waitFor({ state: "detached" });
 
     expect(await page.getByLabel("Other", { exact: true }).isChecked()).toBe(true);
+    expect(await page.getByRole("switch", { name: "Corner watermark" }).isChecked()).toBe(false);
+    expect(await page.getByLabel("Watermark corner").inputValue()).toBe("top-left");
     await page.getByLabel("Engineering", { exact: true }).check();
     await page.getByLabel("Photography", { exact: true }).uncheck();
     await page.getByLabel("Description").fill("a signal");
@@ -271,4 +289,9 @@ it("shows the changes in the Photo Editor and Add all drafts, and still adds one
     await studio.close();
   }
   expect(existsSync(inside("site/images/Photography/IMG_0355_edit_crop.webp"))).toBe(true);
+  // Editing either photo again starts from its own choices.
+  const stored = JSON.parse(readFileSync(inside("user/photos.json"), "utf8"));
+  const [added] = Object.values<{ recipe: Recipe }>(stored.originals);
+  expect(added.recipe).toMatchObject({ corner: "top-left", protect: ["tiled", "copyright", "ai"] });
+  expect(stored.drafts).toMatchObject([{ recipe: { corner: "bottom-left" } }]);
 }, 90_000);

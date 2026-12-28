@@ -73,8 +73,8 @@ const handlers: PortfolioApi = {
   async "settings.get"() {
     return ok(readSettings());
   },
-  async "settings.set"({ rights, watermark }) {
-    writeSettings({ ...readSettings(), rights, watermark });
+  async "settings.set"({ rights, watermark, protect }) {
+    writeSettings({ ...readSettings(), rights, watermark, protect });
     return ok(readSettings());
   },
   ...photoHandlers(() => mainWindow, openFolder, clips),

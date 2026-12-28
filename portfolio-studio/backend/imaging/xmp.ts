@@ -1,3 +1,5 @@
+import type { ImageSettings, Protection } from "../api/api";
+
 const TEXTS = ["title", "description", "subject"] as const;
 
 /**
@@ -16,4 +18,50 @@ export function textsInXmp(xmp: string): string {
         : `<rdf:Alt><rdf:li xml:lang="x-default">${items[0]}</rdf:li></rdf:Alt>`;
     return `<dc:${name}>${list}</dc:${name}>`;
   }).join("");
+}
+
+export const escapeXml = (text: string) =>
+  text.replace(
+    /[<>&"']/g,
+    (character) =>
+      ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" })[character]!,
+  );
+
+// The PLUS DataMining value that prohibits AI and machine learning training on the image.
+const AI_TRAINING_PROHIBITED = "http://ns.useplus.org/ldf/vocab/DMI-PROHIBITED-AIMLTRAINING";
+
+/** The copyright and the notice against AI training, as far as `protect` has them. */
+export function rightsXmp(
+  { author, copyright, usageTerms }: ImageSettings["rights"],
+  protect: Protection[],
+): string {
+  const owner =
+    `<dc:creator><rdf:Seq><rdf:li>${escapeXml(author)}</rdf:li></rdf:Seq></dc:creator>` +
+    `<dc:rights><rdf:Alt><rdf:li xml:lang="x-default">${escapeXml(copyright)}</rdf:li></rdf:Alt></dc:rights>`;
+  const terms =
+    `<xmpRights:UsageTerms><rdf:Alt><rdf:li xml:lang="x-default">${escapeXml(usageTerms)}</rdf:li></rdf:Alt></xmpRights:UsageTerms>` +
+    `<plus:DataMining rdf:resource="${AI_TRAINING_PROHIBITED}"/>`;
+  return (
+    (protect.includes("copyright") ? owner : "") +
+    (protect.length ? `<xmpRights:Marked>True</xmpRights:Marked>` : "") +
+    (protect.includes("ai") ? terms : "")
+  );
+}
+
+/** An XMP block around these elements. */
+export function xmpBlock(elements: string): string {
+  return (
+    `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">` +
+    `<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:xmpRights="http://ns.adobe.com/xap/1.0/rights/" xmlns:plus="http://ns.useplus.org/ldf/xmp/1.0/">` +
+    elements +
+    `</rdf:Description></rdf:RDF></x:xmpmeta>`
+  );
+}
+
+/** The protections that an XMP block really holds, whoever wrote it. */
+export function rightsInXmp(xmp: string): Protection[] {
+  return [
+    ...(/<dc:rights>[\s\S]*?<rdf:li[^>]*>[^<]/.test(xmp) ? (["copyright"] as const) : []),
+    ...(xmp.includes(AI_TRAINING_PROHIBITED) ? (["ai"] as const) : []),
+  ];
 }

@@ -3,8 +3,10 @@ import os from "node:os";
 import path from "node:path";
 import sharp, { type Sharp } from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { ImageSettings } from "../api/api";
-import { analyzeJob, FONT_FAMILY, measureJob, renderJob, SITE_LOGO, type Rendered } from "./render";
+import { CORNERS } from "../../shared/protections";
+import type { ImageSettings, Recipe } from "../api/api";
+import { FONT_FAMILY, SITE_LOGO } from "./marks";
+import { analyzeJob, measureJob, renderJob, type Rendered } from "./render";
 
 const repositoryDir = path.resolve(import.meta.dirname, "../../..");
 const fontFile = path.resolve(import.meta.dirname, "../../assets/fonts/LiberationSans-Bold.ttf");
@@ -14,11 +16,12 @@ const settings: ImageSettings = {
     copyright: "Copyright (c) Test Author",
     usageTerms: "No AI training.",
   },
-  watermark: { text: "Test Author", corner: true },
+  watermark: { text: "Test Author" },
+  protect: { images: ["corner", "copyright", "ai"] },
 };
 
 // The first renders on GitHub's Windows and macOS runners take longer than Vitest's 5 s default.
-const RENDER_TIMEOUT_MS = 30_000;
+const RENDER_TIMEOUT_MS = 90_000;
 
 const render = (file: string, recipe = { rotation: 0, straighten: 0 } as const) =>
   renderJob({ kind: "render", file, recipe, settings, fontFile, siteFolder: repositoryDir });
@@ -74,7 +77,11 @@ const renderFlat = async (level: number) =>
     kind: "render",
     file: await flatImage(level),
     recipe: { rotation: 0, straighten: 0 },
-    settings: { ...settings, watermark: { text: "I", corner: true } },
+    settings: {
+      ...settings,
+      watermark: { text: "I" },
+      protect: { images: ["corner", "copyright", "ai"] },
+    },
     fontFile,
     siteFolder: repositoryDir,
   });
@@ -148,6 +155,31 @@ describe("renderJob", () => {
       expect(xmp).toContain("<rdf:li>Test Author</rdf:li>");
       expect(xmp).toContain("No AI training.");
       expect(xmp).toContain("http://ns.useplus.org/ldf/vocab/DMI-PROHIBITED-AIMLTRAINING");
+    },
+    RENDER_TIMEOUT_MS,
+  );
+
+  // The mark is a choice of corner for each file, and must keep the same distance from its edges.
+  it.each([
+    { shape: "landscape", width: 1000, height: 750 },
+    { shape: "portrait", width: 750, height: 1000 },
+  ])(
+    "puts the corner mark in the chosen corner ($shape)",
+    async ({ width, height }) => {
+      const file = path.join(scratch, `${width}.png`);
+      await sharp({ create: { width, height, channels: 3, background: "#646464" } })
+        .png()
+        .toFile(file);
+      for (const corner of [undefined, ...CORNERS]) {
+        const recipe: Recipe = { rotation: 0, straighten: 0, protect: ["corner"], corner };
+        const image = { kind: "render" as const, file, fontFile, siteFolder: repositoryDir };
+        const mark = await findMark(await renderJob({ ...image, recipe, settings }), 100);
+        const [vertical, horizontal] = (corner ?? "bottom-right").split("-");
+        const x = horizontal === "right" ? width - mark.right : mark.left;
+        const y = vertical === "bottom" ? height - mark.bottom : mark.top;
+        // The margin is 18 px, and WebP blurs the mark's edge by a pixel or two.
+        for (const distance of [x, y]) expect(Math.abs(distance - 18)).toBeLessThanOrEqual(3);
+      }
     },
     RENDER_TIMEOUT_MS,
   );

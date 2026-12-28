@@ -14,22 +14,31 @@ it("lists what importing changes, with color only when it changes", () => {
     ...{ color: "Display P3, 8-bit", hidden: ["place", "date"], keepable: [] },
   };
 
-  expect(imageRows({ from, to, watermark: true })).toEqual([
+  expect(
+    imageRows({ from, to, protect: [], protections: ["corner", "tiled", "copyright"] }),
+  ).toEqual([
     { label: "Size", from: "4.2 MB", to: ["98 KB"] },
     { label: "Resolution", from: "4032 × 3024", to: ["1000 × 750"] },
     { label: "Format", from: "HEIC", to: ["WebP"] },
     { label: "Color", from: "Display P3, 8-bit", to: ["sRGB, 8-bit"] },
     { label: "Hidden data", from: "Place, date", to: ["Rights"] },
-    { label: "Watermark", from: "", to: ["Added"] },
+    { label: "Protections", from: "", to: ["Corner and tiled watermark, copyright"] },
   ]);
-  const same = imageRows({ from: { ...from, color: to.color }, to, watermark: true });
+  const same = imageRows({
+    from: { ...from, color: to.color },
+    to,
+    protect: [],
+    protections: ["corner", "tiled", "copyright"],
+  });
   expect(same.map(({ label }) => label)).not.toContain("Color");
-  expect(imageRows({ from, to, watermark: true }, false)).toHaveLength(5);
+  expect(
+    imageRows({ from, to, protect: [], protections: ["corner", "tiled", "copyright"] }, false),
+  ).toHaveLength(5);
 });
 
 it("says Unknown for an original it could not read, never a guess", () => {
-  const rows = imageRows({ from: null, to, watermark: false });
+  const rows = imageRows({ from: null, to, protect: [], protections: [] });
 
   expect(rows.slice(0, -1).every((row) => row.from === "Unknown")).toBe(true);
-  expect(rows.at(-1)!.to).toEqual(["Not added"]);
+  expect(rows.at(-1)!.to).toEqual(["None"]);
 });

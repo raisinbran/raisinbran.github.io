@@ -1,6 +1,5 @@
 import {
   Button,
-  Checkbox,
   Group,
   SegmentedControl,
   Stack,
@@ -12,8 +11,10 @@ import {
   useMantineColorScheme,
 } from "@mantine/core";
 import { useEffect, useState } from "react";
-import type { AppInfo, ImageSettings, PortfolioView } from "../../backend/api/api";
+import type { AppInfo, ImageSettings, PortfolioView, Protection } from "../../backend/api/api";
+import { PROTECTION_HINTS, PROTECTION_LABELS, PROTECTIONS } from "../../shared/protections";
 import { confirmDiscard } from "../app/editor";
+import { Choice, Hint } from "../app/Choices";
 import { call, runShowingErrors } from "../app/portfolio";
 
 interface SettingsProps {
@@ -43,17 +44,25 @@ export function Settings({ view, onFolderChosen }: SettingsProps) {
     setSaved(false);
     setImages((current) => current && { ...current, rights: { ...current.rights, ...values } });
   };
-  const watermark = (values: Partial<ImageSettings["watermark"]>) => {
+  const watermark = (text: string) => {
     setSaved(false);
-    setImages(
-      (current) => current && { ...current, watermark: { ...current.watermark, ...values } },
-    );
+    setImages((current) => current && { ...current, watermark: { text } });
+  };
+  const protect = (each: Protection, on: boolean) => {
+    setSaved(false);
+    setImages((current) => {
+      if (!current) return current;
+      const chosen = PROTECTIONS.filter((other) =>
+        other === each ? on : current.protect.images.includes(other),
+      );
+      return { ...current, protect: { ...current.protect, images: chosen } };
+    });
   };
 
   async function saveImageSettings() {
     await runShowingErrors(async () => {
-      const { rights, watermark } = await call(window.portfolio["settings.set"](images!));
-      setImages({ rights, watermark });
+      const { rights, watermark, protect } = await call(window.portfolio["settings.set"](images!));
+      setImages({ rights, watermark, protect });
       setSaved(true);
     }, setError);
   }
@@ -98,9 +107,10 @@ export function Settings({ view, onFolderChosen }: SettingsProps) {
       {error && <Text c="red">{error}</Text>}
       {images && (
         <>
-          <Title order={3}>Photo Editor</Title>
+          <Title order={3}>Protections</Title>
           <Text size="sm" c="dimmed">
-            Every image the app adds or replaces gets these, including Edit Image of older photos.
+            Every image the app adds or replaces starts with these, including Edit Image of older
+            photos.
           </Text>
           <TextInput
             label="Author"
@@ -114,7 +124,7 @@ export function Settings({ view, onFolderChosen }: SettingsProps) {
           />
           <Textarea
             label="Usage terms"
-            description="Written into each image with the notice that AI training is not allowed"
+            description="Written with the AI notice, which says that AI training is not allowed"
             autosize
             value={images.rights.usageTerms}
             onChange={(event) => rights({ usageTerms: event.currentTarget.value })}
@@ -122,13 +132,23 @@ export function Settings({ view, onFolderChosen }: SettingsProps) {
           <TextInput
             label="Watermark text"
             value={images.watermark.text}
-            onChange={(event) => watermark({ text: event.currentTarget.value })}
+            onChange={(event) => watermark(event.currentTarget.value)}
           />
-          <Checkbox
-            label="Grape logo and watermark text in the corner"
-            checked={images.watermark.corner}
-            onChange={(event) => watermark({ corner: event.currentTarget.checked })}
-          />
+          <Stack gap="xs" role="group" aria-label="Protections on new images">
+            <Text size="sm" fw={500}>
+              Protections on new images (rec: on)
+            </Text>
+            {PROTECTIONS.map((each) => (
+              <Choice
+                key={each}
+                label={PROTECTION_LABELS[each]}
+                checked={images.protect.images.includes(each)}
+                onChange={(on) => protect(each, on)}
+              >
+                <Hint kind="info" about={PROTECTION_LABELS[each]} text={PROTECTION_HINTS[each]} />
+              </Choice>
+            ))}
+          </Stack>
           <Group>
             <Button onClick={saveImageSettings}>Save settings</Button>
             {saved && <Text c="dimmed">Saved</Text>}

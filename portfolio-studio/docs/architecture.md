@@ -50,6 +50,8 @@ The Photo Editor never sees an original's path. The backend registers each origi
 
 A crop is measured inside the safe rectangle: the largest rectangle with the original's shape that fits inside the straightened photo. The proxy shows exactly that rectangle and the crop handles draw over it, so the frontend needs no rotation geometry and no crop shows blank corners.
 
+A render adds the protections in the recipe's `protect`, or those in Settings when it has none: the corner mark (`backend/imaging/marks.ts`), at the bottom right unless the recipe's `corner` says otherwise, the tiled text (`backend/imaging/tiles.ts`), and the copyright and AI notice (`backend/imaging/xmp.ts`). The tiled text is a tint along the one direction of color that changes neither the brightness seen nor the brightness the file stores, so it can be read only when zoomed in. Its strength is `STRENGTH` in that file.
+
 Every render also reads both files and returns what it changed (`backend/imaging/facts.ts`), so each screen that converts an image shows the real values. Import files keeps the converted images in memory until the owner presses Add in `frontend/media/ImageWindow.tsx`. Add all drafts asks for the change of each draft with `photos.change`, which leaves the editor's own render alone.
 
 Adding a photo writes its image, `data/media-catalog.json` and the photography script in one save. Add and Edit Image need saved edits, because that save checks the files against the loaded revision, as every save does.
