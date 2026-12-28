@@ -150,6 +150,10 @@ describe("project bookmarks on the Home page", () => {
         await second.click();
         await expect.poll(() => row.isVisible()).toBe(false);
         expect(await line.textContent()).toBe(title);
+        // The logo is in the line, once, and the links of the bar it replaces are in the list.
+        const logo = bar.locator(".bookmark-bar-logo");
+        expect(await logo.isVisible()).toBe(true);
+        expect(await page.locator(".site-nav-2026").isVisible()).toBe(false);
         // The project starts right below the line, not under it.
         const lineEnd = await bar.evaluate((element) => element.getBoundingClientRect().bottom);
         expect((await place()) - lineEnd).toBeGreaterThanOrEqual(0);
@@ -160,6 +164,8 @@ describe("project bookmarks on the Home page", () => {
         const list = bar.locator(".bookmarks");
         expect(await list.isVisible()).toBe(true);
         expect(await list.textContent()).toContain("Archival Work");
+        for (const link of ["photography.html", "creativedesign.html"])
+          expect(await list.locator(`a[href^="${link}"]`).first().isVisible()).toBe(true);
         expect(await place()).toBe(before);
         await page.keyboard.press("Escape");
         expect(await list.isVisible()).toBe(false);
@@ -175,6 +181,64 @@ describe("project bookmarks on the Home page", () => {
         await expect.poll(() => line.textContent()).toBe(title);
         await page.evaluate(() => history.back());
         await expect.poll(() => row.isVisible()).toBe(true);
+        expect(await page.locator(".site-nav-2026").isVisible()).toBe(true);
+
+        await second.click();
+        await logo.click();
+        await expect.poll(() => row.isVisible()).toBe(true);
+        expect(page.url()).not.toContain("#");
+      } finally {
+        await browser.close();
+      }
+    },
+    60_000,
+  );
+
+  // A tablet's bookmarks are narrow, and a title that sticks out of one is cut off.
+  it.each([
+    { width: 721, height: 501 },
+    { width: 768, height: 1024 },
+    { width: 991, height: 800 },
+  ])(
+    "gives a $width px wide tablet the logo bookmark, and room for every title",
+    async ({ width, height }) => {
+      const browser = await openHome();
+      try {
+        const page = await browser.firstWindow();
+        await page.setViewportSize({ width, height });
+        await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
+        const row = page.locator(".bookmarks--page");
+        /** The least room between a title and the edge of its bookmark. */
+        const room = (container: typeof row) =>
+          container.locator(".bookmark-text").evaluateAll((titles) =>
+            Math.min(
+              ...titles.flatMap((title) => {
+                const edge = title.closest("a")!.getBoundingClientRect();
+                const range = document.createRange();
+                range.selectNodeContents(title);
+                return [...range.getClientRects()].flatMap((line) => [
+                  line.left - edge.left,
+                  edge.right - line.right,
+                  line.top - edge.top,
+                  edge.bottom - line.bottom,
+                ]);
+              }),
+            ),
+          );
+        expect(await page.locator(".site-nav-2026").isVisible()).toBe(false);
+        expect(await row.locator(".bookmark--logo").isVisible()).toBe(true);
+        await expect.poll(() => room(row), { timeout: 10_000 }).toBeGreaterThan(1);
+
+        await row.locator("a.bookmark:not(.bookmark--logo)").nth(1).click();
+        await expect.poll(() => room(row), { timeout: 10_000 }).toBeGreaterThan(1);
+        await page.evaluate(() => scrollBy(0, 700));
+        const bar = page.locator(".bookmark-bar");
+        await expect.poll(() => bar.isVisible()).toBe(true);
+        expect(await room(bar)).toBeGreaterThan(1);
+
+        await bar.locator(".bookmark--logo").click();
+        await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+        expect(page.url()).not.toContain("#");
       } finally {
         await browser.close();
       }

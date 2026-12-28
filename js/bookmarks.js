@@ -39,6 +39,15 @@ if (brand) {
 const strip = row.cloneNode(true);
 row.classList.add("bookmarks--page");
 bar.append(current, strip);
+if (brand) {
+  // On phones the logo is in the line instead.
+  const home = document.createElement("a");
+  home.className = "bookmark-bar-logo";
+  home.href = brand.getAttribute("href");
+  home.setAttribute("aria-label", brand.getAttribute("aria-label"));
+  home.append(brand.querySelector("img").cloneNode());
+  bar.prepend(home);
+}
 // Right after the row, so on phones the line can take the row's place in the page.
 row.after(bar);
 
@@ -70,6 +79,7 @@ function select(id) {
   const project = here(id);
   for (const other of mount.querySelectorAll("details.project")) other.open = other === project;
   row.classList.toggle("bookmarks--home", !project);
+  document.documentElement.classList.toggle("has-open-project", !!project);
   for (const link of [...row.querySelectorAll("a"), ...strip.querySelectorAll("a")]) {
     if (idOf(link) === id) link.setAttribute("aria-current", "true");
     else link.removeAttribute("aria-current");
@@ -165,7 +175,7 @@ function goHome(event) {
   scrollTo(0, 0);
   update();
 }
-for (const home of document.querySelectorAll(".nav-brand, .bookmark--logo")) home.addEventListener("click", goHome);
+for (const home of document.querySelectorAll(".nav-brand, .bookmark--logo, .bookmark-bar-logo")) home.addEventListener("click", goHome);
 addEventListener("popstate", fromAddress);
 select(addressId());
 sizePictures();
