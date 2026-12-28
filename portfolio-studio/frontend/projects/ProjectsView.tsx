@@ -17,6 +17,7 @@ import { ItemList, ReorderButtons, moveItem, newId, removeItem } from "../app/It
 import { siteImage } from "../app/portfolio";
 import { RichText } from "../app/RichText";
 import { LibraryPicker } from "../media/LibraryPicker";
+import { BookmarkEditor } from "./BookmarkEditor";
 import {
   addMedia,
   grouped,
@@ -223,14 +224,6 @@ function ProjectEditor({ project, onPlace, onEdit, onRemove }: ProjectEditorProp
         onChange={(event) => edit({ context: event.currentTarget.value })}
       />
       <TextInput
-        label="Bookmark subtitle"
-        description="A line under the title on the Home page, such as the location"
-        value={project.bookmark?.text ?? ""}
-        onChange={(event) =>
-          edit({ bookmark: { ...project.bookmark, text: event.currentTarget.value } })
-        }
-      />
-      <TextInput
         label="Cover path"
         placeholder="images/Folder/cover.jpg"
         value={project.cover}
@@ -256,6 +249,7 @@ function ProjectEditor({ project, onPlace, onEdit, onRemove }: ProjectEditorProp
           onChange={(event) => edit({ hero: event.currentTarget.checked })}
         />
       </Group>
+      <BookmarkEditor project={project} onEdit={onEdit} />
       <RichText label="Body" value={project.bodyHtml} onChange={(bodyHtml) => edit({ bodyHtml })} />
       <Group justify="space-between">
         <Title order={5}>Media</Title>
