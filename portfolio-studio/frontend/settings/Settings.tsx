@@ -136,7 +136,7 @@ export function Settings({ view, onFolderChosen }: SettingsProps) {
           />
           <Stack gap="xs" role="group" aria-label="Protections on new images">
             <Text size="sm" fw={500}>
-              Protections on new images
+              Protections on new images (rec: on)
             </Text>
             {PROTECTIONS.map((each) => (
               <Choice
