@@ -2,7 +2,7 @@
 
 The fourth major overhaul of this website, with changes to Portfolio Studio where the site depends on them. This record holds the design decisions, the reasoning behind them, and what is still undecided. It is updated until the overhaul is complete.
 
-Last updated: 2026-12-28, about 1 PM Pacific. All times below are Pacific. The [overhaul plan](261224_overhaul-plan.md) gives the build order. Where the two differ, this record is newer.
+Last updated: 2026-12-28, about 2:30 PM Pacific. All times below are Pacific. The [overhaul plan](261224_overhaul-plan.md) gives the build order. Where the two differ, this record is newer.
 
 ## How to read and update this
 
@@ -28,7 +28,7 @@ The owner approved building on Dec 25.
 | Watermarks on the six site videos ([PR 117](https://github.com/raisinbran/raisinbran.github.io/pull/117)) | Open. No review yet |
 | Phone list, tablet logo and the open bookmark after scrolling ([PR 112](https://github.com/raisinbran/raisinbran.github.io/pull/112)), and the shortened row growing on hover ([PR 113](https://github.com/raisinbran/raisinbran.github.io/pull/113)) | Open against the feature branch. No reviews yet |
 | Bookmark editing and dragged crops in Studio ([PR 118](https://github.com/raisinbran/raisinbran.github.io/pull/118)) | Open against the feature branch. No review yet |
-| Moving content between projects in Studio | Not built. Three ways are drawn, and the owner has not chosen |
+| Moving content between projects in Studio | Not built. Two new ways are drawn, and the owner has not chosen |
 | Photography inside the main page | Not built. Waiting for its layout to settle |
 
 ## Decided
@@ -78,6 +78,8 @@ The owner approved building on Dec 25.
 | On the home row, hovering may zoom the photo, by exactly as much as its bookmark scales up (Dec 26). Built in the draft bookmark changes, at 2% on the home row. That size was chosen while building, not by the owner. | No reason stated. |
 | The small title strip is an optional subtitle, edited in Studio. It shows no years. Caltrain's says "Caltrain" if anything. | No reason stated. |
 | Bookmark titles and text can be changed in Studio. | No reason stated. |
+| A project has one picture, its bookmark's. It comes from the files already imported into Studio. The separate cover and the Hero switch leave the screen (Dec 28). Projects without a bookmark picture start from their old cover. | The cover "should be matching the bookmark picture by default". One picture instead of two matching ones is **Suggested**, because the 4.0 page shows the cover nowhere. |
+| The picture's preview in Studio shows the bookmark closed and open, and both move while it is dragged (Dec 28). | The open bookmark is wider. |
 
 ### Logo bookmark and home
 
@@ -203,6 +205,10 @@ No new repository named `design` should be created, because that would break the
 | Options of equal standing look equal: one text size and one box size. | The owner's rule for all of their apps. |
 | Every protection has a short description behind an (i) button, and warning icons are quiet. | The yellow ones were "rather conspicuous". |
 | Crops are dragged, never typed. | Nobody should have to memorize a syntax. |
+| On and off settings are switches (Dec 28). **Suggested**, and built: checkboxes stay where several items are picked from a set. | Switches are more intuitive to people used to phones. |
+| The default choice in a photo or video window says "(rec)" (Dec 28). | The owner prefers it to "(default)", as in the owner's other apps. |
+| A project is Active or not, in place of Unlist. New projects are Active (Dec 28). **Suggested**, and built: the same switch for photos. | An inactive project stays off the site. |
+| Expanded is removed from the project page (Dec 28). | It has no meaning in the 4.0 layout. |
 | Text fields are as wide as their content needs. | They took an entire row each. |
 | A bookmark's texts have a letter count. Built as 44 for a main title, 36 for an archive one and 28 for a subtitle, measured at the narrowest sizes. It warns and never cuts. | Bookmarks have little room. |
 
@@ -224,13 +230,32 @@ No new repository named `design` should be created, because that would break the
 | Are the photos at home in color? | Drawn in color, since nothing is selected. No answer yet. |
 | Should the large name heading above the row stay? | The draft keeps it, so the name appears twice. |
 | Does a dark open bookmark blend into dark content below? | Raised. Height and shadow have been adjusted since. A thin light outline was proposed, and a white border was then rejected. |
-| What fills the buttons of the phone list? | The dark blue-gray `#24333c` was chosen while building, not by the owner. Three looks are drawn. **Suggested:** the logo bookmark's light `#e9eef1`, with the open one white. |
-| How do photos, videos, text and whole projects move between projects, the archive and Photography in Studio? | Wanted: blocks that are easy to drag anywhere, with a larger change to the app allowed. Three ways are drawn: one list with every project and its content, a board with a column for each project, and dragging on the page itself. **Suggested:** the one list. Text would become blocks in all three. |
+| What fills the buttons of the phone list? | Not decided. The dark blue-gray `#24333c` was chosen while building, not by the owner. Three looks are drawn. **Suggested:** the project's picture across each button, to match the row on a computer. |
+| Are bookmark titles white on a dark shade, or dark on a light one? | Not decided. Both were [measured](#title-colors-measured). **Suggested:** white on dark. |
+| How do photos, videos, text and whole projects move between projects, the archive and Photography in Studio? | Wanted: blocks that are easy to drag anywhere, with a larger change to the app allowed. One long list and a board were drawn first. The scrolling that both need was "kinda a turnoff", and adding photos can happen in a separate gallery of imported files. Two ways are drawn now. Both show every project at once, only the open project's content, and that gallery. In one the bookmarks are in rows on top, in the other in a column at the side. **Suggested:** on top. |
 | How does the Photography background get its colors? | It should follow the photos, perhaps as a moving average, and Spotify's album colors were raised as a model. **Suggested:** pick strong colors the way Android's Palette tool does, in the darker variant. It can work in the visitor's browser without Studio. |
 | When does the new main page go live? | **Suggested:** when at least two newer projects have content that may be shown. **Judgment.** |
 | How can Studio releases that include ffmpeg be published? | [PR 98](https://github.com/raisinbran/raisinbran.github.io/pull/98) stops version tags from publishing a release until ffmpeg's complete source can go with it. **Suggested:** have the automated build make a small ffmpeg with only what is needed. |
 | When is `npm ci` run in `portfolio-studio/` locally? | Approved on Dec 24, "potentially only after" the app is overhauled. On hold until then. |
 | A link to one project leaves it closed on the live page. | Fixed on the prototype branch. Opening projects from the bookmarks is in the draft [PR 101](https://github.com/raisinbran/raisinbran.github.io/pull/101). |
+
+### Title colors, measured
+
+Measured on Dec 28 on the real page, with the project's picture across each phone button and the same shade strength both ways. Contrast is taken at the weakest 1% of the area behind each title. 4.5 is the accessibility minimum.
+
+| | White on dark | Dark on light |
+|---|---|---|
+| Lowest contrast, phone list | 5.7 | 6.7 |
+| Lowest contrast, computer | 5.3 | 5.8 |
+| Phone buttons that lose 40% or more of their side edges against the page | 0 of 10 | 5 of 10 |
+
+Both are readable, and dark titles have slightly more contrast. A light shade makes pictures with a white background fade into the light page, so those buttons lose their shape.
+
+Outside guidance does not name a winner:
+
+- [Nielsen Norman Group on text over images](https://www.nngroup.com/articles/text-over-images/) asks for 4.5 to 1, for the hardest picture when pictures vary, and for a darker background behind white text.
+- [Material Design's older imagery page](https://m1.material.io/style/imagery.html) suggests a dark shade of 20% to 40% or a light one of 40% to 60%, so a light one hides more of the picture.
+- [Arup's project pages](https://www.arup.com/en-us/projects/design-projects/) avoid the question, with dark titles under the pictures.
 
 ## How the home page directions went
 
@@ -265,3 +290,4 @@ Read while comparing the project area and long-project navigation:
 | 2026-12-27 | The home row hover ruling is built in the drafts. Updated the video step and added the question about releases. |
 | 2026-12-28 | Added where the logo goes on phones and tablets, which closes that open question. |
 | 2026-12-28 | Added what Studio does to files, the watermark numbers, rules for Studio's screens, and the open bookmark after scrolling. Two new open questions: the phone list's fill and moving content. |
+| 2026-12-28 | Added switches, "(rec)", Active, one picture per project and the closed and open preview. Added the measured title colors as an open question, and replaced the drawings for moving content. |
