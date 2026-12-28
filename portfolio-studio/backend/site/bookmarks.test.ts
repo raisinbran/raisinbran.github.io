@@ -91,10 +91,16 @@ describe("project bookmarks on the Home page", () => {
       const pageHeight = () => page.evaluate(() => document.documentElement.scrollHeight);
       const before = await pageHeight();
 
-      await page.mouse.move(600, 100);
-      await expect.poll(height, slow).toBe(274);
-      await expect.poll(() => tall(open), slow).toBe(262);
-      await expect.poll(() => tall(closed), slow).toBe(232);
+      // A hand is never quite still. Photos that load late move the page, and Chromium then
+      // forgets a pointer that does not move again.
+      let step = 0;
+      const pointing = async (part: typeof strip) => {
+        await page.mouse.move(600 + (step = 1 - step), 100);
+        return tall(part);
+      };
+      await expect.poll(() => pointing(strip), slow).toBe(274);
+      await expect.poll(() => pointing(open), slow).toBe(262);
+      await expect.poll(() => pointing(closed), slow).toBe(232);
       expect(await pageHeight()).toBe(before);
 
       const link = await closed.boundingBox();
@@ -113,8 +119,7 @@ describe("project bookmarks on the Home page", () => {
       await page.mouse.move(600, 700);
       // Two moves within one frame would count as one, and the pointer would never leave.
       await expect.poll(() => page.evaluate("window.pointerAt"), slow).toBe(700);
-      await page.mouse.move(600, 100);
-      await expect.poll(height, slow).toBe(274);
+      await expect.poll(() => pointing(strip), slow).toBe(274);
     } finally {
       await browser.close();
     }
