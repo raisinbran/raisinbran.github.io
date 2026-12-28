@@ -230,9 +230,16 @@
 }
 
 /* With js/bookmarks.js, the row and the bar replace the project headers. */
-/* Where there is a pointer, the other pictures stay grey until it is over the row. */
+/* With a project open, the other pictures are grey. A pointer over the row brings their colour back. */
 @media (hover: hover) {
-  .has-bookmarks .bookmarks:not(.bookmarks--home, :hover, :focus-within) .bookmark:not([aria-current], .bookmark--logo) img {
+  .has-bookmarks .bookmarks:not(.bookmarks--home, :hover, :has(:focus-visible)) .bookmark:not([aria-current], .bookmark--logo) img {
+    filter: grayscale(1);
+  }
+}
+
+@media (hover: none) and (min-width: 721px) and (min-height: 501px) {
+  .has-bookmarks .bookmarks--page:not(.bookmarks--home) .bookmark:not([aria-current], .bookmark--logo) img,
+  .bookmark-bar .bookmark:not([aria-current], .bookmark--logo) img {
     filter: grayscale(1);
   }
 }
@@ -429,6 +436,33 @@
   }
 }
 
+/* The shorter copy keeps the row's proportions: the open bookmark sticks out by an eighth. */
+@media (min-width: 721px) and (min-height: 501px) {
+  .bookmark-bar .bookmark:not([aria-current]) {
+    margin-bottom: clamp(12px, 2.75vh, 24px);
+  }
+
+  .bookmark-bar .bookmark[aria-current] {
+    margin-bottom: 0;
+    box-shadow: 0 3px 14px rgba(10, 18, 23, .55);
+  }
+
+  .has-bookmarks .bookmark-bar .bookmark--logo img {
+    top: 40%;
+  }
+
+  .bookmark-bar .bookmark-name {
+    bottom: 12px;
+  }
+}
+
+/* A small, low window has no height to spare: its titles need nearly all of it. */
+@media (min-width: 721px) and (max-width: 820px) and (min-height: 501px) and (max-height: 700px) {
+  .bookmark-bar .bookmark:not([aria-current]) {
+    margin-bottom: 4px;
+  }
+}
+
 /* A hovered bookmark scales as a whole, so its picture grows exactly as much as it does. */
 @media (min-width: 721px) and (min-height: 501px) and (hover: hover) {
   .has-bookmarks .bookmark:not([aria-current], .bookmark--logo):hover {
@@ -456,6 +490,21 @@
 @container (max-width: 140px) {
   .bookmark-bar .bookmark-text {
     padding: 6px 4px;
+  }
+}
+
+/* On an upright tablet the open bookmark has room for a level title, so no shade covers its picture. */
+@media (min-width: 721px) and (min-height: 501px) {
+  @container (min-width: 88px) and (max-width: 140px) {
+    .has-bookmarks .bookmark[aria-current] .bookmark-text {
+      inset: auto 0 0;
+      writing-mode: horizontal-tb;
+      transform: none;
+      padding: 32px 6px 8px;
+      background: linear-gradient(0deg, rgba(10, 18, 23, .82), rgba(10, 18, 23, .66) calc(100% - 32px), rgba(10, 18, 23, 0));
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
   }
 }
 

@@ -190,4 +190,31 @@ describe("project bookmarks on the Home page", () => {
     },
     60_000,
   );
+
+  // The scrolled copy is short, so the open bookmark needs its own share of height, not a few pixels.
+  it("keeps the open bookmark clearly larger once the page is scrolled", async () => {
+    const browser = await openHome();
+    try {
+      const page = await browser.firstWindow();
+      await page.setViewportSize({ width: 1200, height: 800 });
+      await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
+      await page.locator(".bookmarks--page a.bookmark:not(.bookmark--logo)").first().click();
+      await page.evaluate(() => scrollBy(0, 700));
+      const bar = page.locator(".bookmark-bar");
+      const height = (selector: string) =>
+        bar
+          .locator(selector)
+          .first()
+          .evaluate((link) => (link as HTMLElement).offsetHeight);
+      await expect
+        .poll(
+          async () =>
+            (await height("[aria-current]")) / (await height("a.bookmark:not([aria-current])")),
+          { timeout: 5000 },
+        )
+        .toBeGreaterThan(1.1);
+    } finally {
+      await browser.close();
+    }
+  }, 30_000);
 });
