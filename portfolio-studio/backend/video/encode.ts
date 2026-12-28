@@ -1,5 +1,7 @@
 import { spawn } from "node:child_process";
-import { rm, stat } from "node:fs/promises";
+import { constants } from "node:fs";
+import { copyFile, mkdtemp, rm, stat } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 
 /** The one setting every clip gets (plan section 3.1, decision 13, not yet confirmed). */
@@ -171,11 +173,12 @@ async function write(
   { signal, onProgress }: EncodeOptions,
   args: string[],
 ): Promise<void> {
-  // Checked first, so the cleanup below can never remove a file that was already there.
-  if (await stat(output).catch(() => null))
-    throw new Error(`${path.basename(output)} already exists`);
-  let done = false;
+  const taken = () => new Error(`${path.basename(output)} already exists`);
+  if (await stat(output).catch(() => null)) throw taken();
+  // ffmpeg writes into a folder only this call knows, so cleaning up cannot reach another's file.
+  const folder = await mkdtemp(path.join(tmpdir(), "studio-encode-"));
   try {
+    const temporary = path.join(folder, path.basename(output));
     const { code } = await run(
       ffmpeg,
       [
@@ -183,7 +186,7 @@ async function write(
         ...input(source),
         ...["-map_metadata", "-1", "-map_chapters", "-1"],
         ...args,
-        `file:${output}`,
+        `file:${temporary}`,
       ],
       signal,
       (text) => {
@@ -192,9 +195,14 @@ async function write(
           onProgress?.(Math.min(1, Number(time) / 1_000_000 / info.duration));
       },
     );
+    // A cancel that arrives as ffmpeg exits must still count.
+    signal?.throwIfAborted();
     if (code !== 0) throw new Error(`${path.basename(source)} could not be converted`);
-    done = true;
+    // Fails, without replacing it, if the name was taken meanwhile.
+    await copyFile(temporary, output, constants.COPYFILE_EXCL).catch((error) => {
+      throw (error as NodeJS.ErrnoException).code === "EEXIST" ? taken() : error;
+    });
   } finally {
-    if (!done) await rm(output, { force: true });
+    await rm(folder, { recursive: true, force: true });
   }
 }

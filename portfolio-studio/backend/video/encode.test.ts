@@ -1,4 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
 import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -118,4 +119,22 @@ test("a damaged file, a cancel and a taken name leave no stray files", async () 
   );
   expect((await readdir(folder)).sort()).toEqual(before);
   expect(await readFile(file("broken.mp4"), "utf8")).toBe("not a video");
+});
+
+test("a file that appears under the output name during an encode is left alone", async () => {
+  for (const [name, cancel] of [
+    ["raced-cancel.mp4", true],
+    ["raced-finish.mp4", false],
+  ] as const) {
+    const abort = new AbortController();
+    const encode = optimizeVideo(ffmpeg, file("tone.mov"), file(name), {
+      signal: abort.signal,
+      onProgress: () => {
+        writeFileSync(file(name), "theirs");
+        if (cancel) abort.abort();
+      },
+    });
+    await expect(encode).rejects.toThrow(cancel ? /abort/i : /already exists/);
+    expect(await readFile(file(name), "utf8")).toBe("theirs");
+  }
 });

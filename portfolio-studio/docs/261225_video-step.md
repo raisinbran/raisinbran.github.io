@@ -15,10 +15,14 @@ The picture setting is the plan's recommendation for decision 13: long side at m
 
 HDR clips are refused. Converting their colors needs a real phone clip to test.
 
-## Left for after the Projects screen
+## Not wired up yet
 
-The import window, `.mov` import, size and length limits, a queue for more than one clip, stopping ffmpeg when Studio closes, the site's sound button, playback inside Studio, the manual, the glossary and the About text.
+The Projects screen is merged, so these can follow: the import window, `.mov` import, size and length limits, a queue for more than one clip, stopping ffmpeg when Studio closes, the site's sound button, playback inside Studio, the manual, the glossary and the About text.
 
-## Before the first release with ffmpeg
+## Releases are off
 
-The release workflow attaches FFmpeg's source. It does not yet attach the source of x264 and the other libraries built into these programs, which the GPL also asks for. Do not tag a release until it does.
+The GPL asks for the complete source of everything built into these programs: FFmpeg, x264, the other libraries and the build scripts. None of the three downloads comes with that as one set, so the release workflow stops before it creates a release. Building installers still works (`npm run make`, or running the workflow by hand).
+
+To turn releases back on, either attach the complete source of all three builds, or build a small ffmpeg (FFmpeg and x264 only) in CI, whose source is two archives and the build script.
+
+Installers that CI keeps as run artifacts carry the same programs, and this block does not cover them.
