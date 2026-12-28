@@ -29,6 +29,8 @@ jobs:
           cache: npm
           cache-dependency-path: portfolio-studio/package-lock.json
       - run: npm ci
+      # Once, here: tests that launch Electron at the same time otherwise race to download it.
+      - run: npx --no-install install-electron
       # The one-time setup from docs/testing.md, because the launch test keeps the sandbox on.
       - name: Linux sandbox setup
         if: runner.os == 'Linux'
