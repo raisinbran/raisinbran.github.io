@@ -70,7 +70,7 @@ export interface PortfolioApi {
   /** Copies one version of an imported video into the website folder and forgets the clip. */
   "clips.use"(clipId: string, version: ClipVersion, keepSound: boolean): R<ImportedMedia>;
   /**
-   * Makes every finished version again with these choices. A visible mark that comes or goes needs
+   * Makes every finished version again with these choices. A visible mark that comes, goes or moves needs
    * a new conversion, and `clips.status` then says how far it is.
    */
   "clips.change"(clipId: string, choices: FileChoices): R<ClipReady>;
@@ -129,11 +129,16 @@ export interface ImageFacts {
 /** What Studio puts on a file against copying: two visible marks and two notes inside the file. */
 export type Protection = "corner" | "tiled" | "copyright" | "ai";
 
+/** Where the corner watermark goes. */
+export type Corner = "bottom-right" | "bottom-left" | "top-right" | "top-left";
+
 /** What the owner chose for one file; what is missing follows Settings. */
 export interface FileChoices {
   /** The original's hidden data to copy; none when missing. */
   keep?: HiddenKind[];
   protect?: Protection[];
+  /** Bottom right when missing. */
+  corner?: Corner;
 }
 
 export interface ImageChange {
@@ -174,6 +179,8 @@ export interface VideoFacts {
   keepable: HiddenKind[];
   /** What the file really has. A visible mark counts only when Studio drew it. */
   protections: Protection[];
+  /** Where Studio drew the corner watermark. */
+  corner?: Corner;
 }
 
 /** The files with the clip's sound taken out and kept; the same one when there is none. */

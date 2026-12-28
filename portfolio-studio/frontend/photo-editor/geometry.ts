@@ -1,6 +1,7 @@
 // Pure geometry and history for the Photo Editor viewport: one coordinate transform shared by
 // crop, level guides, grid, zoom and pan. No DOM or React here, so everything is unit-tested.
 import type { Recipe } from "../../backend/api/api";
+import { DEFAULT_CORNER } from "../../shared/protections";
 
 export interface Point {
   x: number;
@@ -282,10 +283,14 @@ const sameRecipe = (a: Recipe, b: Recipe) =>
   a.crop?.height === b.crop?.height &&
   String(a.keep ?? []) === String(b.keep ?? []) &&
   // Missing means "as in Settings", which is not the same as none.
-  String(a.protect) === String(b.protect);
+  String(a.protect) === String(b.protect) &&
+  (a.corner ?? DEFAULT_CORNER) === (b.corner ?? DEFAULT_CORNER);
 
 export const isEdited = (recipe: Recipe) =>
-  !sameRecipe({ ...recipe, keep: undefined, protect: undefined }, DEFAULT_RECIPE);
+  !sameRecipe(
+    { ...recipe, keep: undefined, protect: undefined, corner: undefined },
+    DEFAULT_RECIPE,
+  );
 
 /**
  * `revision` increases on every change, undo, redo and reset, so a preview that finishes after
@@ -350,6 +355,7 @@ export const reset = (history: History): History =>
     ...DEFAULT_RECIPE,
     keep: history.present.keep,
     protect: history.present.protect,
+    corner: history.present.corner,
   });
 
 // ---------------------------------------------------------------- angle

@@ -93,7 +93,7 @@ export const MANUAL: ManualSection[] = [
       "- Grid shows Thirds, Center or Golden guides; Zoom and the mouse wheel zoom; with no tool selected, drag to move the photo. Hold Show original to compare.",
       "The table under the preview compares your original with the website image, measured on both files; what changes is in bold. Images have no bit rate. WebP is saved at quality 78 of 100 and JPEG at 90, and PNG loses nothing. Color is listed when it changes: the website images are always sRGB, 8-bit. Hidden data is what a file says besides its picture; yours is removed, and the copyright and AI notice are written instead. Your original is never changed.",
       "Protect with has a box for each protection, ticked as in Settings. Change them for this photo only; untick all four to leave the photo unprotected. The choice is saved with the draft, and Add all drafts has the same boxes.",
-      "- Corner watermark: the grape logo and your text in the bottom right corner. A very small image has no room for it.",
+      "- Corner watermark: the grape logo and your text, bottom right unless you pick another corner beside the box. A very small image has no room for it.",
       "- Tiled watermark: your text repeated across the photo as a faint change of color, hard to notice at the size the site shows and readable when zoomed in. Black, white and very dark areas cannot hold it, and someone who knows how can still remove it.",
       "- Copyright: your name and copyright line, inside the file.",
       "- AI notice: your usage terms and a note for software that AI training is not allowed, inside the file. It asks, and cannot stop anyone.",

@@ -204,9 +204,10 @@ function ClipChoice({
           <Protect
             file={{ protect: ready.protect, protections: ready.smaller.silent.protections }}
             protect={choices.protect ?? ready.protect}
+            corner={ready.chosen.corner ?? choices.corner}
             already={ready.chosen.protections.filter((each) => VISIBLE_MARKS.includes(each))}
             busy={busy}
-            onChange={(protect) => void choose({ protect })}
+            onChange={(choice) => void choose(choice)}
           />
           <KeepHidden
             file={ready.chosen}

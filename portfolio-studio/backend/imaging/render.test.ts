@@ -3,7 +3,8 @@ import os from "node:os";
 import path from "node:path";
 import sharp, { type Sharp } from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { ImageSettings } from "../api/api";
+import { CORNERS } from "../../shared/protections";
+import type { ImageSettings, Recipe } from "../api/api";
 import { FONT_FAMILY, SITE_LOGO } from "./marks";
 import { analyzeJob, measureJob, renderJob, type Rendered } from "./render";
 
@@ -154,6 +155,31 @@ describe("renderJob", () => {
       expect(xmp).toContain("<rdf:li>Test Author</rdf:li>");
       expect(xmp).toContain("No AI training.");
       expect(xmp).toContain("http://ns.useplus.org/ldf/vocab/DMI-PROHIBITED-AIMLTRAINING");
+    },
+    RENDER_TIMEOUT_MS,
+  );
+
+  // The mark is a choice of corner for each file, and must keep the same distance from its edges.
+  it.each([
+    { shape: "landscape", width: 1000, height: 750 },
+    { shape: "portrait", width: 750, height: 1000 },
+  ])(
+    "puts the corner mark in the chosen corner ($shape)",
+    async ({ width, height }) => {
+      const file = path.join(scratch, `${width}.png`);
+      await sharp({ create: { width, height, channels: 3, background: "#646464" } })
+        .png()
+        .toFile(file);
+      for (const corner of [undefined, ...CORNERS]) {
+        const recipe: Recipe = { rotation: 0, straighten: 0, protect: ["corner"], corner };
+        const image = { kind: "render" as const, file, fontFile, siteFolder: repositoryDir };
+        const mark = await findMark(await renderJob({ ...image, recipe, settings }), 100);
+        const [vertical, horizontal] = (corner ?? "bottom-right").split("-");
+        const x = horizontal === "right" ? width - mark.right : mark.left;
+        const y = vertical === "bottom" ? height - mark.bottom : mark.top;
+        // The margin is 18 px, and WebP blurs the mark's edge by a pixel or two.
+        for (const distance of [x, y]) expect(Math.abs(distance - 18)).toBeLessThanOrEqual(3);
+      }
     },
     RENDER_TIMEOUT_MS,
   );

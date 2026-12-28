@@ -7,6 +7,7 @@ import type {
   ClipReady,
   ClipStatus,
   ClipVersion,
+  Corner,
   FileChoices,
   HiddenKind,
   ImageSettings,
@@ -14,7 +15,7 @@ import type {
   VideoFacts,
 } from "../api/api";
 import { HIDDEN_KINDS } from "../../shared/hidden";
-import { PROTECTIONS } from "../../shared/protections";
+import { DEFAULT_CORNER, PROTECTIONS } from "../../shared/protections";
 import type { VideoCheckJob, VideoMarks, VideoMarksJob } from "../imaging/video-marks";
 import { marksXmp, rightsXmp, xmpBlock } from "../imaging/xmp";
 import {
@@ -101,7 +102,7 @@ export class Clips {
       stop: new AbortController(),
       status: { state: "working", progress: 0 },
       done: Promise.resolve(),
-      choices: { keep: [], protect: this.marks.settings().protect.videos },
+      choices: { keep: [], protect: this.marks.settings().protect.videos, corner: DEFAULT_CORNER },
       ...{ made: new Map(), finished: new Map() },
     };
     this.clips.set(id, clip);
@@ -130,7 +131,7 @@ export class Clips {
 
   /**
    * Makes every version again with these choices, or returns null when the clip is not ready. Only
-   * a visible mark that comes or goes needs a new conversion.
+   * a visible mark that comes, goes or moves needs a new conversion.
    */
   async change(id: string, choices: FileChoices): Promise<ClipReady | null> {
     const clip = this.clips.get(id);
@@ -193,11 +194,18 @@ export class Clips {
 
   private async make(clip: Clip, choices: Required<FileChoices>): Promise<ClipReady> {
     const marks = choices.protect.filter(isVisible);
-    const name = marks.join("-") || "plain";
+    const { corner } = choices;
+    const name =
+      [...marks, marks.includes("corner") && corner].filter(Boolean).join("-") || "plain";
     let pictures = clip.made.get(name);
     if (!pictures) {
       clip.status = { state: "working", progress: 0 };
-      pictures = await this.convert(clip, marks, path.join(clip.folder, `${name}-${randomUUID()}`));
+      pictures = await this.convert(
+        clip,
+        marks,
+        corner,
+        path.join(clip.folder, `${name}-${randomUUID()}`),
+      );
       clip.made.set(name, pictures);
     }
     const before = [...clip.finished.values()];
@@ -214,7 +222,12 @@ export class Clips {
   }
 
   /** The slow part: every version with these marks, with and without sound. */
-  private async convert(clip: Clip, marks: VisibleMark[], folder: string): Promise<Pictures> {
+  private async convert(
+    clip: Clip,
+    marks: VisibleMark[],
+    corner: Corner,
+    folder: string,
+  ): Promise<Pictures> {
     const { file } = clip;
     const { signal } = clip.stop;
     const info = clip.info!;
@@ -225,7 +238,7 @@ export class Clips {
       files.set(name, path.join(folder, `${name}.${extension}`));
       return files.get(name)!;
     };
-    const look = marks.length ? await this.draw(clip, marks, folder) : null;
+    const look = marks.length ? await this.draw(clip, marks, corner, folder) : null;
     const playable = canKeepOriginal(info);
     const { hasSound } = info;
 
@@ -259,14 +272,14 @@ export class Clips {
   }
 
   /** Draws the marks for this video, and returns how to tell which of them a finished file shows. */
-  private async draw(clip: Clip, marks: VisibleMark[], folder: string) {
+  private async draw(clip: Clip, marks: VisibleMark[], corner: Corner, folder: string) {
     const { signal } = clip.stop;
     const info = clip.info!;
     const { text } = this.marks.settings().watermark;
     const before = path.join(folder, "before.rgb");
     const size = await sampleFrames(this.ffmpeg, clip.file, before, info, signal);
     const drawn = await this.marks.draw(
-      { kind: "video-marks", frames: before, marks, folder, ...size, hd: info.hd, text },
+      { kind: "video-marks", frames: before, marks, corner, folder, ...size, hd: info.hd, text },
       signal,
     );
     const shown = async (file: string): Promise<VisibleMark[]> => {
@@ -286,9 +299,10 @@ export class Clips {
   }
 
   /** Copies every version with what the owner wants written into the file. */
-  private async finish(clip: Clip, pictures: Pictures, { keep, protect }: Required<FileChoices>) {
+  private async finish(clip: Clip, pictures: Pictures, choices: Required<FileChoices>) {
     const { signal } = clip.stop;
     const { rights } = this.marks.settings();
+    const { keep, protect } = choices;
     const info = clip.info!;
     const finished = new Map<string, string>();
     const kept = info.tags.filter(({ kind }) => keep.includes(kind as HiddenKind));
@@ -315,7 +329,11 @@ export class Clips {
           rightsXmp(
             rights,
             protect.filter((each) => !isVisible(each)),
-          ) + marksXmp(marks);
+          ) +
+          marksXmp(
+            marks,
+            before.includes("corner") ? (info.corner ?? DEFAULT_CORNER) : choices.corner,
+          );
         if (xmp) await appendXmp(copy, xmpBlock(xmp));
       }
       finished.set(name, copy);

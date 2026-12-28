@@ -3,9 +3,9 @@ import { spawn } from "node:child_process";
 import { link, mkdtemp, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { PROTECTIONS } from "../../shared/protections";
-import type { HiddenKind, Protection } from "../api/api";
+import type { Corner, HiddenKind, Protection } from "../api/api";
 import type { VideoMarks } from "../imaging/video-marks";
-import { marksInXmp, rightsInXmp } from "../imaging/xmp";
+import { cornerInXmp, marksInXmp, rightsInXmp } from "../imaging/xmp";
 import { readXmp } from "./xmp-box";
 
 /** The one setting every clip gets (plan section 3.1, decision 13, not yet confirmed). */
@@ -51,6 +51,8 @@ export interface VideoInfo {
   tags: VideoTag[];
   /** What Studio put on the file earlier, and any copyright or notice from elsewhere. */
   protections: Protection[];
+  /** Where Studio drew the corner watermark. */
+  corner?: Corner;
   /** False for no sound track and for a silent one, so Keep sound has nothing to keep. */
   hasSound: boolean;
 }
@@ -175,7 +177,10 @@ function kindOf(tag: string): VideoTag["kind"] | null {
 }
 
 /** Tags of the whole file can be copied. Those of one track, such as a timecode, cannot. */
-function hiddenData(log: string, xmp: string): Pick<VideoInfo, "hidden" | "tags" | "protections"> {
+function hiddenData(
+  log: string,
+  xmp: string,
+): Pick<VideoInfo, "hidden" | "tags" | "protections" | "corner"> {
   const kinds = new Set<string>();
   const tags: VideoTag[] = [];
   let inTags = false;
@@ -210,6 +215,7 @@ function hiddenData(log: string, xmp: string): Pick<VideoInfo, "hidden" | "tags"
   return {
     hidden: ["place", "date", "camera", "rights", "other"].filter((kind) => kinds.has(kind)),
     protections: PROTECTIONS.filter((each) => found.includes(each)),
+    corner: cornerInXmp(xmp),
     // ffmpeg lists some tags twice, the second time with a language, such as "location-eng".
     tags: tags.filter(
       ({ name }) =>
@@ -378,8 +384,8 @@ export async function tagVideo(
 /** What a file says besides its picture and sound, without the slower look at its sound. */
 export async function videoNotes(ffmpeg: string, file: string, signal?: AbortSignal) {
   const { log } = await run(ffmpeg, input(file), signal);
-  const { hidden, protections } = hiddenData(log, await readXmp(file));
-  return { hidden, protections };
+  const { hidden, protections, corner } = hiddenData(log, await readXmp(file));
+  return { hidden, protections, corner };
 }
 
 /** Writes one frame, for a clip the window cannot play. */

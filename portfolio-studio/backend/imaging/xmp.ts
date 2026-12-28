@@ -1,4 +1,5 @@
-import type { ImageSettings, Protection } from "../api/api";
+import { CORNERS } from "../../shared/protections";
+import type { Corner, ImageSettings, Protection } from "../api/api";
 
 const TEXTS = ["title", "description", "subject"] as const;
 
@@ -61,13 +62,19 @@ export function xmpBlock(elements: string): string {
 const STUDIO = "https://raisinbran.github.io/ns/studio/1.0/";
 
 /** A note of the visible marks, so that Studio does not draw them on the same file twice. */
-export const marksXmp = (marks: Protection[]): string =>
-  marks.length ? `<studio:Marks xmlns:studio="${STUDIO}">${marks.join(" ")}</studio:Marks>` : "";
+export const marksXmp = (marks: Protection[], corner: Corner): string =>
+  (marks.length ? `<studio:Marks xmlns:studio="${STUDIO}">${marks.join(" ")}</studio:Marks>` : "") +
+  (marks.includes("corner")
+    ? `<studio:Corner xmlns:studio="${STUDIO}">${corner}</studio:Corner>`
+    : "");
 
 export const marksInXmp = (xmp: string): Protection[] => {
   const marks = /<studio:Marks[^>]*>([^<]*)</.exec(xmp)?.[1].split(" ") ?? [];
   return (["corner", "tiled"] as const).filter((mark) => marks.includes(mark));
 };
+
+export const cornerInXmp = (xmp: string): Corner | undefined =>
+  CORNERS.find((corner) => xmp.includes(`>${corner}</studio:Corner>`));
 
 /** The protections that an XMP block really holds, whoever wrote it. */
 export function rightsInXmp(xmp: string): Protection[] {

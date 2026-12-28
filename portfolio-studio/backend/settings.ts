@@ -11,7 +11,7 @@ const DEFAULT_IMAGE_SETTINGS: ImageSettings = {
       "AI/ML training, generative AI training, model fine-tuning, dataset creation, and automated style imitation are not authorized. Contact Brandon J. Chen for permission.",
   },
   watermark: { text: "Brandon J. Chen" },
-  protect: { images: [...PROTECTIONS], videos: ["corner", "copyright", "ai"] },
+  protect: { images: [...PROTECTIONS], videos: [...PROTECTIONS] },
 };
 
 // Each part falls back to its default on its own, so a bad watermark setting keeps the folder.

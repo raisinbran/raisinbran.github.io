@@ -1,6 +1,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp, { type OutputInfo } from "sharp";
+import type { Corner } from "../api/api";
 import { cornerMark, SITE_LOGO, type RawImage } from "./marks";
 import { tilePattern, tintFor, tintStays } from "./tiles";
 
@@ -22,6 +23,7 @@ export interface VideoMarksJob {
   /** Frames from all over the video, as raw red, green and blue, one after another. */
   frames: string;
   marks: ("corner" | "tiled")[];
+  corner: Corner;
   /** The website folder, which holds the logo. */
   siteFolder: string;
   /** Where the pictures go. */
@@ -56,7 +58,13 @@ export async function videoMarksJob(job: VideoMarksJob): Promise<VideoMarks> {
   const image = await meanFrame(job.frames, width, height);
   let corner: VideoMarks["corner"] = null;
   if (marks.includes("corner")) {
-    const [mark] = await cornerMark(image, text, fontFile, path.join(siteFolder, SITE_LOGO));
+    const [mark] = await cornerMark(
+      image,
+      text,
+      fontFile,
+      path.join(siteFolder, SITE_LOGO),
+      job.corner,
+    );
     if (mark) {
       const file = path.join(folder, "corner.png");
       const { input, raw } = mark;

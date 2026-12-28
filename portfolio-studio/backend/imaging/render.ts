@@ -229,7 +229,7 @@ export async function renderJob(
       : null;
   // The corner mark picks its tone from the photo itself, not from the tint under it.
   const corner = protect.includes("corner")
-    ? await cornerMark(image, watermark.text, job.fontFile, logoFile)
+    ? await cornerMark(image, watermark.text, job.fontFile, logoFile, job.recipe.corner)
     : [];
   const original = await readFile(job.file);
   const kept = await keptData(original, job.recipe.keep ?? []);

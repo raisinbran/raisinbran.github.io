@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import sharp, { type Region } from "sharp";
 import { afterEach, beforeEach, expect, it } from "vitest";
+import { CORNERS } from "../../shared/protections";
 import { Clips } from "./clips";
 import type { Protection } from "../api/api";
 import { probeVideo, sampleFrames } from "./encode";
@@ -240,6 +241,43 @@ it("tints every frame of a video, and says so only where the tint shows", async 
   expect(Math.abs(luma)).toBeLessThan(blue.stdev / 4);
 }, 120_000);
 
+// The corner is a choice for each file, because something else may be in the usual one.
+it.each([
+  { shape: "landscape", width: 960, height: 540 },
+  { shape: "portrait", width: 540, height: 960 },
+])(
+  "puts the corner mark in the chosen corner ($shape)",
+  async ({ width, height }) => {
+    await clips.clear();
+    clips = new Clips(FFMPEG, work(), testMarks([]));
+    const size = `${width}x${height}`;
+    const { id } = clips.add(makeTestClip(source("gray.mp4"), { size, picture: "color=gray" }), {
+      ownerId: "collapseBolt",
+    });
+    await finished(id);
+    const plain = await look(clips.file(id, "smaller")!, width, height);
+    const area = { width: 200, height: 30 };
+    const places = {
+      "bottom-right": { left: width - 212, top: height - 42, ...area },
+      "bottom-left": { left: 12, top: height - 42, ...area },
+      "top-right": { left: width - 212, top: 12, ...area },
+      "top-left": { left: 12, top: 12, ...area },
+    };
+    for (const corner of CORNERS) {
+      await clips.change(id, { protect: ["corner"], corner });
+      for (const version of ["original", "smaller"] as const) {
+        const marked = await look(clips.file(id, version)!, width, height);
+        for (const place of CORNERS) {
+          const change = await difference(marked, plain, places[place]);
+          if (place === corner) expect(change).toBeGreaterThan(1);
+          else expect(change).toBeLessThan(0.2);
+        }
+      }
+    }
+  },
+  120_000,
+);
+
 // Each note is written into the file, and the table must show what the file really says.
 it("writes the copyright and the AI notice into an .mp4 and a .webm", async () => {
   for (const [name, options] of [
@@ -269,15 +307,16 @@ it("does not draw a mark on a video that has it already", async () => {
   clips = new Clips(FFMPEG, work(), testMarks(["corner", "ai"]));
   const first = clips.add(makeTestClip(source("first.mp4")), { ownerId: "collapseBolt" });
   await finished(first.id);
+  await clips.change(first.id, { corner: "top-left" });
   const site = source("site.mp4");
   await writeFile(site, await readFile(clips.chosen(first.id, "smaller", false)!.file));
 
   const { id } = clips.add(site, { src: "video/site.mp4" });
   await finished(id);
   expect(clips.status(id)).toMatchObject({
-    chosen: { protections: ["corner", "ai"] },
+    chosen: { protections: ["corner", "ai"], corner: "top-left" },
     protect: ["ai"],
-    original: { silent: { protections: ["corner", "ai"] } },
-    smaller: { silent: { protections: ["corner", "ai"] } },
+    original: { silent: { protections: ["corner", "ai"], corner: "top-left" } },
+    smaller: { silent: { protections: ["corner", "ai"], corner: "top-left" } },
   });
 }, 120_000);

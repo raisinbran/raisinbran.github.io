@@ -3,15 +3,18 @@ import sharp, { type OutputInfo } from "sharp";
 import { drawText } from "./marks";
 
 /**
+ * The owner's target: basically impossible to spot at the size the Photography page shows, and
+ * barely visible on a closer look. `docs/testing.md` has the measurements behind these numbers.
+ *
  * The tiled watermark tints the text in the one direction of color that changes neither the
  * brightness seen nor the brightness a WebP or an H.264 file stores. Eyes resolve color far less
  * finely than brightness, so the text is lost at the size a page shows and appears when zoomed in.
  */
 const STRENGTH = {
   /** How strongly the tint shows when zoomed in, on the scale of `tintVisibility`. */
-  target: 6,
+  target: 5,
   /** The least and the most tint, in levels of the strongest channel. */
-  least: 12,
+  least: 10,
   most: 30,
 };
 const ANGLE = -19;
@@ -37,7 +40,7 @@ const RED_GREEN = 130;
 
 /**
  * The part of the image, in blocks, where the text must show. The 28 published photos that carry
- * the text measured 0.047 or more, and a night photo and every photo without the text 0.016 or less.
+ * the text measured 0.045 or more, and a night photo and every photo without the text 0.013 or less.
  */
 const HELD_SHARE = 0.025;
 const BLOCK = 32;

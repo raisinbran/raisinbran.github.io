@@ -1,4 +1,4 @@
-import type { Protection } from "../backend/api/api";
+import type { Corner, Protection } from "../backend/api/api";
 
 /** What Studio can put on a file against copying, with the names the windows use. */
 export const PROTECTION_LABELS: Record<Protection, string> = {
@@ -12,6 +12,16 @@ export const PROTECTIONS = Object.keys(PROTECTION_LABELS) as Protection[];
 
 /** Those in the picture itself, which only a conversion can add. */
 export const VISIBLE_MARKS: Protection[] = ["corner", "tiled"];
+
+export const CORNER_LABELS: Record<Corner, string> = {
+  "bottom-right": "Bottom right",
+  "bottom-left": "Bottom left",
+  "top-right": "Top right",
+  "top-left": "Top left",
+};
+
+export const CORNERS = Object.keys(CORNER_LABELS) as Corner[];
+export const DEFAULT_CORNER: Corner = "bottom-right";
 
 /** Such as "Corner and tiled watermark, copyright". */
 export function protectionList(found: Protection[]): string {
@@ -29,5 +39,5 @@ export function protectionList(found: Protection[]): string {
 /** Why a protection that was asked for is not on the finished image. */
 export const MISSING_REASONS: Partial<Record<Protection, string>> = {
   corner: "too small to fit",
-  tiled: "too dark or too bright to hold it",
+  tiled: "the picture cannot hold it",
 };
