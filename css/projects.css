@@ -334,7 +334,8 @@ body.engineering-option-a {
   display: none !important;
 }
 
-.media-toggle {
+.media-toggle,
+.media-sound {
   position: absolute;
   top: 8px;
   right: 8px;
@@ -351,11 +352,18 @@ body.engineering-option-a {
   cursor: pointer;
 }
 
-.media-toggle:hover {
+/* Beside .media-toggle; js/projects.js adds it only to a video whose sound was kept. */
+.media-sound {
+  right: 52px;
+}
+
+.media-toggle:hover,
+.media-sound:hover {
   background: rgba(8,16,20,.85);
 }
 
-.media-toggle:focus-visible {
+.media-toggle:focus-visible,
+.media-sound:focus-visible {
   outline: 3px solid #fff;
   outline-offset: -5px;
 }
@@ -371,6 +379,38 @@ body.engineering-option-a {
   margin-left: 3px;
   background: currentColor;
   clip-path: polygon(0 0,100% 50%,0 100%);
+}
+
+/* A loudspeaker, then its sound wave, which a slash replaces while the video is muted. */
+.media-sound::before {
+  content: "";
+  grid-area: 1 / 1;
+  width: 9px;
+  height: 14px;
+  margin-right: 7px;
+  background: currentColor;
+  clip-path: polygon(0 30%,40% 30%,100% 0,100% 100%,40% 70%,0 70%);
+}
+
+.media-sound::after {
+  content: "";
+  grid-area: 1 / 1;
+  width: 5px;
+  height: 10px;
+  margin-left: 11px;
+  border: solid currentColor;
+  border-width: 0 2px 0 0;
+  border-radius: 0 50% 50% 0;
+}
+
+.media-sound[data-muted]::after {
+  width: 2px;
+  height: 20px;
+  margin-left: 0;
+  border: 0;
+  border-radius: 1px;
+  background: currentColor;
+  transform: rotate(-45deg);
 }
 
 @media (max-width:720px) {

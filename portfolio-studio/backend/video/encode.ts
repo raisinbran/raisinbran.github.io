@@ -156,6 +156,28 @@ export async function stripVideo(
   ]);
 }
 
+/** Writes one frame, for a clip the window cannot play. */
+export async function stillImage(
+  ffmpeg: string,
+  source: string,
+  output: string,
+  signal?: AbortSignal,
+): Promise<void> {
+  const { code } = await run(
+    ffmpeg,
+    ["-n", ...input(source), "-map", "0:V:0", "-vf", SCALE, "-frames:v", "1", `file:${output}`],
+    signal,
+  );
+  if (code !== 0) throw new Error(`${path.basename(source)} could not be converted`);
+}
+
+/** Such as "7.0.2-static", or null when ffmpeg does not start. */
+export async function ffmpegVersion(ffmpeg: string): Promise<string | null> {
+  let text = "";
+  await run(ffmpeg, ["-version"], undefined, (more) => (text += more)).catch(() => null);
+  return /^ffmpeg version (\S+)/.exec(text)?.[1] ?? null;
+}
+
 async function usable(ffmpeg: string, source: string, signal?: AbortSignal): Promise<VideoInfo> {
   const info = await probeVideo(ffmpeg, source, signal);
   // Converting HDR colors is untested, and without it the clip looks washed out.

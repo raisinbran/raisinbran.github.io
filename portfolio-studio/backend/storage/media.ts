@@ -1,25 +1,27 @@
 import { constants } from "node:fs";
-import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { ImportedMedia, MediaSection } from "../api/api";
 
 const IMAGE = /\.(jpe?g|png|webp|tiff?|heic|heif|avif)$/i;
-const VIDEO = /\.(mp4|webm)$/i;
+const VIDEO = /\.(mp4|mov|webm)$/i;
 const RESERVED_NAME = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
 const OWNER_ID = /^[A-Za-z][A-Za-z0-9_-]*$/;
 
 /** The file types the open dialog offers for a project. */
 export const MEDIA_EXTENSIONS = [
   ..."jpg jpeg png webp tif tiff heic heif avif".split(" "),
-  "mp4",
-  "webm",
+  ..."mp4 mov webm".split(" "),
 ];
 
+/** Whether a chosen file goes through the video import window instead of `importMedia`. */
+export const isClip = (file: string): boolean => VIDEO.test(file);
+
 /**
- * Puts each chosen file under the site, in `images/<owner>/` (re-encoded by `encode` with the same
- * rules as photos) or `video/<owner>/` (copied as is), and returns the paths for the catalog. A
- * name already taken by different bytes gets a numbered name; the same bytes reuse the old file.
- * Nothing is ever deleted, and the chosen originals are only read.
+ * Puts each chosen image in `images/<owner>/`, re-encoded by `encode` with the same rules as
+ * photos, and returns the paths for the catalog. A name already taken by different bytes gets a
+ * numbered name; the same bytes reuse the old file. Nothing is ever deleted, and the chosen
+ * originals are only read.
  */
 export async function importMedia(
   folder: string,
@@ -28,35 +30,61 @@ export async function importMedia(
   files: string[],
   encode: (file: string) => Promise<Uint8Array>,
 ): Promise<ImportedMedia[]> {
-  if (!OWNER_ID.test(ownerId)) throw new Error(`"${ownerId}" is not a valid ${section} id`);
+  checkOwner(ownerId);
   // Check every file first, so a bad one late in the list does not leave earlier files behind.
   for (const file of files) {
-    if (!IMAGE.test(file) && !VIDEO.test(file))
+    if (!IMAGE.test(file))
       throw new Error(`${path.basename(file)} is not a file type this ${section} page can use`);
   }
   const imported: ImportedMedia[] = [];
   for (const file of files) {
-    // "#" and "%" would break the page's image URL; Windows reserves names such as CON.
-    let name = path
-      .parse(file)
-      .name.replace(/[\\/<>:"|?*#%\x00-\x1f]/g, "_")
-      .replace(/[. ]+$/, "");
-    if (RESERVED_NAME.test(name)) name += "_";
-    if (IMAGE.test(file)) {
-      const bytes = await encode(file);
-      imported.push({
-        kind: "image",
-        src: await place(folder, `images/${ownerId}`, name || "image", "webp", bytes),
-      });
-    } else {
-      const extension = path.extname(file).slice(1).toLowerCase();
-      imported.push({
-        kind: "video",
-        src: await place(folder, `video/${ownerId}`, name || "video", extension, file),
-      });
-    }
+    const bytes = await encode(file);
+    imported.push({
+      kind: "image",
+      src: await place(folder, `images/${ownerId}`, siteName(file) || "image", "webp", bytes),
+    });
   }
   return imported;
+}
+
+/**
+ * Copies `file`, the version the owner chose of the video `source`, to `video/<owner>/` under the
+ * source's name, by the same naming rules as `importMedia`.
+ */
+export async function importClip(
+  folder: string,
+  ownerId: string,
+  source: string,
+  file: string,
+): Promise<string> {
+  checkOwner(ownerId);
+  const extension = path.extname(file).slice(1);
+  return place(folder, `video/${ownerId}`, siteName(source) || "video", extension, file);
+}
+
+/** The bytes these videos of the website take together. A missing file counts as nothing. */
+export async function videoBytes(folder: string, sources: string[]): Promise<number> {
+  const root = path.join(folder, "video") + path.sep;
+  const files = [...new Set(sources.map((src) => path.resolve(folder, src)))];
+  const sizes = await Promise.all(
+    files.map(async (file) =>
+      file.startsWith(root) ? ((await stat(file).catch(() => null))?.size ?? 0) : 0,
+    ),
+  );
+  return sizes.reduce((sum, size) => sum + size, 0);
+}
+
+function checkOwner(ownerId: string): void {
+  if (!OWNER_ID.test(ownerId)) throw new Error(`"${ownerId}" is not a valid project id`);
+}
+
+/** "#" and "%" would break the page's URL, and Windows reserves names such as CON. */
+function siteName(file: string): string {
+  const name = path
+    .parse(file)
+    .name.replace(/[\\/<>:"|?*#%\x00-\x1f]/g, "_")
+    .replace(/[. ]+$/, "");
+  return RESERVED_NAME.test(name) ? `${name}_` : name;
 }
 
 /** Writes bytes, or copies a source file, to the first free `<name>[-n].<extension>`. */

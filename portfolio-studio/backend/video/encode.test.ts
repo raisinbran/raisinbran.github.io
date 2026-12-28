@@ -3,33 +3,18 @@ import { writeFileSync } from "node:fs";
 import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, expect, test } from "vitest";
-import {
-  VIDEO_SETTINGS,
-  canKeepOriginal,
-  ffmpegPath,
-  optimizeVideo,
-  probeVideo,
-  stripVideo,
-} from "./encode";
+import { VIDEO_SETTINGS, canKeepOriginal, optimizeVideo, probeVideo, stripVideo } from "./encode";
+import { FFMPEG, makeTestClip } from "./test-clips";
 
-const ffmpeg = ffmpegPath(fileURLToPath(new URL("../../vendor/ffmpeg", import.meta.url)));
+const ffmpeg = FFMPEG;
 const PLACE = "+37.7749-122.4194/";
 let folder: string;
 const file = (name: string) => path.join(folder, name);
 
 /** A one-second 60 fps clip larger than the limit, with a location and the given sound. */
-function makeClip(name: string, sound: "tone" | "silent" | "none", codec = "libx264") {
-  const audio = { tone: "sine=frequency=440", silent: "anullsrc", none: "" }[sound];
-  execFileSync(ffmpeg, [
-    ...["-v", "error", "-f", "lavfi", "-i", "testsrc=size=1920x1080:rate=60"],
-    ...(audio ? ["-f", "lavfi", "-i", audio] : []),
-    ...["-t", "1", "-c:v", codec, "-pix_fmt", "yuv420p", "-c:a", "aac"],
-    ...["-metadata", `location=${PLACE}`, file(name)],
-  ]);
-  return file(name);
-}
+const makeClip = (name: string, sound: "tone" | "silent" | "none", codec?: string) =>
+  makeTestClip(file(name), { sound: sound === "none" ? undefined : sound, codec });
 
 const describe = (name: string) =>
   spawnSync(ffmpeg, ["-hide_banner", "-i", file(name)], { encoding: "utf8" }).stderr;

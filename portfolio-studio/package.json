@@ -9,7 +9,7 @@
   "main": ".vite/build/main.cjs",
   "scripts": {
     "build": "vite build -c vite.main.config.ts && vite build -c vite.preload.config.ts && vite build -c vite.renderer.config.ts",
-    "start": "npm run build && electron .",
+    "start": "npm run build && npm run ffmpeg && electron .",
     "ffmpeg": "node scripts/fetch-ffmpeg.mjs",
     "package": "npm run build && npm run ffmpeg && electron-forge package",
     "make": "npm run build && npm run ffmpeg && electron-forge make",

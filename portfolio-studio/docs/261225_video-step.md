@@ -1,11 +1,13 @@
-# Video step: encoder
+# Video step
 
 Date: 2026-12-25. Part of pull request 11 in the [overhaul 4.0 plan](../../docs/overhaul-4.0/261224_overhaul-plan.md), section 3.1.
 
 ## What exists
 
 - `scripts/fetch-ffmpeg.mjs` (`npm run ffmpeg`) downloads one pinned build into `vendor/ffmpeg/` and checks each file's SHA-256: `ffmpeg-static` b6.1.1 for Windows x64 and Linux x64, and `jellyfin-ffmpeg` 8.1.3-2 for Apple silicon. `npm test`, `package` and `make` run it, and packaging copies the folder to `resources/ffmpeg/` with its licence.
-- `backend/video/encode.ts` probes a clip, makes the smaller copy (`optimizeVideo`) or keeps the picture (`stripVideo`), with Keep sound, progress and cancel. Nothing in the app calls it yet.
+- `backend/video/encode.ts` probes a clip, makes the smaller copy (`optimizeVideo`) or keeps the picture (`stripVideo`), with Keep sound, progress and cancel.
+- Import files in a project opens the import window for each video: `backend/video/clips.ts` (queue), `backend/video/handlers.ts` (calls and playback) and `frontend/projects/ClipWindow.tsx`. The limits are in `shared/clips.ts`.
+- The website shows a sound button on a video whose sound was kept.
 
 The plan named `ffmpeg-static` for all three. Its Apple silicon file (FFmpeg 6.0) is built with `--enable-nonfree`, which makes it unlawful to pass on, so it is not used.
 
@@ -15,9 +17,10 @@ The picture setting is the plan's recommendation for decision 13: long side at m
 
 HDR clips are refused. Converting their colors needs a real phone clip to test.
 
-## Not wired up yet
+## Not done yet
 
-The Projects screen is merged, so these can follow: the import window, `.mov` import, size and length limits, a queue for more than one clip, stopping ffmpeg when Studio closes, the site's sound button, playback inside Studio, the manual, the glossary and the About text.
+- Optimize for a video already in the Library, and playing videos there (pull request 12 in the plan).
+- A video that keeps its sound and is then removed from every project loses the mark, so adding it again from the Library shows no sound button. Importing it again brings it back.
 
 ## No installers from GitHub
 
