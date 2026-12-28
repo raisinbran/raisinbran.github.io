@@ -1,5 +1,11 @@
 import "@mantine/core/styles.css";
-import { createTheme, type CSSVariablesResolver, MantineProvider, Tooltip } from "@mantine/core";
+import {
+  createTheme,
+  type CSSVariablesResolver,
+  MantineProvider,
+  Switch,
+  Tooltip,
+} from "@mantine/core";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./app/App";
@@ -7,6 +13,8 @@ import { App } from "./app/App";
 // One theme controls every panel and instant tooltip; color scheme follows the user's saved preference.
 const studioTheme = createTheme({
   components: {
+    // A plain round thumb, as on phones.
+    Switch: Switch.extend({ defaultProps: { withThumbIndicator: false } }),
     Tooltip: Tooltip.extend({
       defaultProps: {
         openDelay: 0,
