@@ -5,12 +5,13 @@ import { imageRows } from "./image-facts";
 const to: ImageFacts = {
   ...{ bytes: 98 * 1024, width: 1000, height: 750, format: "WebP", color: "sRGB, 8-bit" },
   hidden: ["rights"],
+  keepable: [],
 };
 
 it("lists what importing changes, with color only when it changes", () => {
   const from: ImageFacts = {
     ...{ bytes: 4.2 * 1024 * 1024, width: 4032, height: 3024, format: "HEIC" },
-    ...{ color: "Display P3, 8-bit", hidden: ["place", "date"] },
+    ...{ color: "Display P3, 8-bit", hidden: ["place", "date"], keepable: [] },
   };
 
   expect(imageRows({ from, to, watermark: true })).toEqual([

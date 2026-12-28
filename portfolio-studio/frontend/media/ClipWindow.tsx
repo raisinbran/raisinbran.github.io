@@ -11,7 +11,7 @@ import {
   Tooltip,
 } from "@mantine/core";
 import { useEffect, useRef, useState } from "react";
-import type { ClipHandle, ClipReady, ClipVersion } from "../../backend/api/api";
+import type { ClipHandle, ClipReady, ClipVersion, HiddenKind } from "../../backend/api/api";
 import {
   CLIP_LIMITS,
   clipFile,
@@ -22,6 +22,7 @@ import {
 } from "../../shared/clips";
 import { FactsTable } from "../app/FactsTable";
 import { call, runShowingErrors } from "../app/portfolio";
+import { KeepHidden } from "./KeepHidden";
 
 interface ClipWindowProps {
   clips: ClipHandle[];
@@ -89,6 +90,7 @@ function ClipChoice({
   const [error, setError] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [keepSound, setKeepSound] = useState(hasKeptSound);
+  const [keep, setKeep] = useState<HiddenKind[]>([]);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -129,6 +131,17 @@ function ClipChoice({
       await call(window.portfolio["clips.cancel"](clip.id));
       onDone();
     });
+  const keepHidden = (kinds: HiddenKind[]) =>
+    act(async () => {
+      // The box answers at once; the table follows when the files are written.
+      setKeep(kinds);
+      try {
+        setReady(await call(window.portfolio["clips.keep"](clip.id, kinds)));
+      } catch (error) {
+        setKeep(keep);
+        throw error;
+      }
+    });
   const use = (version: ClipVersion) =>
     act(async () => {
       await onUse(clip, version, keepSound);
@@ -166,6 +179,14 @@ function ClipChoice({
             VERSIONS.map(({ version }) => version),
             keepSound,
           )}
+        />
+      )}
+      {ready && (
+        <KeepHidden
+          file={ready.chosen}
+          keep={keep}
+          busy={busy}
+          onChange={(kinds) => void keepHidden(kinds)}
         />
       )}
       {ready && (

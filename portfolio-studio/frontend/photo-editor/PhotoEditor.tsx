@@ -1,7 +1,6 @@
 // Coordinates persistent drafts, proxy previews and the final published render in one view; kept whole because the toolbar, viewport and publish form share one editing state.
 import {
   ActionIcon,
-  Box,
   Button,
   Checkbox,
   Group,
@@ -54,6 +53,7 @@ import {
   type History,
   type Point,
 } from "./geometry";
+import { KeepHidden } from "../media/KeepHidden";
 import { BatchAdd } from "./BatchAdd";
 import { catalogNameWithSuffix, FORMAT_CHOICES, SUFFIX_OPTIONS, validSuffix } from "./naming";
 import { PhotoViewport } from "./PhotoViewport";
@@ -210,8 +210,9 @@ export function PhotoEditor({ editImage, onAdded }: PhotoEditorProps) {
 
   // Each recipe change renders again after a short pause; the proxy is redrawn only when the
   // orientation changes. A newer job ends the running one, and its stale result is ignored.
+  // While Add all drafts is open it needs the image worker, which runs one job at a time.
   useEffect(() => {
-    if (!editing) return;
+    if (!editing || batching) return;
     const run = ++generation.current;
     const { source, photoKey: key } = editing;
     const timer = setTimeout(async () => {
@@ -259,7 +260,7 @@ export function PhotoEditor({ editImage, onAdded }: PhotoEditorProps) {
       }
     }, 300);
     return () => clearTimeout(timer);
-  }, [editing, recipe, outputFormat]);
+  }, [editing, recipe, outputFormat, batching]);
 
   const changeRecipe = (next: Recipe) => setHistory((h) => change(h, next));
 
@@ -425,6 +426,15 @@ export function PhotoEditor({ editImage, onAdded }: PhotoEditorProps) {
           drafts={drafts}
           view={view}
           onClose={() => setBatching(false)}
+          onRecipe={({ source, recipe: changed }) => {
+            void window.portfolio["photos.saveDraft"](source.id, changed);
+            setDrafts((all) =>
+              all.map((item) =>
+                item.source.id === source.id ? { source, recipe: changed } : item,
+              ),
+            );
+            if (editing?.source.id === source.id) changeRecipe(changed);
+          }}
           onProgress={(sourceId, added) => {
             setDrafts((all) => all.filter((item) => item.source.id !== sourceId));
             if (editing?.source.id === sourceId) setEditing(null);
@@ -643,13 +653,18 @@ export function PhotoEditor({ editImage, onAdded }: PhotoEditorProps) {
                   style={{ maxWidth: 400, maxHeight: 400, alignSelf: "flex-start" }}
                 />
                 {rendered.image.change && (
-                  <Box maw={560}>
+                  <Stack maw={560} gap="xs">
                     <FactsTable
                       from="Original"
                       columns={["Website image"]}
                       rows={imageRows(rendered.image.change)}
                     />
-                  </Box>
+                    <KeepHidden
+                      file={rendered.image.change.from}
+                      keep={recipe.keep ?? []}
+                      onChange={(keep) => changeRecipe({ ...recipe, keep })}
+                    />
+                  </Stack>
                 )}
               </>
             )}

@@ -62,7 +62,9 @@ const catalogMedia = () =>
 // The window, the video protocol, the page's security policy and the bundled ffmpeg only meet in
 // the built app.
 it("plays both versions, and puts only the chosen one in the website folder", async () => {
-  const loud = makeTestClip(inside("bridge test.mov"), { sound: "tone", seconds: 2 });
+  const loud = makeTestClip(inside("bridge test.mov"), {
+    ...{ sound: "tone", seconds: 2, tags: { "com.apple.quicktime.make": "Phone maker" } },
+  });
   const quiet = makeTestClip(inside("quiet.mp4"), { seconds: 2 });
   writeFileSync(inside("damaged.mp4"), "not a video");
   const { studio, page } = await importInStudio([loud, inside("damaged.mp4"), quiet]);
@@ -92,6 +94,11 @@ it("plays both versions, and puts only the chosen one in the website folder", as
     expect(await keepSound.isChecked()).toBe(false);
     await keepSound.check();
     expect((await row("Sound"))[3]).toMatch(/^AAC, stereo/);
+    expect((await row("Hidden data")).slice(1)).toEqual(["Place, camera", "None", "None"]);
+    await window.getByLabel("Camera", { exact: true }).check();
+    await expect
+      .poll(async () => (await row("Hidden data")).slice(1), SLOW)
+      .toEqual(["Place, camera", "Camera", "Camera"]);
     await window.getByRole("button", { name: "Use smaller" }).click();
 
     await window.getByText("damaged.mp4 could not be read as a video").waitFor();
@@ -113,7 +120,9 @@ it("plays both versions, and puts only the chosen one in the website folder", as
   expect(added).toMatchObject([{ sound: true }]);
   expect(added[0].src).toMatch(/^video\/\w+\/bridge test\.mp4$/);
   expect(readdirSync(path.dirname(inside("site", added[0].src)))).toEqual(["bridge test.mp4"]);
-  expect((await probeVideo(FFMPEG, inside("site", added[0].src))).hasSound).toBe(true);
+  expect(await probeVideo(FFMPEG, inside("site", added[0].src))).toMatchObject({
+    ...{ hasSound: true, hidden: ["camera"] },
+  });
   expect(readFileSync(inside("site/engineeringdesign.html"), "utf8")).toContain(
     `data-sound><source src="${added[0].src}"`,
   );
@@ -199,6 +208,12 @@ it("shows what importing changes in an image before anything enters the website 
     ]);
     expect(existsSync(inside("site/images"))).toBe(false);
 
+    // The warning must reach someone who uses only the keyboard.
+    await window.getByLabel("Other", { exact: true }).check();
+    await expect.poll(async () => (await row("Website image"))[4], SLOW).toBe("Rights, other");
+    await page.keyboard.press("Tab");
+    await page.getByRole("tooltip").getByText("Anyone can read its captions").waitFor();
+
     await window.getByRole("button", { name: "Add image" }).click();
     // The videos of the same import follow.
     await page.getByText("clip.mp4").waitFor();
@@ -238,9 +253,15 @@ it("shows the changes in the Photo Editor and Add all drafts, and still adds one
     await page.getByRole("button", { name: "Add all drafts" }).click();
     const batch = page.getByRole("dialog");
     await expect.poll(() => batch.getByRole("row", { name: "Format" }).count(), SLOW).toBe(2);
+    // The choice belongs to the draft, so the editor behind the window must show it too.
+    await batch.getByLabel("Other", { exact: true }).first().check();
+    await expect
+      .poll(() => batch.getByRole("row", { name: "Hidden data" }).first().innerText(), SLOW)
+      .toMatch(/Rights, other$/);
     await batch.getByRole("button", { name: "Cancel" }).click();
     await batch.waitFor({ state: "detached" });
 
+    expect(await page.getByLabel("Other", { exact: true }).isChecked()).toBe(true);
     await page.getByLabel("Engineering", { exact: true }).check();
     await page.getByLabel("Photography", { exact: true }).uncheck();
     await page.getByLabel("Description").fill("a signal");

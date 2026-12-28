@@ -1,5 +1,8 @@
 import sharp from "sharp";
 import type { ImageFacts } from "../api/api";
+import { HIDDEN_KINDS } from "../../shared/hidden";
+import { canKeep, readExif } from "./exif";
+import { textsInXmp } from "./xmp";
 
 const FORMATS: Record<string, string> = { jpeg: "JPEG", webp: "WebP", png: "PNG", tiff: "TIFF" };
 const DEPTH_BITS: Record<string, number> = { uchar: 8, ushort: 16, float: 32 };
@@ -7,15 +10,19 @@ const DEPTH_BITS: Record<string, number> = { uchar: 8, ushort: 16, float: 32 };
 /** What the image file itself says. Its pixels are not decoded. */
 export async function imageFacts(bytes: Buffer): Promise<ImageFacts> {
   const image = await sharp(bytes).metadata();
-  const { exif, iptc, icc, xmpAsString: xmp } = image;
-  const kinds = new Set(exif ? exifKinds(exif) : []);
-  if (iptc) kinds.add("other");
+  const { iptc, icc, xmpAsString: xmp } = image;
+  const { tags, whole } = originalTags(bytes, image);
+  const kinds = new Set<string>(tags.map(({ kind }) => kind ?? ""));
+  if (iptc || !whole) kinds.add("other");
   if (xmp) {
     if (/exif:GPS/.test(xmp)) kinds.add("place");
     if (/dc:(creator|rights)/.test(xmp)) kinds.add("rights");
     if (/\b(xmp|xmpMM|photoshop|crs|lr):|dc:(title|description|subject)/.test(xmp))
       kinds.add("other");
   }
+  // Studio copies nothing from a damaged block, where values can be mixed up.
+  const copied = new Set<string>(whole ? tags.filter(canKeep).map(({ kind }) => kind!) : []);
+  if (xmp && textsInXmp(xmp)) copied.add("other");
   const heif = image.compression === "av1" ? "AVIF" : "HEIC";
   return {
     bytes: bytes.length,
@@ -27,63 +34,18 @@ export async function imageFacts(bytes: Buffer): Promise<ImageFacts> {
       ...(image.hasAlpha ? ["transparency"] : []),
     ].join(", "),
     hidden: ["place", "date", "camera", "rights", "other"].filter((kind) => kinds.has(kind)),
+    keepable: HIDDEN_KINDS.filter((kind) => copied.has(kind)),
   };
 }
 
-const EXIF_DIRECTORY = 0x8769;
-const GPS_DIRECTORY = 0x8825;
-// Date and time, with their time zones and fractions of a second.
-const DATES = [0x0132, 0x9003, 0x9004, 0x9010, 0x9011, 0x9012, 0x9290, 0x9291, 0x9292];
-// Artist, copyright and the author that Windows writes.
-const RIGHTS = [0x013b, 0x8298, 0x9c9d];
-// Software, descriptions, comments and keywords.
-const TEXTS = [0x000b, 0x010e, 0x0131, 0x9286, 0x9c9b, 0x9c9c, 0x9c9e, 0x9c9f];
-// How the file is laid out: orientation, resolution, color space, sizes, versions and padding.
-const TECHNICAL = [
-  ...[0x0100, 0x0101, 0x0102, 0x0103, 0x0106, 0x0112, 0x0115, 0x011a, 0x011b, 0x0128, 0x0213],
-  ...[
-    0x9000,
-    0x9101,
-    0xa000,
-    0xa001,
-    0xa002,
-    0xa003,
-    0xa005,
-    0xc4a5,
-    0xea1c,
-    0xea1d,
-    EXIF_DIRECTORY,
-  ],
-];
-
-/** The kinds of tags in the first EXIF directory and in the camera's directory that it points to. */
-function exifKinds(exif: Buffer): string[] {
-  const start = Math.max(exif.indexOf("II*\0"), exif.indexOf("MM\0*"));
-  if (start < 0) return ["other"];
-  const tiff = exif.subarray(start);
-  const little = tiff.toString("latin1", 0, 2) === "II";
-  const u16 = (at: number) => (little ? tiff.readUInt16LE(at) : tiff.readUInt16BE(at));
-  const u32 = (at: number) => (little ? tiff.readUInt32LE(at) : tiff.readUInt32BE(at));
-  const kinds: string[] = [];
-  const read = (directory: number) => {
-    for (let index = 0; index < u16(directory); index++) {
-      const entry = directory + 2 + index * 12;
-      const tag = u16(entry);
-      if (tag === EXIF_DIRECTORY) read(u32(entry + 8));
-      if (tag === GPS_DIRECTORY) kinds.push("place");
-      else if (DATES.includes(tag)) kinds.push("date");
-      else if (RIGHTS.includes(tag)) kinds.push("rights");
-      else if (TEXTS.includes(tag)) kinds.push("other");
-      else if (!TECHNICAL.includes(tag)) kinds.push("camera");
-    }
-  };
-  try {
-    read(u32(4));
-  } catch {
-    // Cut short or damaged, so there may be more than was read.
-    kinds.push("other");
-  }
-  return kinds;
+/** The original's tags, wherever its format keeps them. */
+export function originalTags(
+  bytes: Buffer,
+  { exif, format }: { exif?: Buffer; format: string },
+): ReturnType<typeof readExif> {
+  // sharp does not return a TIFF file's tags, which are the file's own first directory.
+  const block = format === "tiff" ? bytes : exif;
+  return block ? readExif(block) : { tags: [], whole: true };
 }
 
 /** The name an ICC profile gives itself, shortened for the two common color spaces. */

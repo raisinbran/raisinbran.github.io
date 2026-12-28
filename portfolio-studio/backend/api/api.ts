@@ -48,6 +48,8 @@ export interface PortfolioApi {
    * waits in `clips`. The catalog itself changes only on Save.
    */
   "media.import"(section: MediaSection, ownerId: string): R<ImportedFiles | null>;
+  /** Converts the image at this place in the list again, with only these kinds of hidden data. */
+  "media.keep"(index: number, keep: HiddenKind[]): R<ImageChange>;
   /** Writes the converted images under the site and returns their catalog paths. */
   "media.add"(): R<ImportedMedia[]>;
   /** Forgets the converted images. */
@@ -67,6 +69,8 @@ export interface PortfolioApi {
   ): R<PhotoChange>;
   /** Copies one version of an imported video into the website folder and forgets the clip. */
   "clips.use"(clipId: string, version: ClipVersion, keepSound: boolean): R<ImportedMedia>;
+  /** Puts these kinds of the chosen file's hidden data, and no others, in every finished version. */
+  "clips.keep"(clipId: string, keep: HiddenKind[]): R<ClipReady>;
   /** Stops the work on a clip and deletes what was made. The chosen file stays. */
   "clips.cancel"(clipId: string): R<null>;
   /** Opens the saved page in the default browser. */
@@ -101,6 +105,9 @@ export interface ConvertedImage {
   change: ImageChange;
 }
 
+/** A kind of hidden data, which stays out of the website's files unless the owner keeps it. */
+export type HiddenKind = "place" | "date" | "camera" | "other";
+
 /** What an image file holds, read from the file itself. */
 export interface ImageFacts {
   bytes: number;
@@ -110,8 +117,10 @@ export interface ImageFacts {
   format: string;
   /** Such as "P3, 8-bit". */
   color: string;
-  /** Data besides the picture: "place", "date", "camera", "rights" or "other". */
+  /** Data besides the picture: a `HiddenKind`, or "rights". */
   hidden: string[];
+  /** The kinds Studio can copy to the website image. */
+  keepable: HiddenKind[];
 }
 
 export interface ImageChange {
@@ -143,8 +152,10 @@ export interface VideoFacts {
   pixelFormat: string;
   audio: string | null;
   hasSound: boolean;
-  /** Tags besides the picture and the sound: "place", "date", "camera" or "other". */
-  hidden: string[];
+  /** Tags besides the picture and the sound. */
+  hidden: HiddenKind[];
+  /** The kinds Studio can copy to the website's file. */
+  keepable: HiddenKind[];
 }
 
 /** The files with the clip's sound taken out and kept; the same one when there is none. */
@@ -229,6 +240,8 @@ export interface Orientation {
 export interface Recipe extends Orientation {
   /** Fractions of the proxy image, which shows the safe rectangle; none keeps all of it. */
   crop?: { x: number; y: number; width: number; height: number };
+  /** The original's hidden data to copy; none when missing. */
+  keep?: HiddenKind[];
 }
 
 /** A `portfolio://preview/` image held in memory by the backend. */

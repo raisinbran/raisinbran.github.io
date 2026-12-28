@@ -1,6 +1,8 @@
 import { spawn } from "node:child_process";
 import { link, mkdtemp, rm, stat } from "node:fs/promises";
 import path from "node:path";
+import { HIDDEN_KINDS } from "../../shared/hidden";
+import type { HiddenKind } from "../api/api";
 
 /** The one setting every clip gets (plan section 3.1, decision 13, not yet confirmed). */
 export const VIDEO_SETTINGS = {
@@ -29,10 +31,18 @@ export interface VideoInfo {
   audioCodec: string | null;
   /** Such as "aac, stereo, 128 kb/s", or null without a sound track. */
   audio: string | null;
-  /** What the file says besides its picture and sound: "place", "date", "camera" or "other". */
-  hidden: string[];
+  /** What the file says besides its picture and sound. */
+  hidden: HiddenKind[];
+  /** The part of that which can be copied to another file. */
+  tags: VideoTag[];
   /** False for no sound track and for a silent one, so Keep sound has nothing to keep. */
   hasSound: boolean;
+}
+
+export interface VideoTag {
+  kind: HiddenKind;
+  name: string;
+  value: string;
 }
 
 export interface EncodeOptions {
@@ -124,7 +134,7 @@ export async function probeVideo(
           .filter(Boolean)
           .join(", ")
       : null,
-    hidden: hiddenData(log),
+    ...hiddenData(log),
     hasSound,
   };
 }
@@ -133,22 +143,50 @@ export async function probeVideo(
 const TECHNICAL_TAGS =
   /^(major_brand|minor_version|compatible_brands|encoder|handler_name|vendor_id|duration)$/i;
 
-function hiddenData(log: string): string[] {
-  const kinds = new Set<string>();
+function kindOf(tag: string): HiddenKind | null {
+  if (/location|gps/i.test(tag)) return "place";
+  if (/^date$|creation_?(time|date)/i.test(tag)) return "date";
+  if (/make|model|software|camera|lens/i.test(tag)) return "camera";
+  return TECHNICAL_TAGS.test(tag) ? null : "other";
+}
+
+/** Tags of the whole file can be copied. Those of one track, such as a timecode, cannot. */
+function hiddenData(log: string): Pick<VideoInfo, "hidden" | "tags"> {
+  const kinds = new Set<HiddenKind>();
+  const tags: VideoTag[] = [];
   let inTags = false;
-  for (const line of log.split("\n")) {
-    if (line.trim() === "Metadata:") inTags = true;
+  let wholeFile = true;
+  let last = "";
+  for (const line of log.split(/\r?\n/)) {
+    if (/^\s*(Duration|Chapters?|Stream|Program)\b/.test(line)) wholeFile = inTags = false;
+    else if (line.trim() === "Side data:") inTags = false;
+    else if (line.trim() === "Metadata:") inTags = true;
     else if (inTags) {
-      const tag = /^\s+([^\s:]+) *: /.exec(line)?.[1];
-      // A value of several lines goes on after an empty name.
-      if (!tag) inTags = /^\s+: /.test(line);
-      else if (/location|gps/i.test(tag)) kinds.add("place");
-      else if (/^date$|creation_?(time|date)/i.test(tag)) kinds.add("date");
-      else if (/make|model|software|camera|lens/i.test(tag)) kinds.add("camera");
-      else if (!TECHNICAL_TAGS.test(tag)) kinds.add("other");
+      const [, name, value] = /^\s+([^\s:][^:]*?) *: (.*)/.exec(line) ?? [];
+      if (!name) {
+        // A value of several lines goes on after an empty name.
+        const [, more] = /^\s+: (.*)/.exec(line) ?? [];
+        if (more === undefined) inTags = false;
+        else if (wholeFile && tags.length && last === tags.at(-1)!.name)
+          tags.at(-1)!.value += `\n${more}`;
+        continue;
+      }
+      last = name;
+      const kind = kindOf(name);
+      if (!kind) continue;
+      kinds.add(kind);
+      if (wholeFile) tags.push({ kind, name, value });
     }
   }
-  return ["place", "date", "camera", "other"].filter((kind) => kinds.has(kind));
+  const names = new Set(tags.map(({ name }) => name));
+  return {
+    hidden: HIDDEN_KINDS.filter((kind) => kinds.has(kind)),
+    // ffmpeg lists some tags twice, the second time with a language, such as "location-eng".
+    tags: tags.filter(
+      ({ name }) =>
+        !name.includes("=") && !(/-[a-z]{3}$/.test(name) && names.has(name.slice(0, -4))),
+    ),
+  };
 }
 
 /** Whether browsers play the picture as it is, so "Keep original" can be offered. */
@@ -207,6 +245,32 @@ export async function stripVideo(
   ]);
 }
 
+/** Copies a finished file to `output`, adding `tags`. The two need the same extension. */
+export async function tagVideo(
+  ffmpeg: string,
+  source: string,
+  output: string,
+  tags: VideoTag[],
+  signal?: AbortSignal,
+): Promise<void> {
+  const mp4 = path.extname(output) === ".mp4";
+  await write(ffmpeg, source, output, { duration: 0 }, { signal }, [
+    ...["-map", "0", "-c", "copy"],
+    ...tags.flatMap(({ name, value }) => ["-metadata", `${name}=${value}`]),
+    // An MP4 takes only a few names without this, and drops the rest without a word.
+    ...(mp4 ? ["-movflags", "+faststart+use_metadata_tags", "-f", "mp4"] : ["-f", "webm"]),
+  ]);
+}
+
+/** The kinds of hidden data in a file, without the slower look at its sound. */
+export async function videoHidden(
+  ffmpeg: string,
+  file: string,
+  signal?: AbortSignal,
+): Promise<HiddenKind[]> {
+  return hiddenData((await run(ffmpeg, input(file), signal)).log).hidden;
+}
+
 /** Writes one frame, for a clip the window cannot play. */
 export async function stillImage(
   ffmpeg: string,
@@ -240,7 +304,7 @@ async function write(
   ffmpeg: string,
   source: string,
   output: string,
-  info: VideoInfo,
+  info: Pick<VideoInfo, "duration">,
   { signal, onProgress }: EncodeOptions,
   args: string[],
 ): Promise<void> {

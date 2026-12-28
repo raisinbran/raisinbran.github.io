@@ -64,6 +64,55 @@ it("has no sound to keep from a silent track, and a still for a format it cannot
   expect(path.extname(clips.file(id, "still")!)).toBe(".jpg");
 }, 60_000);
 
+// Each kind is a separate choice, and the table must show what the finished file really says.
+it("adds only the hidden data that was kept to every version, and takes it out again", async () => {
+  const file = makeTestClip(source("phone.mov"), {
+    sound: "tone",
+    tags: {
+      creation_time: "2026-01-02T03:04:05Z",
+      "com.apple.quicktime.make": "Phone maker",
+      title: "Two\nlines = one; #title",
+    },
+  });
+  const { id } = clips.add(file, { ownerId: "collapseBolt" });
+  await finished(id);
+  const plain = clips.chosen(id, "smaller", true)!.file;
+  expect(clips.status(id)).toMatchObject({
+    chosen: { keepable: ["place", "date", "camera", "other"] },
+  });
+
+  for (const kind of ["place", "date", "camera", "other"] as const) {
+    const ready = (await clips.keep(id, [kind]))!;
+    for (const version of ["original", "smaller"] as const)
+      for (const keepSound of [false, true]) {
+        const facts = ready[version]![keepSound ? "withSound" : "silent"];
+        const { file: kept } = clips.chosen(id, version, keepSound)!;
+        expect(facts).toMatchObject({ hidden: [kind], bytes: (await stat(kept)).size });
+        expect(await probeVideo(FFMPEG, kept)).toMatchObject({
+          ...{ hidden: [kind], hasSound: keepSound, width: facts.width },
+        });
+      }
+  }
+  const { tags } = await probeVideo(FFMPEG, clips.chosen(id, "original", false)!.file);
+  expect(tags.find(({ name }) => name === "title")?.value).toBe("Two\nlines = one; #title");
+
+  await clips.keep(id, []);
+  expect(clips.chosen(id, "smaller", true)!.file).toBe(plain);
+  expect(clips.status(id)).toMatchObject({ smaller: { withSound: { hidden: [] } } });
+}, 60_000);
+
+it("keeps hidden data in a .webm", async () => {
+  const { id } = clips.add(makeTestClip(source("old.webm"), { codec: "libvpx" }), {
+    ownerId: "collapseBolt",
+  });
+  await finished(id);
+
+  await clips.keep(id, ["place"]);
+  const { file } = clips.chosen(id, "original", false)!;
+  expect(path.extname(file)).toBe(".webm");
+  expect((await probeVideo(FFMPEG, file)).tags).toMatchObject([{ value: "+37.7749-122.4194/" }]);
+}, 60_000);
+
 // One bad file must not take the rest of the import with it.
 it("goes on after a damaged file, and leaves nothing behind once cleared", async () => {
   await writeFile(source("broken.mp4"), "not a video");

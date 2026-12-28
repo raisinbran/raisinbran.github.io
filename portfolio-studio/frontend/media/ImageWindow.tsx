@@ -1,8 +1,9 @@
 import { Button, Group, Image, Modal, Stack, Table, Text } from "@mantine/core";
 import { Fragment, useState } from "react";
-import type { ConvertedImage, ImportedMedia } from "../../backend/api/api";
+import type { ConvertedImage, HiddenKind, ImportedMedia } from "../../backend/api/api";
 import { colorChanges, imageRows } from "../../shared/image-facts";
 import { call, runShowingErrors } from "../app/portfolio";
+import { KeepHidden } from "./KeepHidden";
 
 interface ImageWindowProps {
   images: ConvertedImage[];
@@ -11,7 +12,9 @@ interface ImageWindowProps {
 }
 
 /** Shows what importing changed in each image, before any of them enters the website folder. */
-export function ImageWindow({ images, onAdd, onClose }: ImageWindowProps) {
+export function ImageWindow({ images: converted, onAdd, onClose }: ImageWindowProps) {
+  const [images, setImages] = useState(converted);
+  const [keeps, setKeeps] = useState<Record<number, HiddenKind[]>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const color = images.some(({ change }) => colorChanges(change));
@@ -27,6 +30,18 @@ export function ImageWindow({ images, onAdd, onClose }: ImageWindowProps) {
     act(async () => {
       await call(window.portfolio["media.discard"]());
       onClose();
+    });
+  const keepHidden = (at: number, keep: HiddenKind[]) =>
+    act(async () => {
+      // The box answers at once; the table follows when the image is converted again.
+      setKeeps({ ...keeps, [at]: keep });
+      try {
+        const change = await call(window.portfolio["media.keep"](at, keep));
+        setImages(images.map((image, index) => (index === at ? { ...image, change } : image)));
+      } catch (error) {
+        setKeeps(keeps);
+        throw error;
+      }
     });
   const add = () =>
     act(async () => {
@@ -56,7 +71,7 @@ export function ImageWindow({ images, onAdd, onClose }: ImageWindowProps) {
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
-            {images.map(({ name, url }, at) => (
+            {images.map(({ name, url, change }, at) => (
               <Fragment key={url}>
                 <Table.Tr style={{ borderTop: "1px solid var(--mantine-color-default-border)" }}>
                   <Table.Td rowSpan={2} w={220}>
@@ -83,6 +98,19 @@ export function ImageWindow({ images, onAdd, onClose }: ImageWindowProps) {
                     </Table.Td>
                   ))}
                 </Table.Tr>
+                {change.from?.hidden.some((kind) => kind !== "rights") && (
+                  <Table.Tr>
+                    <Table.Td />
+                    <Table.Td colSpan={rows[at].length + 1}>
+                      <KeepHidden
+                        file={change.from}
+                        keep={keeps[at] ?? []}
+                        busy={busy}
+                        onChange={(keep) => void keepHidden(at, keep)}
+                      />
+                    </Table.Td>
+                  </Table.Tr>
+                )}
               </Fragment>
             ))}
           </Table.Tbody>
@@ -92,7 +120,7 @@ export function ImageWindow({ images, onAdd, onClose }: ImageWindowProps) {
           <Button variant="default" disabled={busy} onClick={() => void cancel()}>
             Cancel
           </Button>
-          <Button loading={busy} onClick={() => void add()}>
+          <Button disabled={busy} onClick={() => void add()}>
             {images.length === 1 ? "Add image" : `Add ${images.length} images`}
           </Button>
         </Group>
