@@ -10,7 +10,7 @@ type Props = {
 
 /**
  * Messages float over the corner of the window, so showing or hiding one never moves a button,
- * toolbar or field.
+ * toolbar or field. They stay under an open dialog (layer 200), whose buttons they would cover.
  */
 export function Notices({ saved, error, onDismissSaved, onDismissError }: Props) {
   if (!saved && !error) return null;
@@ -21,7 +21,7 @@ export function Notices({ saved, error, onDismissSaved, onDismissError }: Props)
         position: "fixed",
         right: 16,
         bottom: 16,
-        zIndex: 400,
+        zIndex: 190,
         width: "min(480px, calc(100vw - 252px))",
         maxHeight: "50vh",
         overflowY: "auto",
