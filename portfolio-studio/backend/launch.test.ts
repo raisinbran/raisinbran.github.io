@@ -51,7 +51,8 @@ describe("app", () => {
 
       const studio = await launch(userData);
       const page = await studio.firstWindow();
-      await page.getByRole("button", { name: "Reload" }).waitFor();
+      // The first start on a busy build machine has taken longer than the usual 30 seconds.
+      await page.getByRole("button", { name: "Reload" }).waitFor({ timeout: 90_000 });
       const renderer = await studio.evaluate(({ app, BrowserWindow }) => {
         const pid = BrowserWindow.getAllWindows()[0].webContents.getOSProcessId();
         return {
@@ -85,5 +86,5 @@ describe("app", () => {
       rmSync(userData, { recursive: true, force: true });
       rmSync(portfolioFolder, { recursive: true, force: true });
     }
-  }, 60_000);
+  }, 150_000);
 });
