@@ -352,6 +352,11 @@
       line-height: 1.2;
     }
 
+    /* Two lines of title fill the bookmark, so its subtitle waits until it is open. */
+    .bookmarks--page:not(.bookmarks--home) .bookmark small {
+      display: none;
+    }
+
     .has-bookmarks .bookmark-bar .bookmark-text {
       padding: 3px 4px;
       font-size: 12px;
