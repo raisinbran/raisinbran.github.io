@@ -42,7 +42,24 @@ Publishing installers is switched off ([why](261225_video-step.md)). `.github/wo
 
 The owner checks the rest by hand with the release checklist.
 
-### macOS signing exception
+### How visible the tiled watermark is
+
+The owner's target is "basically impossible to spot" at the size the Photography page shows, and "barely visible" on a closer look. When `STRENGTH` in `backend/imaging/tiles.ts` or the output quality changes, measure it again.
+
+The measure is a model of the eye's sensitivity to brightness and color, where 1 is the least that a practised observer who knows where to look can detect. Each photo is encoded eight times with a little noise, with and without the text, and the mean difference is what the text leaves in the file. The page is seen at 40 CSS pixels per degree, about 60 cm from a desktop monitor, and "closer" is the file enlarged three times. Measured on 2026-12-28 on the 29 published photos, after WebP at quality 78:
+
+|                                                  | At page size | Enlarged three times |
+| ------------------------------------------------ | ------------ | -------------------- |
+| Target                                           | 1 or less    | About 1 to 2         |
+| Typical photo                                    | 0.65         | 1.04                 |
+| Highest photo                                    | 1.06         | 1.62                 |
+| The watermark removed in November, typical photo | 4.46         | 7.43                 |
+
+- 28 of the 29 photos are below 1 at page size. The one at 1.06 has a smooth dark sky.
+- 19 photos reach 1 when enlarged. In the 10 others, mostly night photos, the text shows only in the lighter parts, and one of them carries none that can be seen.
+- Black and white cannot hold a tint. Perfectly flat strong colors reach 1.1 to 2.0 at page size, because nothing in them hides the text; no published photo is like that.
+
+## macOS signing exception
 
 The private macOS build is signed ad hoc with Hardened Runtime, so every process that loads Electron Framework needs `com.apple.security.cs.disable-library-validation` (and `allow-jit`). The main app and its four helper apps (`Portfolio Studio Helper`, `(GPU)`, `(Renderer)`, `(Plugin)`) therefore hold exactly those two entitlements, set in `forge.config.ts` from `scripts/macos-adhoc-main-entitlements.plist`. Electron Framework holds none, and Electron sandboxing is unchanged. The owner approved extending the exception to the helpers because without it the GPU and network processes cannot start. `scripts/macos-signing-policy.sh` fails the build if any helper is missing, is not ad-hoc signed with Hardened Runtime and no Team ID, lacks either entitlement, or has any other entitlement; `scripts/macos-signing-policy.test.sh` covers each case.
 
