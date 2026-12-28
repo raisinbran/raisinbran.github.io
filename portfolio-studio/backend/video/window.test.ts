@@ -227,6 +227,8 @@ it("shows the changes in the Photo Editor and Add all drafts, and still adds one
     await studio.evaluate(({ dialog }, filePaths) => {
       dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths });
     }, photos);
+    // Until the site has loaded, the window shows Settings, which has a Photo Editor heading too.
+    await page.getByLabel("Description", { exact: true }).waitFor();
     await page.getByText("Photo Editor", { exact: true }).click();
     await page.getByRole("button", { name: "Import originals" }).click();
     const format = page.getByRole("row", { name: "Format" });
