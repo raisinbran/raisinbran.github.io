@@ -59,8 +59,8 @@ export function clipHandlers(folder: () => string, clips: Clips): ClipMethods {
       if (replaced.ok) await clips.drop(clipId).catch(() => {});
       return replaced;
     },
-    async "clips.keep"(clipId, keep) {
-      const ready = await clips.keep(clipId, keep);
+    async "clips.change"(clipId, choices) {
+      const ready = await clips.change(clipId, choices);
       return ready ? ok(ready) : failure("source-missing", "Choose the video again");
     },
     async "clips.cancel"(clipId) {

@@ -69,8 +69,11 @@ export interface PortfolioApi {
   ): R<PhotoChange>;
   /** Copies one version of an imported video into the website folder and forgets the clip. */
   "clips.use"(clipId: string, version: ClipVersion, keepSound: boolean): R<ImportedMedia>;
-  /** Puts these kinds of the chosen file's hidden data, and no others, in every finished version. */
-  "clips.keep"(clipId: string, keep: HiddenKind[]): R<ClipReady>;
+  /**
+   * Makes every finished version again with these choices. A visible mark that comes or goes needs
+   * a new conversion, and `clips.status` then says how far it is.
+   */
+  "clips.change"(clipId: string, choices: FileChoices): R<ClipReady>;
   /** Stops the work on a clip and deletes what was made. The chosen file stays. */
   "clips.cancel"(clipId: string): R<null>;
   /** Opens the saved page in the default browser. */
@@ -165,10 +168,12 @@ export interface VideoFacts {
   pixelFormat: string;
   audio: string | null;
   hasSound: boolean;
-  /** Tags besides the picture and the sound. */
-  hidden: HiddenKind[];
+  /** Tags besides the picture and the sound: a `HiddenKind`, or "rights". */
+  hidden: string[];
   /** The kinds Studio can copy to the website's file. */
   keepable: HiddenKind[];
+  /** What the file really has. A visible mark counts only when Studio drew it. */
+  protections: Protection[];
 }
 
 /** The files with the clip's sound taken out and kept; the same one when there is none. */
@@ -184,6 +189,10 @@ export interface ClipReady {
   /** Null when some browsers cannot play it; `portfolio://clip/<id>/still` then shows it. */
   original: ClipFiles | null;
   smaller: ClipFiles;
+  /** What the owner or Settings asked for. */
+  protect: Protection[];
+  /** Changes when the pictures do, so that the window loads them again. */
+  pictures: string;
 }
 
 export type ClipStatus =
@@ -296,12 +305,12 @@ export interface PhotoChange {
 }
 
 export interface ImageSettings {
-  /** The words of the copyright and the AI notice, written as EXIF and XMP. */
+  /** The words of the copyright and the AI notice, written into the file. */
   rights: { author: string; copyright: string; usageTerms: string };
   /** Stands beside the grape logo in the corner, and alone in the tiles. */
   watermark: { text: string };
   /** What a new file gets unless its own choices differ. */
-  protect: { images: Protection[] };
+  protect: { images: Protection[]; videos: Protection[] };
 }
 
 export interface AppSettings extends ImageSettings {

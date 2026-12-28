@@ -16,7 +16,7 @@ const settings: ImageSettings = {
     usageTerms: "No AI training.",
   },
   watermark: { text: "Test Author" },
-  protect: { images: ["corner", "copyright", "ai"] },
+  protect: { images: ["corner", "copyright", "ai"], videos: [] },
 };
 
 // The first renders on GitHub's Windows and macOS runners take longer than Vitest's 5 s default.
@@ -79,7 +79,7 @@ const renderFlat = async (level: number) =>
     settings: {
       ...settings,
       watermark: { text: "I" },
-      protect: { images: ["corner", "copyright", "ai"] },
+      protect: { images: ["corner", "copyright", "ai"], videos: [] },
     },
     fontFile,
     siteFolder: repositoryDir,

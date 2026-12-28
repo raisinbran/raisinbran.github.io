@@ -14,7 +14,7 @@ export const METHODS = [
   "clips.optimize",
   "clips.replace",
   "clips.use",
-  "clips.keep",
+  "clips.change",
   "clips.cancel",
   "photos.import",
   "photos.openSaved",

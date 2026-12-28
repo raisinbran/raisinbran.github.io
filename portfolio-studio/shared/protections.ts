@@ -10,6 +10,9 @@ export const PROTECTION_LABELS: Record<Protection, string> = {
 
 export const PROTECTIONS = Object.keys(PROTECTION_LABELS) as Protection[];
 
+/** Those in the picture itself, which only a conversion can add. */
+export const VISIBLE_MARKS: Protection[] = ["corner", "tiled"];
+
 /** Such as "Corner and tiled watermark, copyright". */
 export function protectionList(found: Protection[]): string {
   const has = (protection: Protection) => found.includes(protection);

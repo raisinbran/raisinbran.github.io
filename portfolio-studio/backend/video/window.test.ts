@@ -27,7 +27,8 @@ let root: string;
 const inside = (...names: string[]) => path.join(root, ...names);
 beforeEach(() => {
   root = mkdtempSync(path.join(os.tmpdir(), "portfolio-studio-import-"));
-  for (const entry of ["data", "js", "index.html", "engineeringdesign.html", "creativedesign.html"])
+  const pages = ["index.html", "engineeringdesign.html", "creativedesign.html"];
+  for (const entry of ["assets", "data", "js", ...pages])
     cpSync(path.join(repositoryDir, entry), inside("site", entry), { recursive: true });
   mkdirSync(inside("user"));
   writeFileSync(inside("user/settings.json"), JSON.stringify({ folder: inside("site") }));
@@ -94,11 +95,21 @@ it("plays both versions, and puts only the chosen one in the website folder", as
     expect(await keepSound.isChecked()).toBe(false);
     await keepSound.check();
     expect((await row("Sound"))[3]).toMatch(/^AAC, stereo/);
-    expect((await row("Hidden data")).slice(1)).toEqual(["Place, camera", "None", "None"]);
+    expect((await row("Hidden data")).slice(1)).toEqual(["Place, camera", "Rights", "Rights"]);
     await window.getByLabel("Camera", { exact: true }).check();
     await expect
       .poll(async () => (await row("Hidden data")).slice(1), SLOW)
-      .toEqual(["Place, camera", "Camera", "Camera"]);
+      .toEqual(["Place, camera", "Camera, rights", "Camera, rights"]);
+    // A visible mark needs a conversion, during which the players make room for its progress.
+    expect((await row("Protections"))[3]).toBe("Corner watermark, copyright, AI notice");
+    await window.getByLabel("Tiled watermark").check();
+    await window.getByRole("progressbar").waitFor(SLOW);
+    await expect
+      .poll(async () => (await row("Protections")).slice(2), { timeout: 60_000 })
+      .toEqual(Array(2).fill("Corner and tiled watermark, copyright, AI notice"));
+    expect((await row("Hidden data"))[3]).toBe("Camera, rights");
+    await window.getByText("Converted again for the watermark").waitFor();
+    await window.locator("video").nth(1).waitFor();
     await window.getByRole("button", { name: "Use smaller" }).click();
 
     await window.getByText("damaged.mp4 could not be read as a video").waitFor();
@@ -121,7 +132,8 @@ it("plays both versions, and puts only the chosen one in the website folder", as
   expect(added[0].src).toMatch(/^video\/\w+\/bridge test\.mp4$/);
   expect(readdirSync(path.dirname(inside("site", added[0].src)))).toEqual(["bridge test.mp4"]);
   expect(await probeVideo(FFMPEG, inside("site", added[0].src))).toMatchObject({
-    ...{ hasSound: true, hidden: ["camera"] },
+    ...{ hasSound: true, hidden: ["camera", "rights"] },
+    protections: ["corner", "tiled", "copyright", "ai"],
   });
   expect(readFileSync(inside("site/engineeringdesign.html"), "utf8")).toContain(
     `data-sound><source src="${added[0].src}"`,
@@ -192,7 +204,6 @@ it("optimizes a video of the site in its place, once edits are saved", async () 
 // An image used to go straight into the website folder, resized and stripped without a word.
 it("shows what importing changes in an image before anything enters the website folder", async () => {
   const photo = path.join(repositoryDir, "images/PCJPB/IMG_0355_edit.jpg");
-  cpSync(path.join(repositoryDir, "assets"), inside("site/assets"), { recursive: true });
   const clip = makeTestClip(inside("clip.mp4"));
   const { studio, page } = await importInStudio([clip, photo]);
   try {
@@ -242,7 +253,6 @@ it("shows the changes in the Photo Editor and Add all drafts, and still adds one
   const photos = ["IMG_0355_edit.jpg", "IMG_1242_edit.jpg"].map((name) =>
     path.join(repositoryDir, "images/PCJPB", name),
   );
-  cpSync(path.join(repositoryDir, "assets"), inside("site/assets"), { recursive: true });
   mkdirSync(inside("site/images"));
   const { studio, page } = await openStudio();
   try {

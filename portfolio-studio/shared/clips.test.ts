@@ -15,6 +15,8 @@ const file = (megabytes: number, more: Partial<VideoFacts> = {}): VideoFacts => 
   audio: null,
   hasSound: false,
   hidden: [],
+  keepable: [],
+  protections: [],
   ...more,
 });
 const clip = (original: number, smaller: number, playable = true): ClipReady => ({
@@ -22,6 +24,8 @@ const clip = (original: number, smaller: number, playable = true): ClipReady => 
   chosen: file(original + 1),
   original: playable ? { silent: file(original), withSound: file(original + 1) } : null,
   smaller: { silent: file(smaller), withSound: file(smaller + 1) },
+  protect: [],
+  pictures: "plain",
 });
 
 describe("choosing a version", () => {
@@ -53,7 +57,13 @@ it("lists what each version changes in the chosen file", () => {
     hasSound: true,
     hidden: ["place", "camera"],
   });
-  const small = { width: 1280, height: 720, fps: 29.97, format: "MP4" };
+  const small = {
+    width: 1280,
+    height: 720,
+    fps: 29.97,
+    format: "MP4",
+    protections: ["corner"],
+  } as const;
   const silent = file(3, small);
   const loud = file(3.5, { ...small, audio: "aac, stereo, 128 kb/s", hasSound: true });
   const ready: ClipReady = {
@@ -61,6 +71,8 @@ it("lists what each version changes in the chosen file", () => {
     chosen: phone,
     original: null,
     smaller: { silent, withSound: loud },
+    protect: ["corner"],
+    pictures: "corner",
   };
   const rows = (keepSound: boolean) =>
     Object.fromEntries(
@@ -79,6 +91,7 @@ it("lists what each version changes in the chosen file", () => {
     Color: ["10-bit 4:2:0", null, "8-bit 4:2:0"],
     Sound: ["AAC, mono, 69 kbit/s", null, "None"],
     "Hidden data": ["Place, camera", null, "None"],
+    Protections: ["", null, "Corner watermark"],
   });
   expect(rows(true).Sound).toEqual(["AAC, mono, 69 kbit/s", null, "AAC, stereo, 128 kbit/s"]);
   expect(rows(true).Size[2]).toBe("3.5 MB");

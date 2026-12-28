@@ -26,7 +26,7 @@ async function render(file: string, protect: Protection[]) {
     settings: {
       rights: { author: "Owner", copyright: "(c) Owner", usageTerms: "No AI training" },
       watermark: { text: "Test Author" },
-      protect: { images: ["corner", "tiled", "copyright", "ai"] },
+      protect: { images: ["corner", "tiled", "copyright", "ai"], videos: [] },
     },
   });
   return { ...(await pixels(Buffer.from(bytes))), bytes, change: change! };

@@ -42,7 +42,7 @@ const FILTERS = [
 ];
 const DEFAULT_RECIPE: Recipe = { rotation: 0, straighten: 0 };
 // Electron's asar archive is invisible to native code, so fontconfig reads the unpacked copy.
-const FONT_FILE = path
+export const FONT_FILE = path
   .join(__dirname, "../../assets/fonts/LiberationSans-Bold.ttf")
   .replace(`app.asar${path.sep}`, `app.asar.unpacked${path.sep}`);
 

@@ -48,14 +48,14 @@ export function Settings({ view, onFolderChosen }: SettingsProps) {
     setSaved(false);
     setImages((current) => current && { ...current, watermark: { text } });
   };
-  const protect = (each: Protection, on: boolean) => {
+  const protect = (files: "images" | "videos", each: Protection, on: boolean) => {
     setSaved(false);
     setImages((current) => {
       if (!current) return current;
       const chosen = PROTECTIONS.filter((other) =>
-        other === each ? on : current.protect.images.includes(other),
+        other === each ? on : current.protect[files].includes(other),
       );
-      return { ...current, protect: { ...current.protect, images: chosen } };
+      return { ...current, protect: { ...current.protect, [files]: chosen } };
     });
   };
 
@@ -134,19 +134,31 @@ export function Settings({ view, onFolderChosen }: SettingsProps) {
             value={images.watermark.text}
             onChange={(event) => watermark(event.currentTarget.value)}
           />
-          <Stack gap="xs" role="group" aria-label="Protections on new images">
-            <Text size="sm" fw={500}>
-              Protections on new images
-            </Text>
-            {PROTECTIONS.map((each) => (
-              <Checkbox
-                key={each}
-                label={PROTECTION_LABELS[each]}
-                checked={images.protect.images.includes(each)}
-                onChange={(event) => protect(each, event.currentTarget.checked)}
-              />
-            ))}
-          </Stack>
+          <Table w="fit-content" withRowBorders={false} aria-label="Protections on new files">
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>Protections on new files</Table.Th>
+                <Table.Th>Images</Table.Th>
+                <Table.Th>Videos</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {PROTECTIONS.map((each) => (
+                <Table.Tr key={each}>
+                  <Table.Td>{PROTECTION_LABELS[each]}</Table.Td>
+                  {(["images", "videos"] as const).map((files) => (
+                    <Table.Td key={files}>
+                      <Checkbox
+                        aria-label={`${PROTECTION_LABELS[each]} on ${files}`}
+                        checked={images.protect[files].includes(each)}
+                        onChange={(event) => protect(files, each, event.currentTarget.checked)}
+                      />
+                    </Table.Td>
+                  ))}
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
           <Group>
             <Button onClick={saveImageSettings}>Save settings</Button>
             {saved && <Text c="dimmed">Saved</Text>}

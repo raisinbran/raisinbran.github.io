@@ -23,7 +23,7 @@ Run these in `portfolio-studio/`:
 
 - Never turn off the Electron sandbox in app code, launchers or tests, by flag, option or environment variable. Playwright's Electron launcher turns it off on Linux unless it gets `chromiumSandbox: true`. On Linux, fix a sandbox failure with the setup in `docs/testing.md`.
 - The frontend imports `backend/api/` with `import type` only.
-- Decode and render images only through `runJob` in `backend/imaging/jobs.ts`, never in the main thread.
+- Decode and render images only through `backend/imaging/jobs.ts` (`runJob`, or `runVideoJob` for a video's marks), never in the main thread.
 - Put a package in `dependencies` only when it ships unbundled, as sharp does. Packages that Vite bundles go in `devDependencies`, because packaging copies `dependencies` into the app.
 - Never edit generated files by hand: `js/photography-catalog.js` and the marked regions of the website pages. Change the catalogs in `data/` and save instead.
 - Keep all toolbars at fixed dimensions with stable control positions across modes, options, and validation states. Never dynamically add, remove, or resize toolbar fields when a selection changes; reserve space and use disabled states instead.

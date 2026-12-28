@@ -59,8 +59,10 @@ export const MANUAL: ManualSection[] = [
       "- Unlist hides a project from its page. It is not private: the website's files can still be read by anyone.",
       "Media: Add from library lists the files assigned to that page in the Library and adds the ones you tick; the file path is read-only, and Replace from library swaps it. Import files picks images and videos (mp4, mov or webm), puts them in the website folder and adds them to the project. Images follow the same rules as photos: upright, at most 1000 px on the long side, WebP, with the protections from Settings. A window first shows what changes in each image, with Protect with and Keep hidden data for each one, and nothing enters the website folder until you press Add.",
       "Videos: each one opens a window that plays the original beside a smaller version. The table shows what each version changes in the file you picked, measured on the files themselves; what changes is in bold. Nothing enters the website folder until you choose, and the file you picked is never changed.",
-      "- Use smaller: at most 1280 px on the long side and 30 frames a second. Keep original: the same picture. Both leave out hidden data, such as the place it was filmed, unless you keep it.",
+      "- Use smaller: at most 1280 px on the long side and 30 frames a second. Keep original: the same size and frame rate. Without a visible watermark its picture is copied unchanged; with one it has to be converted again, close to the look of your file, and the window says so. Both leave out hidden data, such as the place it was filmed, unless you keep it.",
       "- Bit rate is the average of the whole file, sound included. Sound that is kept becomes stereo at 128 kbit/s in the smaller version. Hidden data is what the file says besides its picture and sound: the place, the date, the camera or anything else.",
+      "- Protect with has the same four boxes as for a photo, ticked as in Settings, and changes them for this video only. The two watermarks are drawn during the conversion, so each video loses quality once, not twice; ticking or unticking one converts the video again. The marks stay still for the whole video. A box is grey when Studio put that mark on the video before.",
+      "- Copyright and AI notice are written into the finished file. A WebM file that you keep as it is holds the copyright and the words of the notice, but has no place for the note that software reads.",
       "- Keep hidden data has a box for each kind in the file you picked, off each time. What you tick is copied to the website's file, where anyone who saves it can read it; the warning sign beside each box says what it gives away. A grey box is a kind Studio cannot copy.",
       "- Keep sound is off each time. Without it, the sound is taken out of the website's copy. A video with sound still starts silent on the page, with a button that turns the sound on.",
       "- Cancel skips that video and goes on to the next.",
@@ -104,7 +106,7 @@ export const MANUAL: ManualSection[] = [
     title: "Settings",
     text: [
       "Appearance is Light, Dark or System (follows your computer). Choose folder changes the website folder.",
-      "Author, Copyright, Usage terms and Watermark text are the words that the protections use. Protections on new images sets which of the four every image the app adds or replaces starts with; each window can change them for one image.",
+      "Author, Copyright, Usage terms and Watermark text are the words that the protections use. Protections on new files sets which of the four each new image and video starts with; each window can change them for one file.",
     ],
   },
   {

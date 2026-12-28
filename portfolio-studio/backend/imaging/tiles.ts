@@ -83,8 +83,9 @@ export async function tilePattern(
   height: number,
   text: string,
   fontFile: string,
+  textSize = TILE_SIZE,
 ): Promise<Plane> {
-  const size = Math.max(MIN_SIZE, Math.round(Math.max(width, height) * TILE_SIZE));
+  const size = Math.max(MIN_SIZE, Math.round(Math.max(width, height) * textSize));
   const letters = await drawText(text, size, fontFile);
   const pad = 2;
   const tile = await sharp(letters.data, {
@@ -195,18 +196,29 @@ export function tintFor(
 
   const direction = [plane(), plane(), plane()] as [Plane, Plane, Plane];
   let amount = plane();
-  for (let index = 0; index < pixels; index++) {
-    const color = base.map((values) => values[index]) as Color;
-    const tint = tintDirection(color);
-    const visibility = tintVisibility(color, tint);
-    const hidden = (Math.sqrt(Math.max(0, detail[index])) * visibility * 0.32) ** 2;
-    const wanted = (STRENGTH.target / visibility) * (1 + hidden) ** 0.35;
-    // A large step in a dim channel is no longer in balance with the other two.
-    const balanced = Math.min(
-      ...tint.map((value, channel) => (0.3 * color[channel] + 5) / Math.max(Math.abs(value), 0.05)),
-    );
-    amount[index] = Math.min(balanced, STRENGTH.most, Math.max(STRENGTH.least, wanted));
-    tint.forEach((value, channel) => (direction[channel][index] = value));
+  // The blurred photo hardly changes from one pixel to the next, so one in four stands for all.
+  for (let y = 0; y < height; y += 2) {
+    for (let x = 0; x < width; x += 2) {
+      const index = y * width + x;
+      const color = base.map((values) => values[index]) as Color;
+      const tint = tintDirection(color);
+      const visibility = tintVisibility(color, tint);
+      const hidden = (Math.sqrt(Math.max(0, detail[index])) * visibility * 0.32) ** 2;
+      const wanted = (STRENGTH.target / visibility) * (1 + hidden) ** 0.35;
+      // A large step in a dim channel is no longer in balance with the other two.
+      const balanced = Math.min(
+        ...tint.map(
+          (value, channel) => (0.3 * color[channel] + 5) / Math.max(Math.abs(value), 0.05),
+        ),
+      );
+      const strength = Math.min(balanced, STRENGTH.most, Math.max(STRENGTH.least, wanted));
+      for (let row = index; row <= index + width && row < pixels; row += width) {
+        for (let at = row; at <= row + 1 && at < row - x + width; at++) {
+          amount[at] = strength;
+          for (let channel = 0; channel < 3; channel++) direction[channel][at] = tint[channel];
+        }
+      }
+    }
   }
   amount = soften(amount, 6);
 
@@ -251,6 +263,18 @@ export async function tintHeld(
     .removeAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true });
+  return tintStays(before, width, channels, tint, data, info.channels);
+}
+
+/** The same for a picture that is decoded already. */
+export function tintStays(
+  before: Buffer,
+  width: number,
+  channels: number,
+  tint: [Plane, Plane, Plane],
+  after: Buffer,
+  afterChannels: number,
+): boolean {
   const across = Math.ceil(width / BLOCK);
   const blocks = Array.from({ length: across * Math.ceil(tint[0].length / width / BLOCK) }, () => ({
     together: 0,
@@ -263,7 +287,7 @@ export async function tintHeld(
     for (let channel = 0; channel < 3; channel++) {
       const added = tint[channel][index];
       block.together +=
-        added * (data[index * info.channels + channel] - before[index * channels + channel]);
+        added * (after[index * afterChannels + channel] - before[index * channels + channel]);
       block.own += added * added;
     }
     block.count++;

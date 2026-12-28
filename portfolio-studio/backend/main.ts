@@ -5,7 +5,8 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import sharp from "sharp";
 import type { PortfolioApi, PortfolioView, Result, SitePage } from "./api/api";
-import { photoHandlers, previewResponse } from "./imaging/photos";
+import { runVideoJob } from "./imaging/jobs";
+import { FONT_FILE, photoHandlers, previewResponse } from "./imaging/photos";
 import { METHODS } from "./ipc";
 import { readSettings, writeSettings } from "./settings";
 import { homePreview } from "./site/preview";
@@ -25,7 +26,12 @@ const FFMPEG = ffmpegPath(
     ? path.join(process.resourcesPath, "ffmpeg")
     : path.join(app.getAppPath(), "vendor/ffmpeg"),
 );
-const clips = new Clips(FFMPEG, path.join(app.getPath("userData"), "clips"));
+const clips = new Clips(FFMPEG, path.join(app.getPath("userData"), "clips"), {
+  settings: readSettings,
+  draw: (job, signal) =>
+    runVideoJob({ ...job, fontFile: FONT_FILE, siteFolder: openFolder() }, signal),
+  check: runVideoJob,
+});
 
 const PAGE_FILES: Record<SitePage, string> = {
   home: "index.html",
