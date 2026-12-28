@@ -70,6 +70,51 @@ describe("project bookmarks on the Home page", () => {
     }
   }, 60_000);
 
+  // The grown row covers the page, so it must never push the page or hide a project just chosen.
+  it("grows the shortened row under the pointer and settles it after a choice", async () => {
+    const browser = await openHome();
+    try {
+      const page = await browser.firstWindow();
+      await page.setViewportSize({ width: 1200, height: 800 });
+      await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
+      await page.locator(".bookmarks--page a.bookmark:not(.bookmark--logo)").first().click();
+      await page.mouse.move(600, 700);
+      await page.evaluate(() => scrollTo(0, 700));
+      const strip = page.locator(".bookmark-bar > .bookmarks");
+      const height = () => strip.evaluate((element) => element.offsetHeight);
+      const open = strip.locator("[aria-current]");
+      const closed = strip.locator("a.bookmark:not([aria-current], .bookmark--logo)").first();
+      const tall = (link: typeof open) =>
+        link.evaluate((element) => (element as HTMLElement).offsetHeight);
+      const slow = { timeout: 15_000 };
+      await expect.poll(height, slow).toBe(200);
+      const pageHeight = () => page.evaluate(() => document.documentElement.scrollHeight);
+      const before = await pageHeight();
+
+      await page.mouse.move(600, 100);
+      await expect.poll(height, slow).toBe(274);
+      await expect.poll(() => tall(open), slow).toBe(262);
+      await expect.poll(() => tall(closed), slow).toBe(232);
+      expect(await pageHeight()).toBe(before);
+
+      const link = await closed.boundingBox();
+      await page.mouse.click(link!.x + link!.width / 2, 100);
+      await expect.poll(height, slow).toBe(200);
+      const top = await page
+        .locator("#pilot-projects")
+        .evaluate((element) => element.getBoundingClientRect().top);
+      expect(top).toBeGreaterThanOrEqual(200);
+
+      await page.mouse.move(600, 700);
+      // Two moves within one frame would count as one, and the pointer would never leave.
+      await expect.poll(() => strip.evaluate((element) => element.matches(":hover"))).toBe(false);
+      await page.mouse.move(600, 100);
+      await expect.poll(height, slow).toBe(274);
+    } finally {
+      await browser.close();
+    }
+  }, 60_000);
+
   // On a phone the full list would push the chosen project off the screen.
   it.each([
     { name: "upright", width: 390, height: 844 },

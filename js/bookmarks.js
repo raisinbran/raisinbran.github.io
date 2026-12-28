@@ -58,6 +58,9 @@ bar.addEventListener("keydown", event => {
 bar.addEventListener("focusout", event => {
   if (event.relatedTarget && !bar.contains(event.relatedTarget)) setOpen(false);
 });
+// After a choice the bar keeps its resting height until the pointer or focus comes back to it.
+for (const type of ["pointerleave", "focusout"])
+  bar.addEventListener(type, () => bar.classList.remove("is-settled"));
 document.addEventListener("click", event => {
   if (!bar.contains(event.target)) setOpen(false);
 });
@@ -79,6 +82,9 @@ const navHeight = () => {
   const nav = document.querySelector(".site-nav-2026");
   return nav && getComputedStyle(nav).position === "sticky" ? nav.offsetHeight : 0;
 };
+// Without the growth under the pointer, which covers the page only for a moment.
+const restingHeight = () => phone.matches ? bar.offsetHeight
+  : bar.offsetHeight - strip.offsetHeight + parseFloat(getComputedStyle(strip).minHeight);
 function update() {
   bar.style.top = navHeight() + "px";
   strip.style.width = phone.matches ? "" : row.offsetWidth + "px";
@@ -88,7 +94,7 @@ function update() {
   bar.hidden = row.getBoundingClientRect().bottom > navHeight() + bar.offsetHeight;
   if (bar.hidden) setOpen(false);
   // Keeps a focused or linked element from landing behind the two bars.
-  document.documentElement.style.scrollPaddingTop = navHeight() + (bar.hidden ? 0 : bar.offsetHeight) + 8 + "px";
+  document.documentElement.style.scrollPaddingTop = navHeight() + (bar.hidden ? 0 : restingHeight()) + 8 + "px";
 }
 // Measures each bookmark at its largest: in the home state, and open in the smaller row.
 function sizePictures() {
@@ -129,6 +135,7 @@ for (const container of [row, strip]) {
     select(id);
     event.preventDefault();
     setOpen(false);
+    if (container === strip) bar.classList.add("is-settled");
     if (location.hash !== "#" + id) history.pushState(null, "", "#" + id);
     if (phone.matches) {
       // The chosen link has just been hidden, and the line's height counts in the scroll below.
