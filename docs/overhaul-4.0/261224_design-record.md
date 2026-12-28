@@ -109,6 +109,7 @@ Sizes in the approved drawing, 1440 px wide: the logo bookmark is 82 px wide wit
 | Titles appear in the light's color and turn white over 0.2 seconds. | **Suggested**, and chosen over 0.15: at 0.15 the orange reads more like a thin edge than text cooling from the light. |
 | A plain shimmer band is not used. | It looked goofy. The wish was for light like sun on a glossy print or on water. |
 | On a phone, one line names the current project. Tapping it opens the list over the page without pushing content down. | The list should not take permanent space. |
+| On a phone, the logo sits in that line and leads home. On a tablet, 721 px wide or more, it is a bookmark in the row, as on a computer. | Chosen on Dec 28 from pictures of both ways. **Suggested** reason: it matches the computer layout and leaves more room for the work. |
 
 #### Loading light effects, kept for reuse
 
@@ -191,7 +192,6 @@ No new repository named `design` should be created, because that would break the
 | Should bookmarks have a shape, such as a notched ribbon? | **Suggested:** keep them square. |
 | Do title strips stay on every group, "Archival Work" included? | Not decided. |
 | Are the photos at home in color? | Drawn in color, since nothing is selected. No answer yet. |
-| How does the logo bookmark work on narrow screens and phones? | Not drawn. The draft in [PR 104](https://github.com/raisinbran/raisinbran.github.io/pull/104) keeps the top bar below 992 px wide, where the logo squeezed the other bookmarks to about 50 px. That was a choice made while building, not the owner's. |
 | Should the large name heading above the row stay? | The draft keeps it, so the name appears twice. |
 | Is the open bookmark distinct enough, and does a dark one blend into dark content below? | Raised. Height and shadow have been adjusted since. A thin light outline was proposed, and a white border was then rejected. |
 | How does the Photography background get its colors? | It should follow the photos, perhaps as a moving average, and Spotify's album colors were raised as a model. **Suggested:** pick strong colors the way Android's Palette tool does, in the darker variant. It can work in the visitor's browser without Studio. |
@@ -232,3 +232,4 @@ Read while comparing the project area and long-project navigation:
 | 2026-12-26 | Added the loading light, the three effects, and the final logo bookmark and home state, which replace the navigation bar. |
 | 2026-12-26 | Updated the state of the build, added the home row hover ruling, and added the questions the drafts raised about narrow screens and the name heading. |
 | 2026-12-27 | The home row hover ruling is built in the drafts. Updated the video step and added the question about releases. |
+| 2026-12-28 | Added where the logo goes on phones and tablets, which closes that open question. |
