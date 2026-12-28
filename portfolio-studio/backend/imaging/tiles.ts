@@ -35,8 +35,11 @@ const REFLECTION = 0.5;
 const BLUE_YELLOW = 33;
 const RED_GREEN = 130;
 
-/** The part of the image, in blocks, where the text must show. Letters cover about a third. */
-const HELD_SHARE = 0.02;
+/**
+ * The part of the image, in blocks, where the text must show. The 28 published photos that carry
+ * the text measured 0.047 or more, and a night photo and every photo without the text 0.016 or less.
+ */
+const HELD_SHARE = 0.025;
 const BLOCK = 32;
 
 type Plane = Float32Array<ArrayBuffer>;
@@ -270,7 +273,7 @@ export async function tintHeld(
   }
   const held = blocks.filter(
     // Compression blurs the letters, so they keep only part of the tint even where they show.
-    ({ together, own, count }) => own / count > 1 && together / own >= 0.25,
+    ({ together, own, count }) => own / count > 1 && together / own >= 0.15,
   );
   return held.length / blocks.length >= HELD_SHARE;
 }
