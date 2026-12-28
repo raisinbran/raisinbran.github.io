@@ -55,7 +55,7 @@ export function ClipWindow({ clips, onSite, hasKeptSound, onUse, onClose }: Clip
       closeOnClickOutside={false}
       size="xl"
       centered
-      aria-label="Choose a version"
+      attributes={{ content: { "aria-label": "Choose a version" } }}
     >
       <ClipChoice
         key={clip.id}

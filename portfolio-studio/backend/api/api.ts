@@ -24,6 +24,8 @@ export interface PortfolioApi {
   /** The straighten value that levels the photo's dominant lines, or null when no clear lines are found. */
   "photos.autoLevel"(sourceId: string, orientation: Orientation): R<{ straighten: number | null }>;
   "photos.render"(sourceId: string, recipe: Recipe, format: PhotoOutputFormat): R<ImageRef>;
+  /** What that render would change, without keeping it for `photos.add`. */
+  "photos.change"(sourceId: string, recipe: Recipe, format: PhotoOutputFormat): R<ImageChange>;
   /** Stops the running proxy or render, which then returns "cancelled". */
   "photos.cancel"(): R<null>;
   /** Writes the source's latest render to the site. */
@@ -41,11 +43,15 @@ export interface PortfolioApi {
   "photos.saveDraft"(sourceId: string, recipe: Recipe): R<null>;
   "photos.discardDraft"(sourceId: string): R<null>;
   /**
-   * Asks for images and videos, or returns null when the owner cancels. Images follow the photo
-   * rules and are under the site on return; each video waits in `clips` for the owner's choice.
-   * The catalog itself changes only on Save.
+   * Asks for images and videos, or returns null when the owner cancels. Nothing enters the website
+   * folder yet: images are converted by the photo rules and wait for `media.add`, and each video
+   * waits in `clips`. The catalog itself changes only on Save.
    */
   "media.import"(section: MediaSection, ownerId: string): R<ImportedFiles | null>;
+  /** Writes the converted images under the site and returns their catalog paths. */
+  "media.add"(): R<ImportedMedia[]>;
+  /** Forgets the converted images. */
+  "media.discard"(): R<null>;
   /** The size on disk of these videos of the site together. */
   "media.videoBytes"(sources: string[]): R<number>;
   /** How far the smaller version of a chosen video is. The window asks repeatedly. */
@@ -83,8 +89,36 @@ export interface ImportedMedia {
 }
 
 export interface ImportedFiles {
-  media: ImportedMedia[];
+  images: ConvertedImage[];
   clips: ClipHandle[];
+}
+
+/** An image waiting for `media.add`. */
+export interface ConvertedImage {
+  name: string;
+  /** Shows the converted image. */
+  url: string;
+  change: ImageChange;
+}
+
+/** What an image file holds, read from the file itself. */
+export interface ImageFacts {
+  bytes: number;
+  /** As shown, so a photo taken upright is taller than wide. */
+  width: number;
+  height: number;
+  format: string;
+  /** Such as "P3, 8-bit". */
+  color: string;
+  /** Data besides the picture: "place", "date", "camera", "rights" or "other". */
+  hidden: string[];
+}
+
+export interface ImageChange {
+  /** The original, or null when its header cannot be read. */
+  from: ImageFacts | null;
+  to: ImageFacts;
+  watermark: boolean;
 }
 
 /** A video the backend has registered. The UI never sees its path. */
@@ -203,6 +237,8 @@ export interface ImageRef {
   width: number;
   height: number;
   bytes: number;
+  /** Of `photos.render` only. */
+  change?: ImageChange;
 }
 
 export type AddRequest =

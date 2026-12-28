@@ -2,6 +2,7 @@ import {
   Button,
   Checkbox,
   Group,
+  Loader,
   Modal,
   Select,
   Stack,
@@ -10,8 +11,10 @@ import {
   Textarea,
   TextInput,
 } from "@mantine/core";
-import { useState } from "react";
-import type { Draft, Page, PortfolioView } from "../../backend/api/api";
+import { useEffect, useState } from "react";
+import type { Draft, ImageChange, Page, PortfolioView } from "../../backend/api/api";
+import { imageRows } from "../../shared/image-facts";
+import { FactsTable } from "../app/FactsTable";
 import { isPhotoOutputFormat, photoBaseNameProblem } from "../../shared/photo-format";
 import type { PhotoOutputFormat } from "../../shared/photo-format";
 import { catalogNameWithSuffix, FORMAT_CHOICES } from "./naming";
@@ -38,12 +41,39 @@ export function BatchAdd({ opened, drafts, view, onClose, onProgress, onDone }: 
   const [error, setError] = useState<string | null>(null);
   const nameOf = (draft: Draft) =>
     names[draft.source.id] ?? catalogNameWithSuffix(draft.source.name, "_crop");
+  // By draft, edit and format, so a change to any of them is measured again.
+  const [changes, setChanges] = useState<Record<string, ImageChange>>({});
+  const keyOf = ({ source, recipe }: Draft) => JSON.stringify([source.id, recipe, format]);
+  const unmeasured = drafts.find((draft) => !changes[keyOf(draft)]);
+  const next = opened && !adding && !error && unmeasured ? keyOf(unmeasured) : null;
+
+  // One after another, because a new image job ends the one before.
+  useEffect(() => {
+    if (!next) return;
+    let stopped = false;
+    const [id, recipe, output] = JSON.parse(next) as [string, Draft["recipe"], PhotoOutputFormat];
+    void window.portfolio["photos.change"](id, recipe, output).then((result) => {
+      if (stopped) return;
+      if (result.ok) setChanges((all) => ({ ...all, [next]: result.value }));
+      else if (result.error.code !== "cancelled") setError(result.error.message);
+    });
+    return () => {
+      stopped = true;
+    };
+  }, [next]);
+
   const ready =
+    !unmeasured &&
     pages.length > 0 &&
     (!pages.includes("photography") || tags.length > 0) &&
     drafts.every(
       (draft) => !photoBaseNameProblem(nameOf(draft).trim()) && !!alts[draft.source.id]?.trim(),
     );
+
+  function close() {
+    setError(null);
+    onClose();
+  }
 
   async function addAll() {
     setAdding(true);
@@ -81,7 +111,7 @@ export function BatchAdd({ opened, drafts, view, onClose, onProgress, onDone }: 
   return (
     <Modal
       opened={opened}
-      onClose={() => !adding && onClose()}
+      onClose={() => !adding && close()}
       closeOnEscape={!adding}
       title="Add all drafts"
       size="lg"
@@ -109,13 +139,26 @@ export function BatchAdd({ opened, drafts, view, onClose, onProgress, onDone }: 
           data={FORMAT_CHOICES}
           value={format}
           allowDeselect={false}
-          onChange={(choice) => isPhotoOutputFormat(choice) && setFormat(choice)}
+          onChange={(choice) => {
+            if (!isPhotoOutputFormat(choice)) return;
+            setError(null);
+            setFormat(choice);
+          }}
         />
         {drafts.map((draft) => (
           <Stack key={draft.source.id} gap={4}>
             <Text size="sm" fw={600}>
               {draft.source.name}
             </Text>
+            {changes[keyOf(draft)] ? (
+              <FactsTable
+                from="Original"
+                columns={["Website image"]}
+                rows={imageRows(changes[keyOf(draft)])}
+              />
+            ) : (
+              <Loader size="sm" aria-label="Converting" />
+            )}
             <TextInput
               label="Name"
               value={nameOf(draft)}
@@ -138,7 +181,7 @@ export function BatchAdd({ opened, drafts, view, onClose, onProgress, onDone }: 
         ))}
         {error && <Text c="red">{error}</Text>}
         <Group justify="flex-end">
-          <Button variant="default" disabled={adding} onClick={onClose}>
+          <Button variant="default" disabled={adding} onClick={close}>
             Cancel
           </Button>
           <Button disabled={!ready} loading={adding} onClick={() => void addAll()}>

@@ -30,12 +30,7 @@ export async function importMedia(
   files: string[],
   encode: (file: string) => Promise<Uint8Array>,
 ): Promise<ImportedMedia[]> {
-  checkOwner(ownerId);
-  // Check every file first, so a bad one late in the list does not leave earlier files behind.
-  for (const file of files) {
-    if (!IMAGE.test(file))
-      throw new Error(`${path.basename(file)} is not a file type this ${section} page can use`);
-  }
+  checkImages(section, ownerId, files);
   const imported: ImportedMedia[] = [];
   for (const file of files) {
     const bytes = await encode(file);
@@ -45,6 +40,15 @@ export async function importMedia(
     });
   }
   return imported;
+}
+
+/** Throws unless all of `files` can be imported, so a bad one late in the list stops the rest too. */
+export function checkImages(section: MediaSection, ownerId: string, files: string[]): void {
+  checkOwner(ownerId);
+  for (const file of files) {
+    if (!IMAGE.test(file))
+      throw new Error(`${path.basename(file)} is not a file type this ${section} page can use`);
+  }
 }
 
 /**
