@@ -15,9 +15,7 @@ export function Choices({ label, children }: ChoicesProps) {
         {label}
       </Text>
       {/* The space between two choices is several times the space inside one. */}
-      <Group gap="4px 36px">
-        {children}
-      </Group>
+      <Group gap="4px 36px">{children}</Group>
     </Group>
   );
 }
