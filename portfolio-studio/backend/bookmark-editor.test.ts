@@ -32,20 +32,28 @@ it("writes a bookmark's title and dragged picture to the Home page, and leaves t
     const bookmark = page.getByRole("group", { name: "Bookmark" });
     await bookmark.getByLabel("Bookmark title").fill("Signals & trains");
 
-    const crop = bookmark.getByTestId("bookmark-crop");
+    const crop = bookmark.getByRole("slider", { name: "Bookmark crop" });
     await crop.scrollIntoViewIfNeeded();
-    await expect
-      .poll(() => crop.evaluate((image) => (image as HTMLImageElement).naturalWidth))
-      .toBeGreaterThan(0);
+    await crop.locator("img").waitFor();
     const box = (await crop.boundingBox())!;
     await page.mouse.move(box.x + 20, box.y + 100);
     await page.mouse.down();
     await page.mouse.move(box.x + 60, box.y + 100, { steps: 4 });
     await page.mouse.up();
-    const position = await bookmark.getByLabel("Bookmark crop").inputValue();
+    const dragged = (await crop.getAttribute("aria-valuetext"))!;
     // The picture follows the pointer to the right, so more of its left side shows.
-    expect(Number.parseFloat(position)).toBeLessThan(50);
-    expect(await crop.evaluate((image) => image.style.objectPosition)).toBe(position);
+    expect(Number.parseFloat(dragged)).toBeLessThan(50);
+    // The arrow keys move it the same way, for anyone who cannot drag.
+    await crop.press("ArrowRight");
+    const position = (await crop.getAttribute("aria-valuetext"))!;
+    expect(Number.parseFloat(position)).toBeLessThan(Number.parseFloat(dragged));
+
+    // A title past the limit is counted, never cut.
+    const title = bookmark.getByLabel("Bookmark title");
+    await title.fill("x".repeat(50));
+    await bookmark.getByText("50/44").waitFor();
+    expect(await title.inputValue()).toHaveLength(50);
+    await title.fill("Signals & trains");
 
     await page.getByRole("button", { name: "Save" }).click();
     await page.getByText("Saved. To publish").waitFor({ timeout: 10_000 });

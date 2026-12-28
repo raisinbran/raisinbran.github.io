@@ -18,28 +18,9 @@ export const bookmarkPicture = ({ bookmark, cover, coverPosition }: Project) => 
   position: bookmark?.position || coverPosition,
 });
 
-interface Size {
-  width: number;
-  height: number;
-}
-
 /**
- * The CSS position after dragging a picture that covers `box` by `x` and `y` pixels. A side that
- * already fits the box exactly has nowhere to go and keeps its value.
+ * How many letters the narrowest bookmark still shows whole, measured on the Home page with 60 made-up
+ * titles of each length, from 721 px wide up. An archive bookmark is lower, so it holds less.
  */
-export function draggedPosition(
-  position: string,
-  by: { x: number; y: number },
-  box: Size,
-  picture: Size,
-): string {
-  const [left, top] = position.split(" ").map((part) => Number.parseFloat(part) || 0);
-  const scale = Math.max(box.width / picture.width, box.height / picture.height);
-  const moved = (from: number, pixels: number, hidden: number) =>
-    hidden < 1 ? from : Math.max(0, Math.min(100, from - (pixels / hidden) * 100));
-  const next = [
-    moved(left, by.x, picture.width * scale - box.width),
-    moved(top, by.y, picture.height * scale - box.height),
-  ];
-  return next.map((value) => `${Math.round(value * 10) / 10}%`).join(" ");
-}
+export const TITLE_LIMIT = { main: 44, archive: 36 };
+export const SUBTITLE_LIMIT = 28;

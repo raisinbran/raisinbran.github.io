@@ -1,8 +1,8 @@
-import { Box, Button, Group, Stack, Text, TextInput, Title } from "@mantine/core";
-import { useRef, useState } from "react";
-import { siteImage } from "../app/portfolio";
+import { Button, Group, Stack, Text, TextInput, Title, Tooltip } from "@mantine/core";
+import { useState } from "react";
+import { CropBox } from "../app/CropBox";
 import { LibraryPicker } from "../media/LibraryPicker";
-import { bookmarkPicture, draggedPosition, editBookmark } from "./bookmark";
+import { bookmarkPicture, editBookmark, TITLE_LIMIT, SUBTITLE_LIMIT } from "./bookmark";
 import type { Project } from "./media";
 
 /** The bookmarks' shape on the Home page's first load, at 1440 px wide, drawn smaller. */
@@ -27,55 +27,50 @@ export function BookmarkEditor({ project, onEdit }: BookmarkEditorProps) {
   return (
     <Stack gap="xs" role="group" aria-label="Bookmark">
       <Title order={5}>Bookmark</Title>
-      <Group align="flex-start" wrap="nowrap">
+      <Group align="flex-start">
         {image && (
-          <Crop
-            key={image}
-            image={image}
+          <CropBox
+            label="Bookmark crop"
+            src={image}
             position={position}
-            size={CROP[project.place]}
+            box={CROP[project.place]}
             onChange={(next) => edit({ position: next })}
           />
         )}
-        <Stack flex={1}>
+        <Stack w={340}>
           <TextInput
             label="Bookmark title"
             placeholder={project.title}
             value={bookmark?.title ?? ""}
+            // The project's own title shows while this field is blank, so that is what counts.
+            {...counter(bookmark?.title || project.title, TITLE_LIMIT[project.place])}
             onChange={(event) => edit({ title: event.currentTarget.value })}
           />
           <TextInput
             label="Bookmark subtitle"
             description="A line under the title, such as the location"
             value={bookmark?.text ?? ""}
+            {...counter(bookmark?.text ?? "", SUBTITLE_LIMIT)}
             onChange={(event) => edit({ text: event.currentTarget.value })}
           />
-          <Group align="flex-end" wrap="nowrap" gap="xs">
-            <TextInput
-              flex={1}
-              readOnly
-              label="Bookmark picture"
-              placeholder={project.cover ? "The cover" : "None"}
-              value={bookmark?.image ?? ""}
-            />
+          <TextInput
+            readOnly
+            label="Bookmark picture"
+            placeholder={project.cover ? "The cover" : "None"}
+            value={bookmark?.image ?? ""}
+          />
+          <Group gap="xs">
             <Button variant="default" onClick={() => setPicking(true)}>
               Choose from library
             </Button>
-            {bookmark?.image && (
-              <Button
-                variant="default"
-                onClick={() => edit({ image: undefined, position: undefined })}
-              >
-                Use cover
-              </Button>
-            )}
+            <Button
+              variant="default"
+              disabled={!bookmark?.image}
+              onClick={() => edit({ image: undefined, position: undefined })}
+            >
+              Use cover
+            </Button>
           </Group>
-          <TextInput
-            label="Bookmark crop"
-            placeholder={position}
-            value={bookmark?.position ?? ""}
-            onChange={(event) => edit({ position: event.currentTarget.value })}
-          />
         </Stack>
       </Group>
       <LibraryPicker
@@ -91,64 +86,17 @@ export function BookmarkEditor({ project, onEdit }: BookmarkEditorProps) {
   );
 }
 
-interface CropProps {
-  image: string;
-  position: string;
-  size: { width: number; height: number };
-  onChange: (position: string) => void;
-}
-
-/** The part of the picture that the bookmark shows, which dragging moves. */
-function Crop({ image, position, size, onChange }: CropProps) {
-  const picture = useRef<HTMLImageElement>(null);
-  const start = useRef<{ x: number; y: number; position: string } | null>(null);
-  return (
-    <Stack gap={4} w={98} style={{ flex: "none" }}>
-      <Box
-        style={{
-          ...size,
-          overflow: "hidden",
-          background: "var(--mantine-color-default-hover)",
-          // A picture with a white edge would run into the window.
-          outline: "1px solid var(--mantine-color-default-border)",
-        }}
-      >
-        <img
-          ref={picture}
-          src={siteImage(image)}
-          alt=""
-          draggable={false}
-          data-testid="bookmark-crop"
-          style={{
-            display: "block",
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
-            objectPosition: position,
-            cursor: "grab",
-            touchAction: "none",
-          }}
-          onPointerDown={(event) => {
-            event.currentTarget.setPointerCapture(event.pointerId);
-            start.current = { x: event.clientX, y: event.clientY, position };
-          }}
-          onPointerMove={(event) => {
-            const { naturalWidth, naturalHeight } = picture.current!;
-            if (!start.current || !naturalWidth) return;
-            const { x, y, position: from } = start.current;
-            onChange(
-              draggedPosition(from, { x: event.clientX - x, y: event.clientY - y }, size, {
-                width: naturalWidth,
-                height: naturalHeight,
-              }),
-            );
-          }}
-          onLostPointerCapture={() => (start.current = null)}
-        />
-      </Box>
-      <Text size="xs" c="dimmed">
-        Drag to move
-      </Text>
-    </Stack>
-  );
+/** A field's letter count. It never stops the typing: past the limit it only says what happens. */
+function counter(text: string, limit: number) {
+  const long = text.length > limit;
+  return {
+    rightSectionWidth: 60,
+    rightSection: (
+      <Tooltip label="Too long: small screens can cut off the end" disabled={!long}>
+        <Text size="xs" c={long ? "red" : "dimmed"} fw={long ? 700 : undefined}>
+          {text.length}/{limit}
+        </Text>
+      </Tooltip>
+    ),
+  };
 }

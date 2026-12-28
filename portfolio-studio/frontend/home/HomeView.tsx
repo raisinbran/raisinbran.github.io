@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { Catalogs } from "../../backend/api/api";
 import { describeSource, setAlt, setPage } from "../../shared/library";
 import { editCatalogs, useEditor } from "../app/editor";
+import { CropBox } from "../app/CropBox";
 import { EditorColumns } from "../app/EditorColumns";
 import { ItemList, ReorderButtons, removeItem, shiftTarget } from "../app/ItemList";
 import { siteImage } from "../app/portfolio";
@@ -157,6 +158,7 @@ export function HomeView({ catalogs }: { catalogs: Catalogs }) {
               {block.type === "intro" && (
                 <>
                   <TextInput
+                    maw={520}
                     label="Title"
                     description="The page heading"
                     value={block.title}
@@ -166,6 +168,7 @@ export function HomeView({ catalogs }: { catalogs: Catalogs }) {
                     }}
                   />
                   <TextInput
+                    maw={520}
                     label="Tagline"
                     description="The line under the title"
                     value={block.tagline}
@@ -191,6 +194,7 @@ export function HomeView({ catalogs }: { catalogs: Catalogs }) {
                     One bookmark for each listed Main project, in the Projects list's order.
                   </Text>
                   <TextInput
+                    maw={520}
                     label="Archive heading"
                     description="Over the bookmarks of the Archive projects"
                     value={block.archiveTitle}
@@ -278,13 +282,14 @@ interface ImageEditorProps {
 function ImageEditor({ image, onReplace, onPosition }: ImageEditorProps) {
   return (
     <>
-      <Group align="flex-end" wrap="nowrap">
-        <TextInput flex={1} readOnly label="Image path" value={image.src} />
+      <Group align="flex-end">
+        <TextInput w={340} readOnly label="Image path" value={image.src} />
         <Button variant="default" onClick={onReplace}>
           Replace from library
         </Button>
       </Group>
       <TextInput
+        maw={520}
         label="Alt text"
         description="Read aloud by screen readers; required; the same on every page that uses this file"
         value={image.alt}
@@ -293,12 +298,13 @@ function ImageEditor({ image, onReplace, onPosition }: ImageEditorProps) {
           editCatalogs((catalogs) => setAlt(catalogs, image.src, alt));
         }}
       />
-      <TextInput
-        label="Position"
-        description="The point kept in view when the page crops the image"
-        placeholder="50% 50%"
-        value={image.position}
-        onChange={(event) => onPosition(event.currentTarget.value)}
+      <CropBox
+        label="Image crop"
+        src={image.src}
+        position={image.position}
+        // The page crops an image only when it is taller than about 16:9.
+        box={{ width: 320, height: 320 / Math.max(image.width / image.height, 16 / 9) }}
+        onChange={onPosition}
       />
     </>
   );

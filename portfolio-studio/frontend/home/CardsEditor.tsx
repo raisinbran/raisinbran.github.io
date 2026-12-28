@@ -13,6 +13,7 @@ import { useState } from "react";
 import type { Catalogs } from "../../backend/api/api";
 import { setPage } from "../../shared/library";
 import { editCatalogs } from "../app/editor";
+import { CropBox } from "../app/CropBox";
 import { ItemList, ReorderButtons, moveItem, removeItem, shiftTarget } from "../app/ItemList";
 import { siteImage } from "../app/portfolio";
 import { LibraryPicker } from "../media/LibraryPicker";
@@ -104,18 +105,23 @@ function CardEditor({ card, links, onEdit, onRemove }: CardEditorProps) {
   const edit = (values: Partial<Card>) => onEdit((current) => ({ ...current, ...values }));
   return (
     <Stack gap="xs">
-      <TextInput
-        label="Title"
-        value={card.title}
-        onChange={(event) => edit({ title: event.currentTarget.value })}
-      />
-      <TextInput
-        label="Context"
-        description="The line under the title"
-        value={card.description}
-        onChange={(event) => edit({ description: event.currentTarget.value })}
-      />
+      <Group align="flex-end">
+        <TextInput
+          w={320}
+          label="Title"
+          value={card.title}
+          onChange={(event) => edit({ title: event.currentTarget.value })}
+        />
+        <TextInput
+          w={320}
+          label="Context"
+          description="The line under the title"
+          value={card.description}
+          onChange={(event) => edit({ description: event.currentTarget.value })}
+        />
+      </Group>
       <Select
+        maw={520}
         label="Opens"
         description="A page of the site, or one project on it"
         data={links}
@@ -225,13 +231,15 @@ function CardImages({ preview, onChange }: CardImagesProps) {
           Remove from card
         </Button>
       </Group>
-      <TextInput
-        label="Position"
-        description="The point kept in view when the card crops its images"
-        placeholder="50% 50%"
-        value={preview.position}
-        onChange={(event) => onChange({ ...preview, position: event.currentTarget.value })}
-      />
+      {images[selected] && (
+        <CropBox
+          label="Card crop"
+          src={images[selected]}
+          position={preview.position}
+          box={{ width: 240, height: 180 }}
+          onChange={(position) => onChange({ ...preview, position })}
+        />
+      )}
     </>
   );
 }

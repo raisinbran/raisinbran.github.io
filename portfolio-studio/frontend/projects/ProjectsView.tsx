@@ -3,14 +3,13 @@ import {
   Checkbox,
   Group,
   SegmentedControl,
-  Select,
   Stack,
   Text,
   TextInput,
   Title,
 } from "@mantine/core";
 import { useEffect, useState } from "react";
-import { describeSource, PLACE_PAGE, setAlt } from "../../shared/library";
+import { describeSource, PLACE_PAGE } from "../../shared/library";
 import { editCatalogs, useEditor } from "../app/editor";
 import { EditorColumns } from "../app/EditorColumns";
 import { ItemList, ReorderButtons, moveItem, newId, removeItem } from "../app/ItemList";
@@ -18,6 +17,8 @@ import { siteImage } from "../app/portfolio";
 import { RichText } from "../app/RichText";
 import { LibraryPicker } from "../media/LibraryPicker";
 import { BookmarkEditor } from "./BookmarkEditor";
+import { CoverEditor } from "./CoverEditor";
+import { MediaEditor } from "./MediaEditor";
 import {
   addMedia,
   grouped,
@@ -35,13 +36,6 @@ const PLACE_HEADINGS: Record<Place, string> = {
   main: "Main · Engineering page",
   archive: "Archive · Design page",
 };
-
-const PROMINENCES = [
-  { value: "low", label: "Low" },
-  { value: "normal", label: "Normal" },
-  { value: "portraitBoost", label: "Portrait boost" },
-  { value: "featured", label: "Featured" },
-];
 
 interface ProjectsViewProps {
   projects: Project[];
@@ -202,53 +196,39 @@ function ProjectEditor({ project, onPlace, onEdit, onRemove }: ProjectEditorProp
         </Stack>
         <Checkbox
           label="Unlist"
-          description="Hidden from the page; the website's files stay public"
+          description="Hidden from the page; its files stay public"
           checked={!project.visible}
           onChange={(event) => edit({ visible: !event.currentTarget.checked })}
         />
-      </Group>
-      <TextInput
-        label="Title"
-        value={project.title}
-        onChange={(event) => edit({ title: event.currentTarget.value })}
-      />
-      <TextInput
-        label="Heading"
-        value={project.heading}
-        onChange={(event) => edit({ heading: event.currentTarget.value })}
-      />
-      <TextInput
-        label="Context"
-        description="The line under the heading, such as the employer"
-        value={project.context}
-        onChange={(event) => edit({ context: event.currentTarget.value })}
-      />
-      <TextInput
-        label="Cover path"
-        placeholder="images/Folder/cover.jpg"
-        value={project.cover}
-        onChange={(event) => edit({ cover: event.currentTarget.value })}
-      />
-      <TextInput
-        label="Cover position"
-        placeholder="50% 50%"
-        value={project.coverPosition}
-        onChange={(event) => edit({ coverPosition: event.currentTarget.value })}
-      />
-      <Group>
         <Checkbox
           label="Expanded"
           description="Open when the page loads"
           checked={project.expanded}
           onChange={(event) => edit({ expanded: event.currentTarget.checked })}
         />
-        <Checkbox
-          label="Hero"
-          description="A taller header with a darker shade"
-          checked={project.hero}
-          onChange={(event) => edit({ hero: event.currentTarget.checked })}
+      </Group>
+      <Group align="flex-end">
+        <TextInput
+          w={320}
+          label="Title"
+          value={project.title}
+          onChange={(event) => edit({ title: event.currentTarget.value })}
+        />
+        <TextInput
+          w={320}
+          label="Heading"
+          value={project.heading}
+          onChange={(event) => edit({ heading: event.currentTarget.value })}
+        />
+        <TextInput
+          w={320}
+          label="Context"
+          description="The line under the heading, such as the employer"
+          value={project.context}
+          onChange={(event) => edit({ context: event.currentTarget.value })}
         />
       </Group>
+      <CoverEditor project={project} edit={edit} />
       <BookmarkEditor project={project} onEdit={onEdit} />
       <RichText label="Body" value={project.bodyHtml} onChange={(bodyHtml) => edit({ bodyHtml })} />
       <Group justify="space-between">
@@ -313,105 +293,6 @@ function ProjectEditor({ project, onPlace, onEdit, onRemove }: ProjectEditorProp
         <Text size="sm" c="dimmed">
           Removing never deletes the files.
         </Text>
-      </Group>
-    </Stack>
-  );
-}
-
-interface MediaEditorProps {
-  media: Media;
-  onChange: (values: Partial<Media>) => void;
-  onReplace: () => void;
-  onRemove: () => void;
-}
-
-function MediaEditor({ media, onChange, onReplace, onRemove }: MediaEditorProps) {
-  const video = media.kind === "video";
-  return (
-    <Stack gap="xs">
-      <SegmentedControl
-        data={[
-          { value: "image", label: "Image" },
-          { value: "video", label: "Video" },
-        ]}
-        value={media.kind}
-        // Images have no poster.
-        onChange={(kind) =>
-          onChange(kind === "image" ? { kind: "image", poster: undefined } : { kind: "video" })
-        }
-      />
-      <Group align="flex-end" wrap="nowrap">
-        <TextInput
-          flex={1}
-          readOnly
-          label={video ? "Video path" : "Image path"}
-          value={media.src}
-        />
-        <Button variant="default" onClick={onReplace}>
-          Replace from library
-        </Button>
-      </Group>
-      {video ? (
-        <TextInput
-          label="Poster path"
-          description="The image shown before the video plays"
-          value={media.poster ?? ""}
-          onChange={(event) => onChange({ poster: event.currentTarget.value || undefined })}
-        />
-      ) : (
-        <TextInput
-          label="Alt text"
-          description="Read aloud by screen readers; the same on every page that uses this file"
-          value={media.alt}
-          onChange={(event) =>
-            editCatalogs((catalogs) => setAlt(catalogs, media.src, event.currentTarget.value))
-          }
-        />
-      )}
-      <TextInput
-        label="Caption"
-        value={media.caption}
-        onChange={(event) => onChange({ caption: event.currentTarget.value })}
-      />
-      <TextInput
-        label="Credit"
-        value={media.credit}
-        onChange={(event) => onChange({ credit: event.currentTarget.value })}
-      />
-      <TextInput
-        label="Position"
-        description="The point kept in view when the gallery crops the media item"
-        placeholder="50% 50%"
-        value={media.position ?? ""}
-        onChange={(event) => onChange({ position: event.currentTarget.value || undefined })}
-      />
-      <Select
-        label="Prominence"
-        description="How much space the gallery gives the image"
-        data={PROMINENCES}
-        value={media.prominence ?? "normal"}
-        allowDeselect={false}
-        onChange={(value) => value && onChange({ prominence: value as Media["prominence"] })}
-      />
-      <Select
-        label="Crop mode"
-        data={[
-          { value: "natural", label: "Natural shape" },
-          { value: "square", label: "Square" },
-        ]}
-        value={media.cropMode ?? "natural"}
-        allowDeselect={false}
-        // The gallery reads the shape from displayRatio, so square sets 1 and natural clears it.
-        onChange={(value) =>
-          value === "square"
-            ? onChange({ cropMode: "square", displayRatio: 1 })
-            : onChange({ cropMode: "natural", displayRatio: null })
-        }
-      />
-      <Group>
-        <Button color="red" variant="light" onClick={onRemove}>
-          Remove from project
-        </Button>
       </Group>
     </Stack>
   );
