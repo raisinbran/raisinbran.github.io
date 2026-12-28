@@ -2,7 +2,7 @@
 
 The fourth major overhaul of this website, with changes to Portfolio Studio where the site depends on them. This record holds the design decisions, the reasoning behind them, and what is still undecided. It is updated until the overhaul is complete.
 
-Last updated: 2026-12-27, about 7:50 PM Pacific. All times below are Pacific. The [overhaul plan](261224_overhaul-plan.md) gives the build order. Where the two differ, this record is newer.
+Last updated: 2026-12-28, about 1 PM Pacific. All times below are Pacific. The [overhaul plan](261224_overhaul-plan.md) gives the build order. Where the two differ, this record is newer.
 
 ## How to read and update this
 
@@ -22,11 +22,13 @@ The owner approved building on Dec 25.
 | Site at the root address ([PR 92](https://github.com/raisinbran/raisinbran.github.io/pull/92)) | Merged, and the repository is renamed |
 | Smaller Caltrain videos ([PR 95](https://github.com/raisinbran/raisinbran.github.io/pull/95)) | Merged |
 | One projects catalog, one page template, one Projects section in Studio ([PR 96](https://github.com/raisinbran/raisinbran.github.io/pull/96), [PR 97](https://github.com/raisinbran/raisinbran.github.io/pull/97), [PR 99](https://github.com/raisinbran/raisinbran.github.io/pull/99)) | Merged |
-| Video step in Studio ([PR 98](https://github.com/raisinbran/raisinbran.github.io/pull/98)) | Open. The code findings are fixed. The latest review still asks to remove installers left by its test runs |
-| Bookmark row ([PR 100](https://github.com/raisinbran/raisinbran.github.io/pull/100)) | Merged into `feature/overhaul-4.0`, not on the live site |
-| Bookmark behavior ([PR 101](https://github.com/raisinbran/raisinbran.github.io/pull/101)) | Open draft against the feature branch. Reviewed and approved, not on the live site |
-| Loading bloom on the bookmark row ([PR 103](https://github.com/raisinbran/raisinbran.github.io/pull/103)) | Open draft on top of PR 101. Reviewed and approved, not on the live site |
-| Logo bookmark in place of the top bar ([PR 104](https://github.com/raisinbran/raisinbran.github.io/pull/104)) | Open draft on top of PR 103. Reviewed and approved, not on the live site |
+| Video step in Studio ([PR 98](https://github.com/raisinbran/raisinbran.github.io/pull/98)) | Merged |
+| Bookmark row, its behavior, loading bloom and logo bookmark ([PR 100](https://github.com/raisinbran/raisinbran.github.io/pull/100), [PR 101](https://github.com/raisinbran/raisinbran.github.io/pull/101), [PR 103](https://github.com/raisinbran/raisinbran.github.io/pull/103), [PR 104](https://github.com/raisinbran/raisinbran.github.io/pull/104)) | Merged into `feature/overhaul-4.0`, not on the live site |
+| Studio shows every change to a video or image, and lets the owner keep hidden data, choose protections and choose the size ([PR 109](https://github.com/raisinbran/raisinbran.github.io/pull/109), [PR 110](https://github.com/raisinbran/raisinbran.github.io/pull/110), [PR 111](https://github.com/raisinbran/raisinbran.github.io/pull/111), [PR 114](https://github.com/raisinbran/raisinbran.github.io/pull/114), [PR 115](https://github.com/raisinbran/raisinbran.github.io/pull/115), [PR 116](https://github.com/raisinbran/raisinbran.github.io/pull/116)) | Open, in that order. No reviews yet |
+| Watermarks on the six site videos ([PR 117](https://github.com/raisinbran/raisinbran.github.io/pull/117)) | Open. No review yet |
+| Phone list, tablet logo and the open bookmark after scrolling ([PR 112](https://github.com/raisinbran/raisinbran.github.io/pull/112)), and the shortened row growing on hover ([PR 113](https://github.com/raisinbran/raisinbran.github.io/pull/113)) | Open against the feature branch. No reviews yet |
+| Bookmark editing and dragged crops in Studio ([PR 118](https://github.com/raisinbran/raisinbran.github.io/pull/118)) | Open against the feature branch. No review yet |
+| Moving content between projects in Studio | Not built. Three ways are drawn, and the owner has not chosen |
 | Photography inside the main page | Not built. Waiting for its layout to settle |
 
 ## Decided
@@ -70,6 +72,7 @@ The owner approved building on Dec 25.
 | Changing the open bookmark is animated: one shrinks as the other grows. | The instant switch was not wanted. |
 | Closed bookmarks' photos are grey until the pointer is over the bar. Titles are never grey. | To mark which bookmark is open. |
 | The open bookmark's extra height stays modest (Dec 25). | The difference had become "a bit too much". |
+| It must still stand out clearly after scrolling (Dec 28). Built as the same proportions as before scrolling: an eighth taller than the others, with a stronger shadow. On touch screens the closed photos are grey too. | After scrolling it was "barely distinguishable" and had "shrunk too much". |
 | Bookmark titles are centered. | Some looked off center. |
 | Photos resize with their bookmark on hover and click. When the whole bar changes height (on scroll, after choosing a project, or on returning home), they keep one zoom, centered, and smaller frames crop from the center. | No reason stated. |
 | On the home row, hovering may zoom the photo, by exactly as much as its bookmark scales up (Dec 26). Built in the draft bookmark changes, at 2% on the home row. That size was chosen while building, not by the owner. | No reason stated. |
@@ -153,13 +156,29 @@ The build must also keep titles readable without JavaScript, if the script fails
 | Tag filters must not make the bookmarks shorter. They sit in their own floating bar just below, not touching. | The bookmarks should keep their height. |
 | The background starts at the site's default color in the morning. | The morning brown was not liked and reads as dusk. |
 
-### Videos
+### Files that Studio converts
 
 | Decision | Reason |
 |---|---|
-| Studio gets a fixed, non-AI way to make videos smaller, and ships ffmpeg for it. | Wanted: an established method. |
+| Studio gets an established, non-AI way to make videos smaller, and ships ffmpeg for it. | Wanted: an established method. |
+| Its windows show the exact changes to a file, above all resolution, bit rate and file size. | The menus should be transparent. |
+| Resolution and frame rate are choices (Dec 28). Built with the earlier fixed values as defaults: 1280 px and 30 frames a second for videos, 1000 px for images. | They "should NOT be a forced change". |
 | Sound is off by default in imported videos and can be kept. | No reason stated. |
+| Hidden data can be kept, each kind with a one-sentence warning. Off by default was chosen while building. | The owner should have the option. |
+| All videos on the site have at least the corner watermark. For each file, the owner can turn each protection on or off: corner watermark, tiled watermark, copyright, AI notice. | Wanted: the same protection for videos as for photos. |
+| The corner watermark can go in any corner, bottom right by default. | One clip has another logo there, and the answer to that should be an option, not an exception. |
+| The tiled watermark is "basically impossible to spot" at the size the Photography page shows, and "barely visible on closer look". It is measured against that, never chosen by eye. | Photos differ in brightness and color. |
+| The corner watermark is quieter on light backgrounds, by one rule for every file. | It was "quite visible" on two clips with white backgrounds. |
 | The re-encoded Caltrain clips are accepted. | Judged fine. |
+
+Measured on Dec 28. 1 is the least that a practised observer can detect who knows where to look. The method is in `portfolio-studio/docs/testing.md`.
+
+| Tiled watermark | At page size | Enlarged |
+|---|---|---|
+| 29 published photos | 0.65 typical, 1.06 highest | 1.04 typical, 1.62 highest |
+| 6 site videos, playing | 0.47 to 1.16 | 0.8 to 2.1 |
+
+Black, white and very dark areas cannot hold it. The corner watermark went from 19 to 11 on light photos, and stayed the same on dark ones.
 
 ### Web address
 
@@ -175,6 +194,17 @@ No new repository named `design` should be created, because that would break the
 |---|---|
 | Layout: block list on the left, the selected block's options on the right, and a small live preview. | Chosen from options shown. |
 | The editor reuses existing Studio patterns where they help, and departs from them where needed. | It should not bend too far to the current interface. |
+
+### Rules for Studio's screens
+
+| Decision | Reason |
+|---|---|
+| No one-time exceptions or overrides. A case that needs something else becomes an option with a default. | The owner's rule for all of their apps. |
+| Options of equal standing look equal: one text size and one box size. | The owner's rule for all of their apps. |
+| Every protection has a short description behind an (i) button, and warning icons are quiet. | The yellow ones were "rather conspicuous". |
+| Crops are dragged, never typed. | Nobody should have to memorize a syntax. |
+| Text fields are as wide as their content needs. | They took an entire row each. |
+| A bookmark's texts have a letter count. Built as 44 for a main title, 36 for an archive one and 28 for a subtitle, measured at the narrowest sizes. It warns and never cuts. | Bookmarks have little room. |
 
 ### Privacy in this public repository
 
@@ -193,10 +223,11 @@ No new repository named `design` should be created, because that would break the
 | Do title strips stay on every group, "Archival Work" included? | Not decided. |
 | Are the photos at home in color? | Drawn in color, since nothing is selected. No answer yet. |
 | Should the large name heading above the row stay? | The draft keeps it, so the name appears twice. |
-| Is the open bookmark distinct enough, and does a dark one blend into dark content below? | Raised. Height and shadow have been adjusted since. A thin light outline was proposed, and a white border was then rejected. |
+| Does a dark open bookmark blend into dark content below? | Raised. Height and shadow have been adjusted since. A thin light outline was proposed, and a white border was then rejected. |
+| What fills the buttons of the phone list? | The dark blue-gray `#24333c` was chosen while building, not by the owner. Three looks are drawn. **Suggested:** the logo bookmark's light `#e9eef1`, with the open one white. |
+| How do photos, videos, text and whole projects move between projects, the archive and Photography in Studio? | Wanted: blocks that are easy to drag anywhere, with a larger change to the app allowed. Three ways are drawn: one list with every project and its content, a board with a column for each project, and dragging on the page itself. **Suggested:** the one list. Text would become blocks in all three. |
 | How does the Photography background get its colors? | It should follow the photos, perhaps as a moving average, and Spotify's album colors were raised as a model. **Suggested:** pick strong colors the way Android's Palette tool does, in the darker variant. It can work in the visitor's browser without Studio. |
 | When does the new main page go live? | **Suggested:** when at least two newer projects have content that may be shown. **Judgment.** |
-| Is the fixed video setting right (long side 1280 px, 30 frames, 2.5 Mbit/s)? | Not confirmed. |
 | How can Studio releases that include ffmpeg be published? | [PR 98](https://github.com/raisinbran/raisinbran.github.io/pull/98) stops version tags from publishing a release until ffmpeg's complete source can go with it. **Suggested:** have the automated build make a small ffmpeg with only what is needed. |
 | When is `npm ci` run in `portfolio-studio/` locally? | Approved on Dec 24, "potentially only after" the app is overhauled. On hold until then. |
 | A link to one project leaves it closed on the live page. | Fixed on the prototype branch. Opening projects from the bookmarks is in the draft [PR 101](https://github.com/raisinbran/raisinbran.github.io/pull/101). |
@@ -233,3 +264,4 @@ Read while comparing the project area and long-project navigation:
 | 2026-12-26 | Updated the state of the build, added the home row hover ruling, and added the questions the drafts raised about narrow screens and the name heading. |
 | 2026-12-27 | The home row hover ruling is built in the drafts. Updated the video step and added the question about releases. |
 | 2026-12-28 | Added where the logo goes on phones and tablets, which closes that open question. |
+| 2026-12-28 | Added what Studio does to files, the watermark numbers, rules for Studio's screens, and the open bookmark after scrolling. Two new open questions: the phone list's fill and moving content. |
