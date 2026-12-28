@@ -430,6 +430,11 @@
     transform: translate(-50%, -50%) scale(var(--picture-scale, 1));
   }
 
+  /* On every bookmark, so one that shrinks back after a hover keeps its top edge still. */
+  .has-bookmarks .bookmark {
+    transform-origin: 50% 0;
+  }
+
   /* The picture grows with its own bookmark when chosen, not with the row. */
   .has-bookmarks .bookmark[aria-current] {
     --picture-scale: 1.13;
@@ -468,7 +473,6 @@
   .has-bookmarks .bookmark:not([aria-current], .bookmark--logo):hover {
     z-index: 1;
     transform: scale(var(--hover-scale, 1.02));
-    transform-origin: 50% 0;
   }
 }
 
