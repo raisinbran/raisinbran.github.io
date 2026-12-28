@@ -1,7 +1,6 @@
 import {
   Box,
   Button,
-  Checkbox,
   Group,
   Modal,
   Progress,
@@ -11,7 +10,7 @@ import {
   Tooltip,
 } from "@mantine/core";
 import { useEffect, useRef, useState } from "react";
-import type { ClipHandle, ClipReady, ClipVersion } from "../../backend/api/api";
+import type { ClipHandle, ClipReady, ClipVersion, HiddenKind } from "../../backend/api/api";
 import {
   CLIP_LIMITS,
   clipFile,
@@ -20,8 +19,10 @@ import {
   defaultVersion,
   megabytes,
 } from "../../shared/clips";
+import { Choice, Choices } from "../app/Choices";
 import { FactsTable } from "../app/FactsTable";
 import { call, runShowingErrors } from "../app/portfolio";
+import { KeepHidden } from "./KeepHidden";
 
 interface ClipWindowProps {
   clips: ClipHandle[];
@@ -53,7 +54,7 @@ export function ClipWindow({ clips, onSite, hasKeptSound, onUse, onClose }: Clip
       withCloseButton={false}
       closeOnEscape={false}
       closeOnClickOutside={false}
-      size="xl"
+      size={860}
       centered
       attributes={{ content: { "aria-label": "Choose a version" } }}
     >
@@ -89,6 +90,7 @@ function ClipChoice({
   const [error, setError] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [keepSound, setKeepSound] = useState(hasKeptSound);
+  const [keep, setKeep] = useState<HiddenKind[]>([]);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -128,6 +130,17 @@ function ClipChoice({
     act(async () => {
       await call(window.portfolio["clips.cancel"](clip.id));
       onDone();
+    });
+  const keepHidden = (kinds: HiddenKind[]) =>
+    act(async () => {
+      // The box answers at once; the table follows when the files are written.
+      setKeep(kinds);
+      try {
+        setReady(await call(window.portfolio["clips.keep"](clip.id, kinds)));
+      } catch (error) {
+        setKeep(keep);
+        throw error;
+      }
     });
   const use = (version: ClipVersion) =>
     act(async () => {
@@ -169,17 +182,24 @@ function ClipChoice({
         />
       )}
       {ready && (
+        <KeepHidden
+          file={ready.chosen}
+          keep={keep}
+          busy={busy}
+          onChange={(kinds) => void keepHidden(kinds)}
+        />
+      )}
+      {ready && (
         <Group justify="space-between">
-          <Tooltip label="Nonfunctional: this clip has no sound." disabled={ready.chosen.hasSound}>
-            <Box w="fit-content">
-              <Checkbox
-                label="Keep sound"
-                checked={keepSound}
-                disabled={!ready.chosen.hasSound || busy}
-                onChange={(event) => setKeepSound(event.currentTarget.checked)}
-              />
-            </Box>
-          </Tooltip>
+          <Choices label="Sound" rec="off">
+            <Choice
+              label="Keep sound"
+              checked={keepSound}
+              problem={!ready.chosen.hasSound && "Nonfunctional: this clip has no sound."}
+              busy={busy}
+              onChange={setKeepSound}
+            />
+          </Choices>
           {long && (
             <Text size="sm" c="orange">
               {Math.round(ready.chosen.duration)} seconds, over {CLIP_LIMITS.seconds}

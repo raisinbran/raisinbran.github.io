@@ -15,6 +15,7 @@ import { useEffect, useState } from "react";
 import type { Draft, ImageChange, Page, PortfolioView } from "../../backend/api/api";
 import { imageRows } from "../../shared/image-facts";
 import { FactsTable } from "../app/FactsTable";
+import { KeepHidden } from "../media/KeepHidden";
 import { isPhotoOutputFormat, photoBaseNameProblem } from "../../shared/photo-format";
 import type { PhotoOutputFormat } from "../../shared/photo-format";
 import { catalogNameWithSuffix, FORMAT_CHOICES } from "./naming";
@@ -24,6 +25,8 @@ interface BatchAddProps {
   drafts: Draft[];
   view: PortfolioView;
   onClose: () => void;
+  /** Saves a draft whose choice of hidden data changed. */
+  onRecipe: (draft: Draft) => void;
   /** Called after each photo is added, with the draft's source id and the saved site. */
   onProgress: (sourceId: string, view: PortfolioView) => void;
   /** Called once, after the last photo is added. */
@@ -31,7 +34,15 @@ interface BatchAddProps {
 }
 
 /** Adds every draft with its saved edits: shared pages, tags and format, a name and description each. */
-export function BatchAdd({ opened, drafts, view, onClose, onProgress, onDone }: BatchAddProps) {
+export function BatchAdd({
+  opened,
+  drafts,
+  view,
+  onClose,
+  onRecipe,
+  onProgress,
+  onDone,
+}: BatchAddProps) {
   const [pages, setPages] = useState<Page[]>(["photography"]);
   const [tags, setTags] = useState<string[]>([]);
   const [format, setFormat] = useState<PhotoOutputFormat>("webp");
@@ -41,10 +52,10 @@ export function BatchAdd({ opened, drafts, view, onClose, onProgress, onDone }: 
   const [error, setError] = useState<string | null>(null);
   const nameOf = (draft: Draft) =>
     names[draft.source.id] ?? catalogNameWithSuffix(draft.source.name, "_crop");
-  // By draft, edit and format, so a change to any of them is measured again.
-  const [changes, setChanges] = useState<Record<string, ImageChange>>({});
+  // By source id. The key says for which edit and format, so a change to either measures again.
+  const [changes, setChanges] = useState<Record<string, { key: string; change: ImageChange }>>({});
   const keyOf = ({ source, recipe }: Draft) => JSON.stringify([source.id, recipe, format]);
-  const unmeasured = drafts.find((draft) => !changes[keyOf(draft)]);
+  const unmeasured = drafts.find((draft) => changes[draft.source.id]?.key !== keyOf(draft));
   const next = opened && !adding && !error && unmeasured ? keyOf(unmeasured) : null;
 
   // One after another, because a new image job ends the one before.
@@ -54,7 +65,7 @@ export function BatchAdd({ opened, drafts, view, onClose, onProgress, onDone }: 
     const [id, recipe, output] = JSON.parse(next) as [string, Draft["recipe"], PhotoOutputFormat];
     void window.portfolio["photos.change"](id, recipe, output).then((result) => {
       if (stopped) return;
-      if (result.ok) setChanges((all) => ({ ...all, [next]: result.value }));
+      if (result.ok) setChanges((all) => ({ ...all, [id]: { key: next, change: result.value } }));
       else if (result.error.code !== "cancelled") setError(result.error.message);
     });
     return () => {
@@ -150,12 +161,20 @@ export function BatchAdd({ opened, drafts, view, onClose, onProgress, onDone }: 
             <Text size="sm" fw={600}>
               {draft.source.name}
             </Text>
-            {changes[keyOf(draft)] ? (
-              <FactsTable
-                from="Original"
-                columns={["Website image"]}
-                rows={imageRows(changes[keyOf(draft)])}
-              />
+            {changes[draft.source.id] ? (
+              <>
+                <FactsTable
+                  from="Original"
+                  columns={["Website image"]}
+                  rows={imageRows(changes[draft.source.id].change)}
+                />
+                <KeepHidden
+                  file={changes[draft.source.id].change.from}
+                  keep={draft.recipe.keep ?? []}
+                  busy={adding}
+                  onChange={(keep) => onRecipe({ ...draft, recipe: { ...draft.recipe, keep } })}
+                />
+              </>
             ) : (
               <Loader size="sm" aria-label="Converting" />
             )}

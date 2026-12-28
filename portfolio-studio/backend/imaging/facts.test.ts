@@ -26,6 +26,7 @@ describe("imageFacts", () => {
       ...{ bytes: photo.length, width: 300, height: 400, format: "JPEG" },
       color: "P3, 8-bit",
       hidden: ["place", "date", "camera", "rights"],
+      keepable: ["place", "date", "camera"],
     });
   });
 

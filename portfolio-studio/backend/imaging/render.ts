@@ -3,9 +3,18 @@ import { access, readFile } from "node:fs/promises";
 import path from "node:path";
 import decodeHeic from "heic-decode";
 import sharp, { type OutputInfo, type OverlayOptions, type Sharp } from "sharp";
-import type { ImageChange, ImageSettings, Orientation, PhotoAppearance, Recipe } from "../api/api";
+import type {
+  HiddenKind,
+  ImageChange,
+  ImageSettings,
+  Orientation,
+  PhotoAppearance,
+  Recipe,
+} from "../api/api";
 import { estimateTilt, type Tilt } from "./autolevel";
-import { imageFacts } from "./facts";
+import { canKeep, readExif, replaceExif, writeExif } from "./exif";
+import { imageFacts, originalTags } from "./facts";
+import { textsInXmp } from "./xmp";
 import { DEFAULT_PHOTO_OUTPUT_FORMAT, type PhotoOutputFormat } from "../../shared/photo-format";
 
 export const OUTPUT_LONG_SIDE = 1000;
@@ -323,21 +332,38 @@ async function watermark(
 // The PLUS DataMining value that prohibits AI and machine learning training on the image.
 const AI_TRAINING_PROHIBITED = "http://ns.useplus.org/ldf/vocab/DMI-PROHIBITED-AIMLTRAINING";
 
-function rightsXmp({ author, copyright, usageTerms }: ImageSettings["rights"]): string {
+/** `texts` are elements copied from the original. */
+function rightsXmp(
+  { author, copyright, usageTerms }: ImageSettings["rights"],
+  texts: string,
+): string {
   return (
     `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">` +
     `<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:xmpRights="http://ns.adobe.com/xap/1.0/rights/" xmlns:plus="http://ns.useplus.org/ldf/xmp/1.0/">` +
     `<dc:creator><rdf:Seq><rdf:li>${escapeXml(author)}</rdf:li></rdf:Seq></dc:creator>` +
     `<dc:rights><rdf:Alt><rdf:li xml:lang="x-default">${escapeXml(copyright)}</rdf:li></rdf:Alt></dc:rights>` +
+    texts +
     `<xmpRights:Marked>True</xmpRights:Marked>` +
     `<xmpRights:UsageTerms><rdf:Alt><rdf:li xml:lang="x-default">${escapeXml(usageTerms)}</rdf:li></rdf:Alt></xmpRights:UsageTerms>` +
     `<plus:DataMining rdf:resource="${AI_TRAINING_PROHIBITED}"/></rdf:Description></rdf:RDF></x:xmpmeta>`
   );
 }
 
+/** What the owner chose to keep of the original's hidden data. */
+async function keptData(original: Buffer, keep: HiddenKind[]) {
+  if (!keep.length) return { tags: [], texts: "" };
+  const image = await sharp(original).metadata();
+  const { tags, whole } = originalTags(original, image);
+  return {
+    tags: tags.filter((tag) => whole && canKeep(tag) && keep.includes(tag.kind as HiddenKind)),
+    texts: keep.includes("other") ? textsInXmp(image.xmpAsString ?? "") : "",
+  };
+}
+
 /**
  * Runs a proxy or render job. A render is the gallery image, at most 1000 px on the long side, with
- * the watermark and the rights metadata, and none of the original's metadata, such as GPS.
+ * the watermark and the rights metadata. Of the original's own metadata, such as GPS, it has only
+ * the kinds in the recipe's `keep`.
  */
 export async function analyzeJob(
   job: Extract<Job, { kind: "appearance" }>,
@@ -408,10 +434,12 @@ export async function renderJob(
   const logoFile = path.join(job.siteFolder, SITE_LOGO);
   const format = job.format ?? DEFAULT_PHOTO_OUTPUT_FORMAT;
   const marks = await watermark(image, job.settings.watermark, job.fontFile, logoFile);
+  const original = await readFile(job.file);
+  const kept = await keptData(original, job.recipe.keep ?? []);
   const output = sharp(data, { raw: info })
     .composite(marks)
     .withExif({ IFD0: { Artist: rights.author, Copyright: rights.copyright } })
-    .withXmp(rightsXmp(rights));
+    .withXmp(rightsXmp(rights, kept.texts));
 
   // Match encoded bytes to the format displayed in the filetype selector.
   let bytes: Buffer;
@@ -426,9 +454,14 @@ export async function renderJob(
       bytes = await output.png({ compressionLevel: 9 }).toBuffer();
       break;
   }
+  if (kept.tags.length) {
+    // sharp takes tags only as text, which cannot hold them all, so they join its block afterwards.
+    const { exif } = await sharp(bytes).metadata();
+    bytes = replaceExif(bytes, format, writeExif([...readExif(exif!).tags, ...kept.tags]));
+  }
   const change = {
     // The picture came out, so a header that sharp cannot read must not stop the photo.
-    from: await imageFacts(await readFile(job.file)).catch(() => null),
+    from: await imageFacts(original).catch(() => null),
     to: await imageFacts(bytes),
     watermark: marks.length > 0,
   };
