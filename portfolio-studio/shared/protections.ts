@@ -1,4 +1,4 @@
-import type { Protection } from "../backend/api/api";
+import type { Corner, Protection } from "../backend/api/api";
 
 /** What Studio can put on a file against copying, with the names the windows use. */
 export const PROTECTION_LABELS: Record<Protection, string> = {
@@ -9,6 +9,16 @@ export const PROTECTION_LABELS: Record<Protection, string> = {
 };
 
 export const PROTECTIONS = Object.keys(PROTECTION_LABELS) as Protection[];
+
+export const CORNER_LABELS: Record<Corner, string> = {
+  "bottom-right": "Bottom right",
+  "bottom-left": "Bottom left",
+  "top-right": "Top right",
+  "top-left": "Top left",
+};
+
+export const CORNERS = Object.keys(CORNER_LABELS) as Corner[];
+export const DEFAULT_CORNER: Corner = "bottom-right";
 
 /** Such as "Corner and tiled watermark, copyright". */
 export function protectionList(found: Protection[]): string {

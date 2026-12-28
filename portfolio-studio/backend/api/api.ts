@@ -126,11 +126,16 @@ export interface ImageFacts {
 /** What Studio puts on a file against copying: two visible marks and two notes inside the file. */
 export type Protection = "corner" | "tiled" | "copyright" | "ai";
 
+/** Where the corner watermark goes. */
+export type Corner = "bottom-right" | "bottom-left" | "top-right" | "top-left";
+
 /** What the owner chose for one file; what is missing follows Settings. */
 export interface FileChoices {
   /** The original's hidden data to copy; none when missing. */
   keep?: HiddenKind[];
   protect?: Protection[];
+  /** Bottom right when missing. */
+  corner?: Corner;
 }
 
 export interface ImageChange {

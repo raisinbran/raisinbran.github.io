@@ -107,8 +107,9 @@ export function ImageWindow({ images: converted, onAdd, onClose }: ImageWindowPr
                       <Protect
                         file={change}
                         protect={choices[at]?.protect ?? change.protect}
+                        corner={choices[at]?.corner}
                         busy={busy}
-                        onChange={(protect) => void choose(at, { protect })}
+                        onChange={(choice) => void choose(at, choice)}
                       />
                       <KeepHidden
                         file={change.from}

@@ -172,9 +172,10 @@ export function BatchAdd({
                 <Protect
                   file={changes[draft.source.id].change}
                   protect={draft.recipe.protect ?? changes[draft.source.id].change.protect}
+                  corner={draft.recipe.corner}
                   busy={adding}
-                  onChange={(protect) =>
-                    onRecipe({ ...draft, recipe: { ...draft.recipe, protect } })
+                  onChange={(choice) =>
+                    onRecipe({ ...draft, recipe: { ...draft.recipe, ...choice } })
                   }
                 />
                 <KeepHidden

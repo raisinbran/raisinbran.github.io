@@ -663,7 +663,8 @@ export function PhotoEditor({ editImage, onAdded }: PhotoEditorProps) {
                     <Protect
                       file={rendered.image.change}
                       protect={recipe.protect ?? rendered.image.change.protect}
-                      onChange={(protect) => changeRecipe({ ...recipe, protect })}
+                      corner={recipe.corner}
+                      onChange={(choice) => changeRecipe({ ...recipe, ...choice })}
                     />
                     <KeepHidden
                       file={rendered.image.change.from}

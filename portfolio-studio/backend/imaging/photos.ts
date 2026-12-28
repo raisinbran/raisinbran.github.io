@@ -18,7 +18,7 @@ import { deletePhoto, renamePhoto } from "../storage/manage";
 import { addPhoto } from "../storage/add";
 import { checkImages, importMedia, isClip, MEDIA_EXTENSIONS } from "../storage/media";
 import { HIDDEN_KINDS } from "../../shared/hidden";
-import { PROTECTIONS } from "../../shared/protections";
+import { CORNERS, PROTECTIONS } from "../../shared/protections";
 import { photoSrc } from "../../shared/library";
 import type { Clips } from "../video/clips";
 import { MIN_CONFIDENCE } from "./autolevel";
@@ -54,6 +54,7 @@ const RecipeSchema = z.object({
     .optional(),
   keep: z.array(z.enum(HIDDEN_KINDS)).optional(),
   protect: z.array(z.enum(PROTECTIONS)).optional(),
+  corner: z.enum(CORNERS).optional(),
 }) satisfies z.ZodType<Recipe>;
 const Original = z.object({ file: z.string(), recipe: RecipeSchema });
 // Drafts are keyed by the original's path; saved originals by photo key.

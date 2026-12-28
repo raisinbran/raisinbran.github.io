@@ -1,5 +1,7 @@
 import { access } from "node:fs/promises";
 import sharp, { type OutputInfo, type OverlayOptions, type Sharp } from "sharp";
+import { DEFAULT_CORNER } from "../../shared/protections";
+import type { Corner } from "../api/api";
 import { escapeXml } from "./xmp";
 
 export const FONT_FAMILY = "Liberation Sans Bold";
@@ -166,12 +168,13 @@ async function toneMark(
   return overlay;
 }
 
-/** The website's grape logo, then the text, in the bottom right corner. */
+/** The website's grape logo, then the text, in one corner of the image. */
 export async function cornerMark(
   image: RawImage,
   text: string,
   fontFile: string,
   logoFile: string,
+  corner: Corner = DEFAULT_CORNER,
 ): Promise<OverlayOptions[]> {
   if (!text.trim()) return [];
   const { width, height } = image.info;
@@ -187,8 +190,8 @@ export async function cornerMark(
   const mask = Buffer.alloc(mark.width * mark.height);
   pasteMask(mask, mark.width, logo, 0);
   pasteMask(mask, mark.width, letters, logo.width + gap);
-  const left = width - margin - mark.width;
-  const top = height - margin - mark.height;
+  const left = corner.endsWith("right") ? width - margin - mark.width : margin;
+  const top = corner.startsWith("bottom") ? height - margin - mark.height : margin;
   const input = await toneMark(image, { data: mask, ...mark }, left, top, size);
   return [{ input, raw: { width: mark.width, height: mark.height, channels: 4 }, left, top }];
 }
