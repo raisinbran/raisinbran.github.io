@@ -1,13 +1,15 @@
-import { Box, Checkbox, Group, NativeSelect, Text, Tooltip } from "@mantine/core";
+import { Box, NativeSelect, Text, Tooltip } from "@mantine/core";
 import type { Corner, FileChoices, Protection } from "../../backend/api/api";
 import {
   CORNER_LABELS,
   CORNERS,
   DEFAULT_CORNER,
   MISSING_REASONS,
+  PROTECTION_HINTS,
   PROTECTION_LABELS,
   PROTECTIONS,
 } from "../../shared/protections";
+import { Choice, Choices, Hint } from "../app/Choices";
 
 interface ProtectProps {
   /** What the finished file was asked to have, and what it has. */
@@ -15,7 +17,6 @@ interface ProtectProps {
   /** What the owner wants now, which the file may not follow yet. */
   protect: Protection[];
   corner?: Corner;
-  /** Ignores ticks for now, without greying the boxes, which would lose the keyboard's place. */
   busy?: boolean;
   onChange: (choice: Pick<FileChoices, "protect" | "corner">) => void;
 }
@@ -26,34 +27,32 @@ interface ProtectProps {
  */
 export function Protect({ file, protect, corner = DEFAULT_CORNER, busy, onChange }: ProtectProps) {
   return (
-    <Group gap="md" role="group" aria-label="Protect with">
-      <Text size="sm" c="dimmed">
-        Protect with
-      </Text>
+    <Choices label="Protect with">
       {PROTECTIONS.map((each) => {
         const on = protect.includes(each);
         const missing = file.protect.includes(each) && !file.protections.includes(each);
         const reason = on && missing && MISSING_REASONS[each];
         return (
-          <Group key={each} gap={6} wrap="nowrap">
-            <Checkbox
-              size="xs"
-              label={PROTECTION_LABELS[each]}
-              checked={on}
-              onChange={(event) =>
-                !busy &&
-                onChange({
-                  protect: PROTECTIONS.filter((other) =>
-                    other === each ? event.currentTarget.checked : protect.includes(other),
-                  ),
-                })
-              }
-            />
+          <Choice
+            key={each}
+            label={PROTECTION_LABELS[each]}
+            checked={on}
+            busy={busy}
+            onChange={(checked) =>
+              onChange({
+                protect: PROTECTIONS.filter((other) =>
+                  other === each ? checked : protect.includes(other),
+                ),
+              })
+            }
+          >
+            <Hint kind="info" about={PROTECTION_LABELS[each]} text={PROTECTION_HINTS[each]} />
             {each === "corner" && (
               <Tooltip label="Nonfunctional: the corner watermark is off." disabled={on}>
                 <Box>
                   <NativeSelect
                     size="xs"
+                    styles={{ input: { fontSize: "var(--mantine-font-size-sm)" } }}
                     aria-label="Watermark corner"
                     data={CORNERS.map((value) => ({ value, label: CORNER_LABELS[value] }))}
                     value={corner}
@@ -66,13 +65,13 @@ export function Protect({ file, protect, corner = DEFAULT_CORNER, busy, onChange
               </Tooltip>
             )}
             {reason && (
-              <Text size="xs" c="orange">
+              <Text size="sm" c="var(--mantine-color-warning)">
                 {reason}
               </Text>
             )}
-          </Group>
+          </Choice>
         );
       })}
-    </Group>
+    </Choices>
   );
 }

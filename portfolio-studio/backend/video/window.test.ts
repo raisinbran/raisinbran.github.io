@@ -217,7 +217,7 @@ it("shows what importing changes in an image before anything enters the website 
     await page.getByRole("tooltip").getByText("Anyone can read its captions").waitFor();
 
     // One file can go without a protection that Settings has on, and keeps the other choice.
-    await window.getByLabel("Tiled watermark").uncheck();
+    await window.getByRole("checkbox", { name: "Tiled watermark" }).uncheck();
     await expect
       .poll(async () => (await row("Website image")).slice(4), SLOW)
       .toEqual(["Rights, other", "Corner watermark, copyright, AI notice"]);
@@ -269,7 +269,7 @@ it("shows the changes in the Photo Editor and Add all drafts, and still adds one
     const corners = batch.getByLabel("Watermark corner");
     await corners.last().selectOption("Bottom left");
     await corners.first().selectOption("Top left");
-    await batch.getByLabel("Corner watermark").first().uncheck();
+    await batch.getByRole("checkbox", { name: "Corner watermark" }).first().uncheck();
     await expect.poll(() => corners.first().isDisabled()).toBe(true);
     await expect
       .poll(() => batch.getByRole("row", { name: "Protections" }).first().innerText(), SLOW)
@@ -278,7 +278,7 @@ it("shows the changes in the Photo Editor and Add all drafts, and still adds one
     await batch.waitFor({ state: "detached" });
 
     expect(await page.getByLabel("Other", { exact: true }).isChecked()).toBe(true);
-    expect(await page.getByLabel("Corner watermark").isChecked()).toBe(false);
+    expect(await page.getByRole("checkbox", { name: "Corner watermark" }).isChecked()).toBe(false);
     expect(await page.getByLabel("Watermark corner").inputValue()).toBe("top-left");
     await page.getByLabel("Engineering", { exact: true }).check();
     await page.getByLabel("Photography", { exact: true }).uncheck();

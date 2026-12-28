@@ -32,6 +32,7 @@ Run these in `portfolio-studio/`:
 - Crop availability is derived centrally: enable Aspect/W/H/orientation only if Crop mode is active or a crop already exists; Clear crop only with an existing crop. Keep positions fixed while disabled. Distinguish angular Undo/Redo history icons from image-rotation icons.
 - The compact default editor has two toolbars and no visible More/overflow button, standalone tutorial strip, or oversized editor heading. Use icon-only Help for documentation and keyboard shortcuts. If narrow restored windows require overflow, use one responsive strategy, not per-button overrides. Right-align a content-sized OUTPUT group within the details panel.
 - Avoid one-time exceptions where possible. If one item needs different handling, make it an option with a sensible default.
+- Choices of equal standing on one screen have the same text size, control size and spacing, and each label stands clearly nearer to its own control than to the next. `frontend/app/Choices.tsx` has the shared row, choice and hint.
 - Use the screen words in `docs/261222_glossary.md` for labels, the manual and new screens.
 - Do not commit or push unless asked.
 - Comments are one or two sentences and say what the name and type don't, such as that `visible` shows as "Unlist", so checked means false. Obvious fields and private helpers get no comment.

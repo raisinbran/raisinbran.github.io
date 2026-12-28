@@ -8,6 +8,14 @@ export const PROTECTION_LABELS: Record<Protection, string> = {
   ai: "AI notice",
 };
 
+/** One sentence on what each does and where it ends. */
+export const PROTECTION_HINTS: Record<Protection, string> = {
+  corner: "Puts your logo and name in one corner, which cropping can cut off.",
+  tiled: "Repeats your name across the whole picture, too faint to notice until you zoom in.",
+  copyright: "Writes your name and copyright line inside the file, where it does not show.",
+  ai: "Writes a note inside the file that AI training is not allowed, which it cannot enforce.",
+};
+
 export const PROTECTIONS = Object.keys(PROTECTION_LABELS) as Protection[];
 
 export const CORNER_LABELS: Record<Corner, string> = {

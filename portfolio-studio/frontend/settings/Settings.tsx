@@ -1,6 +1,5 @@
 import {
   Button,
-  Checkbox,
   Group,
   SegmentedControl,
   Stack,
@@ -13,8 +12,9 @@ import {
 } from "@mantine/core";
 import { useEffect, useState } from "react";
 import type { AppInfo, ImageSettings, PortfolioView, Protection } from "../../backend/api/api";
-import { PROTECTION_LABELS, PROTECTIONS } from "../../shared/protections";
+import { PROTECTION_HINTS, PROTECTION_LABELS, PROTECTIONS } from "../../shared/protections";
 import { confirmDiscard } from "../app/editor";
+import { Choice, Hint } from "../app/Choices";
 import { call, runShowingErrors } from "../app/portfolio";
 
 interface SettingsProps {
@@ -139,12 +139,14 @@ export function Settings({ view, onFolderChosen }: SettingsProps) {
               Protections on new images
             </Text>
             {PROTECTIONS.map((each) => (
-              <Checkbox
+              <Choice
                 key={each}
                 label={PROTECTION_LABELS[each]}
                 checked={images.protect.images.includes(each)}
-                onChange={(event) => protect(each, event.currentTarget.checked)}
-              />
+                onChange={(on) => protect(each, on)}
+              >
+                <Hint kind="info" about={PROTECTION_LABELS[each]} text={PROTECTION_HINTS[each]} />
+              </Choice>
             ))}
           </Stack>
           <Group>

@@ -1,5 +1,5 @@
 import "@mantine/core/styles.css";
-import { createTheme, MantineProvider, Tooltip } from "@mantine/core";
+import { createTheme, type CSSVariablesResolver, MantineProvider, Tooltip } from "@mantine/core";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./app/App";
@@ -26,9 +26,20 @@ const studioTheme = createTheme({
   },
 });
 
+// A muted amber that stays readable on both backgrounds, for warnings that must not shout.
+const studioColors: CSSVariablesResolver = () => ({
+  variables: {},
+  light: { "--mantine-color-warning": "#8a5a00" },
+  dark: { "--mantine-color-warning": "#f0b232" },
+});
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <MantineProvider defaultColorScheme="auto" theme={studioTheme}>
+    <MantineProvider
+      defaultColorScheme="auto"
+      theme={studioTheme}
+      cssVariablesResolver={studioColors}
+    >
       <App />
     </MantineProvider>
   </StrictMode>,
