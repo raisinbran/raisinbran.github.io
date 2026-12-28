@@ -53,6 +53,7 @@ import {
   type History,
   type Point,
 } from "./geometry";
+import { ImageSize } from "../media/ImageSize";
 import { KeepHidden } from "../media/KeepHidden";
 import { Protect } from "../media/Protect";
 import { BatchAdd } from "./BatchAdd";
@@ -659,6 +660,11 @@ export function PhotoEditor({ editImage, onAdded }: PhotoEditorProps) {
                       from="Original"
                       columns={["Website image"]}
                       rows={imageRows(rendered.image.change)}
+                    />
+                    <ImageSize
+                      file={rendered.image.change.from}
+                      longSide={recipe.longSide}
+                      onChange={(longSide) => changeRecipe({ ...recipe, longSide })}
                     />
                     <Protect
                       file={rendered.image.change}

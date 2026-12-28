@@ -101,6 +101,13 @@ it("plays both versions, and puts only the chosen one in the website folder", as
     await expect
       .poll(async () => (await row("Hidden data")).slice(1), SLOW)
       .toEqual(["Place, camera", "Camera, rights", "Camera, rights"]);
+    // The smaller size and rate are only where it starts.
+    await window.getByRole("combobox", { name: "Resolution" }).selectOption("Original size");
+    await expect
+      .poll(async () => (await row("Resolution")).slice(3), { timeout: 60_000 })
+      .toEqual(["1920 × 1080"]);
+    await window.getByRole("combobox", { name: "Resolution" }).selectOption("Up to 1280 px");
+    await expect.poll(async () => (await row("Resolution")).slice(3), SLOW).toEqual(["1280 × 720"]);
     // Moving a visible mark needs a conversion, during which the players make room for its progress.
     await window.getByLabel("Watermark corner").selectOption("Top left");
     await window.getByRole("progressbar").waitFor(SLOW);
@@ -221,6 +228,8 @@ it("shows what importing changes in an image before anything enters the website 
     ]);
     expect(existsSync(inside("site/images"))).toBe(false);
 
+    // At 600 px there is no smaller size to choose.
+    expect(await window.getByRole("combobox", { name: "Resolution" }).isDisabled()).toBe(true);
     // The warning must reach someone who uses only the keyboard.
     await window.getByLabel("Other", { exact: true }).check();
     await expect.poll(async () => (await row("Website image"))[4], SLOW).toBe("Rights, other");

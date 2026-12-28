@@ -13,9 +13,11 @@ Date: 2026-12-25. Part of pull request 11 in the [overhaul 4.0 plan](../../docs/
 
 The plan named `ffmpeg-static` for all three. Its Apple silicon file (FFmpeg 6.0) is built with `--enable-nonfree`, which makes it unlawful to pass on, so it is not used.
 
-## Not confirmed
+## The smaller version
 
-The picture setting is the plan's recommendation for decision 13: long side at most 1280 px, at most 30 frames a second, CRF 23, preset `slow`, peak 2.5 Mbit/s. `VIDEO_SETTINGS` is the one place to change it.
+The owner decided on 2026-12-28 that a lower resolution or frame rate is never forced. Both are choices in the window, with 1280 px on the long side and 30 frames a second as the start (`shared/sizes.ts`). CRF 23 and preset `slow` are fixed in `VIDEO_SETTINGS`. The peak is 2.5 Mbit/s at 1280 × 720 and 30 frames, and grows in proportion with a larger or faster picture, so that a choice of more detail is not taken back by the limit.
+
+## Not confirmed
 
 HDR clips are refused. Converting their colors needs a real phone clip to test.
 

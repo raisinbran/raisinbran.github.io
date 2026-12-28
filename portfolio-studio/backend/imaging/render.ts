@@ -15,12 +15,12 @@ import { estimateTilt, type Tilt } from "./autolevel";
 import { canKeep, readExif, replaceExif, writeExif } from "./exif";
 import { imageFacts, originalTags } from "./facts";
 import { cornerMark, SITE_LOGO } from "./marks";
-import { addTint, tilePattern, tintFor, tintHeld } from "./tiles";
+import { tintOf } from "./tiles";
 import { rightsInXmp, rightsXmp, textsInXmp, xmpBlock } from "./xmp";
 import { PROTECTIONS } from "../../shared/protections";
+import { DEFAULT_IMAGE_SIZE } from "../../shared/sizes";
 import { DEFAULT_PHOTO_OUTPUT_FORMAT, type PhotoOutputFormat } from "../../shared/photo-format";
 
-export const OUTPUT_LONG_SIDE = 1000;
 export const PROXY_LONG_SIDE = 1600;
 export const WEBP_QUALITY = 78;
 export const PIXEL_LIMIT = 100_000_000;
@@ -103,7 +103,7 @@ export function safeRectangle(width: number, height: number, degrees: number) {
 }
 
 /** Rotates the original and cuts out the crop, measured inside the safe rectangle, as raw pixels. */
-async function straightenAndCrop(file: string, recipe: Recipe, longSide: number) {
+async function straightenAndCrop(file: string, recipe: Recipe, longSide: number | null) {
   const decoded = await decode(file);
   const turned =
     recipe.rotation % 180 ? [decoded.height, decoded.width] : [decoded.width, decoded.height];
@@ -129,7 +129,12 @@ async function straightenAndCrop(file: string, recipe: Recipe, longSide: number)
   };
   return sharp(rotated.data, { raw: rotated.info })
     .extract(region)
-    .resize(longSide, longSide, { fit: "inside", withoutEnlargement: true })
+    .resize({
+      width: longSide ?? undefined,
+      height: longSide ?? undefined,
+      fit: "inside",
+      withoutEnlargement: true,
+    })
     .raw()
     .toBuffer({ resolveWithObject: true });
 }
@@ -146,7 +151,7 @@ async function keptData(original: Buffer, keep: HiddenKind[]) {
 }
 
 /**
- * Runs a proxy or render job. A render is the gallery image, at most 1000 px on the long side, with
+ * Runs a proxy or render job. A render is the gallery image, by default at most 1000 px on the long side, with
  * the protections that its recipe or the settings ask for. Of the original's own metadata, such as GPS, it has only
  * the kinds in the recipe's `keep`.
  */
@@ -213,7 +218,8 @@ export async function renderJob(
     const bytes = await sharp(data, { raw: info }).webp().toBuffer();
     return { bytes, width: info.width, height: info.height };
   }
-  const image = await straightenAndCrop(job.file, job.recipe, OUTPUT_LONG_SIDE);
+  const { longSide = DEFAULT_IMAGE_SIZE } = job.recipe;
+  const image = await straightenAndCrop(job.file, job.recipe, longSide);
   const { info } = image;
   const { rights, watermark } = job.settings;
   const protect = job.recipe.protect ?? job.settings.protect.images;
@@ -221,11 +227,7 @@ export async function renderJob(
   const format = job.format ?? DEFAULT_PHOTO_OUTPUT_FORMAT;
   const tint =
     protect.includes("tiled") && watermark.text.trim()
-      ? tintFor(
-          image.data,
-          info,
-          await tilePattern(info.width, info.height, watermark.text, job.fontFile),
-        )
+      ? await tintOf(image, watermark.text, job.fontFile)
       : null;
   // The corner mark picks its tone from the photo itself, not from the tint under it.
   const corner = protect.includes("corner")
@@ -235,7 +237,7 @@ export async function renderJob(
   const kept = await keptData(original, job.recipe.keep ?? []);
   const owner = protect.includes("copyright");
   const xmp = rightsXmp(rights, protect) + kept.texts;
-  let output = sharp(tint ? addTint(image.data, info.channels, tint) : image.data, { raw: info });
+  let output = sharp(tint ? await tint.add() : image.data, { raw: info });
   output = output.composite(corner);
   // Kept tags take the place of this block, so it is there for them too.
   if (owner || kept.tags.length)
@@ -261,7 +263,7 @@ export async function renderJob(
     const own = readExif(exif!).tags.filter(({ kind }) => owner || kind !== "rights");
     bytes = replaceExif(bytes, format, writeExif([...own, ...kept.tags]));
   }
-  const tiled = tint && (await tintHeld(image.data, info.width, info.channels, tint, bytes));
+  const tiled = tint && (await tint.held(bytes));
   const written = rightsInXmp((await sharp(bytes).metadata()).xmpAsString ?? "");
   const change = {
     // The picture came out, so a header that sharp cannot read must not stop the photo.

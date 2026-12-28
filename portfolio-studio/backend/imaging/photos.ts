@@ -55,6 +55,7 @@ const RecipeSchema = z.object({
   keep: z.array(z.enum(HIDDEN_KINDS)).optional(),
   protect: z.array(z.enum(PROTECTIONS)).optional(),
   corner: z.enum(CORNERS).optional(),
+  longSide: z.number().int().positive().nullable().optional(),
 }) satisfies z.ZodType<Recipe>;
 const Original = z.object({ file: z.string(), recipe: RecipeSchema });
 // Drafts are keyed by the original's path; saved originals by photo key.

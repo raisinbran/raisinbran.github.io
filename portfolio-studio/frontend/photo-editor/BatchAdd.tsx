@@ -15,6 +15,7 @@ import { useEffect, useState } from "react";
 import type { Draft, ImageChange, Page, PortfolioView } from "../../backend/api/api";
 import { imageRows } from "../../shared/image-facts";
 import { FactsTable } from "../app/FactsTable";
+import { ImageSize } from "../media/ImageSize";
 import { KeepHidden } from "../media/KeepHidden";
 import { Protect } from "../media/Protect";
 import { isPhotoOutputFormat, photoBaseNameProblem } from "../../shared/photo-format";
@@ -168,6 +169,14 @@ export function BatchAdd({
                   from="Original"
                   columns={["Website image"]}
                   rows={imageRows(changes[draft.source.id].change)}
+                />
+                <ImageSize
+                  file={changes[draft.source.id].change.from}
+                  longSide={draft.recipe.longSide}
+                  busy={adding}
+                  onChange={(longSide) =>
+                    onRecipe({ ...draft, recipe: { ...draft.recipe, longSide } })
+                  }
                 />
                 <Protect
                   file={changes[draft.source.id].change}

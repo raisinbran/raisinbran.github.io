@@ -3,19 +3,20 @@ import { spawn } from "node:child_process";
 import { link, mkdtemp, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { PROTECTIONS } from "../../shared/protections";
+import { DEFAULT_FRAME_RATE, DEFAULT_VIDEO_SIZE } from "../../shared/sizes";
 import type { Corner, HiddenKind, Protection } from "../api/api";
 import type { VideoMarks } from "../imaging/video-marks";
 import { cornerInXmp, marksInXmp, rightsInXmp } from "../imaging/xmp";
 import { readXmp } from "./xmp-box";
 
-/** The one setting every clip gets (plan section 3.1, decision 13, not yet confirmed). */
+/** For the smaller version, whose size and frame rate the owner chooses. */
 export const VIDEO_SETTINGS = {
-  longSide: 1280,
-  fps: 30,
+  longSide: DEFAULT_VIDEO_SIZE,
+  fps: DEFAULT_FRAME_RATE,
   crf: 23,
   preset: "slow",
-  maxRate: "2500k",
-  bufferSize: "5000k",
+  /** In kbit/s at 1280 × 720 and 30 fps. A larger or faster video may use more in proportion. */
+  maxRate: 2500,
   audioRate: "128k",
 } as const;
 
@@ -67,7 +68,10 @@ export interface EncodeOptions {
   keepSound?: boolean;
   /** Laid over every frame. Only a new conversion can hold them. */
   marks?: VideoMarks;
-  /** Keeps the size and the frame rate. */
+  /** Of the smaller version; null keeps the source's own. */
+  longSide?: number | null;
+  fps?: number | null;
+  /** Keeps the size, the frame rate and more of the detail. */
   fullSize?: boolean;
   signal?: AbortSignal;
   /** Called with 0 to 1 while ffmpeg works. */
@@ -287,9 +291,13 @@ export async function optimizeVideo(
   const info = await usable(ffmpeg, source, options.signal);
   const sound = options.keepSound && info.hasSound;
   const s = VIDEO_SETTINGS;
-  const { fullSize, marks } = options;
+  const { fullSize, marks, longSide = s.longSide, fps = s.fps } = options;
   const { preset, crf } = fullSize ? FULL_SIZE : s;
-  const picture = pictureArgs(sizeWithin(info, fullSize ? Infinity : s.longSide), marks);
+  const size = sizeWithin(info, fullSize ? Infinity : (longSide ?? Infinity));
+  const rate = Math.min(fps ?? Infinity, info.fps ?? DEFAULT_FRAME_RATE);
+  const more = Math.max(1, (size.width * size.height) / (1280 * 720)) * Math.max(1, rate / 30);
+  const maxRate = Math.round(s.maxRate * more);
+  const picture = pictureArgs(size, marks);
   const audio = fullSize && info.audioCodec === "aac" ? ["copy"] : ["aac", "-b:a", s.audioRate];
   await write(
     ...([ffmpeg, source, output, info, options] as const),
@@ -299,7 +307,10 @@ export async function optimizeVideo(
       ...["-preset", preset, "-crf", String(crf)],
       ...(fullSize
         ? []
-        : ["-fpsmax", String(s.fps), "-maxrate", s.maxRate, "-bufsize", s.bufferSize]),
+        : [
+            ...(fps ? ["-fpsmax", String(fps)] : []),
+            ...["-maxrate", `${maxRate}k`, "-bufsize", `${2 * maxRate}k`],
+          ]),
       ...(sound ? ["-map", "0:a:0", "-c:a", ...audio] : []),
       ...(sound && audio[0] === "aac" ? ["-ac", "2"] : []),
       ...["-movflags", "+faststart", "-f", "mp4"],

@@ -5,7 +5,7 @@ import sharp, { type Region } from "sharp";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { CORNERS } from "../../shared/protections";
 import { Clips } from "./clips";
-import type { Protection } from "../api/api";
+import type { ClipChoices, Protection } from "../api/api";
 import { probeVideo, sampleFrames } from "./encode";
 import { clipResponse } from "./handlers";
 import { FFMPEG, makeTestClip, testMarks } from "./test-clips";
@@ -216,6 +216,24 @@ it("puts the chosen marks on both versions, and copies the original again withou
   const largeCorner = { left: 1560, top: 1005, width: 345, height: 60 };
   const middle = await difference(large, same, { ...largeCorner, left: 100, top: 100 });
   expect(await difference(large, same, largeCorner)).toBeGreaterThan(0.5 + middle);
+}, 120_000);
+
+// A smaller size or fewer frames must be a choice, and the original does not depend on it.
+it("makes the smaller version in the chosen size and rate, and leaves the original", async () => {
+  const { id } = clips.add(makeTestClip(source("yard.mp4")), { ownerId: "collapseBolt" });
+  await finished(id);
+  await clips.change(id, { protect: ["corner"] });
+  const original = await readFile(clips.file(id, "original")!);
+  const size = async (choices: ClipChoices) => {
+    const { smaller } = (await clips.change(id, choices))!;
+    expect(await readFile(clips.file(id, "original")!)).toEqual(original);
+    const { width, height, fps, protections } = smaller.silent;
+    expect(protections).toEqual(["corner"]);
+    return [width, height, fps];
+  };
+  expect(await size({ longSide: null, fps: null })).toEqual([1920, 1080, 60]);
+  expect(await size({ longSide: 960 })).toEqual([960, 540, 60]);
+  expect(await size({ longSide: 1280, fps: 30 })).toEqual([1280, 720, 30]);
 }, 120_000);
 
 it("tints every frame of a video, and says so only where the tint shows", async () => {

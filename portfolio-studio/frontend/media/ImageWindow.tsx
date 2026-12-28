@@ -3,6 +3,7 @@ import { Fragment, useState } from "react";
 import type { ConvertedImage, FileChoices, ImportedMedia } from "../../backend/api/api";
 import { colorChanges, imageRows } from "../../shared/image-facts";
 import { call, runShowingErrors } from "../app/portfolio";
+import { ImageSize } from "./ImageSize";
 import { KeepHidden } from "./KeepHidden";
 import { Protect } from "./Protect";
 
@@ -104,6 +105,12 @@ export function ImageWindow({ images: converted, onAdd, onClose }: ImageWindowPr
                   <Table.Td />
                   <Table.Td colSpan={rows[at].length + 1}>
                     <Stack gap="xs">
+                      <ImageSize
+                        file={change.from}
+                        longSide={choices[at]?.longSide}
+                        busy={busy}
+                        onChange={(longSide) => void choose(at, { longSide })}
+                      />
                       <Protect
                         file={change}
                         protect={choices[at]?.protect ?? change.protect}

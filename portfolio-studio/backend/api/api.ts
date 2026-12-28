@@ -70,10 +70,10 @@ export interface PortfolioApi {
   /** Copies one version of an imported video into the website folder and forgets the clip. */
   "clips.use"(clipId: string, version: ClipVersion, keepSound: boolean): R<ImportedMedia>;
   /**
-   * Makes every finished version again with these choices. A visible mark that comes, goes or moves needs
+   * Makes every finished version again with these choices. A visible mark or another size needs
    * a new conversion, and `clips.status` then says how far it is.
    */
-  "clips.change"(clipId: string, choices: FileChoices): R<ClipReady>;
+  "clips.change"(clipId: string, choices: ClipChoices): R<ClipReady>;
   /** Stops the work on a clip and deletes what was made. The chosen file stays. */
   "clips.cancel"(clipId: string): R<null>;
   /** Opens the saved page in the default browser. */
@@ -139,6 +139,17 @@ export interface FileChoices {
   protect?: Protection[];
   /** Bottom right when missing. */
   corner?: Corner;
+  /**
+   * The longest side of the website's file in pixels, and null for the original's own. Nothing is
+   * enlarged. When missing, `DEFAULT_IMAGE_SIZE`, or `DEFAULT_VIDEO_SIZE` for a video's smaller version.
+   */
+  longSide?: number | null;
+}
+
+/** The same for a video. */
+export interface ClipChoices extends FileChoices {
+  /** The most frames per second in the smaller version; `DEFAULT_FRAME_RATE` when missing. */
+  fps?: number | null;
 }
 
 export interface ImageChange {

@@ -8,7 +8,7 @@ import type {
   ClipStatus,
   ClipVersion,
   Corner,
-  FileChoices,
+  ClipChoices,
   HiddenKind,
   ImageSettings,
   Protection,
@@ -16,6 +16,7 @@ import type {
 } from "../api/api";
 import { HIDDEN_KINDS } from "../../shared/hidden";
 import { DEFAULT_CORNER, PROTECTIONS } from "../../shared/protections";
+import { DEFAULT_FRAME_RATE, DEFAULT_VIDEO_SIZE } from "../../shared/sizes";
 import type { VideoCheckJob, VideoMarks, VideoMarksJob } from "../imaging/video-marks";
 import { marksXmp, rightsXmp, xmpBlock } from "../imaging/xmp";
 import {
@@ -65,7 +66,7 @@ interface Clip extends ClipHandle {
   status: ClipStatus;
   /** Settles when ffmpeg has let go of every file in `folder`. */
   done: Promise<void>;
-  choices: Required<FileChoices>;
+  choices: Required<ClipChoices>;
   /** Both known once the file has been read. */
   info?: VideoInfo;
   chosen?: VideoFacts;
@@ -102,7 +103,13 @@ export class Clips {
       stop: new AbortController(),
       status: { state: "working", progress: 0 },
       done: Promise.resolve(),
-      choices: { keep: [], protect: this.marks.settings().protect.videos, corner: DEFAULT_CORNER },
+      choices: {
+        keep: [],
+        protect: this.marks.settings().protect.videos,
+        corner: DEFAULT_CORNER,
+        longSide: DEFAULT_VIDEO_SIZE,
+        fps: DEFAULT_FRAME_RATE,
+      },
       ...{ made: new Map(), finished: new Map() },
     };
     this.clips.set(id, clip);
@@ -131,9 +138,9 @@ export class Clips {
 
   /**
    * Makes every version again with these choices, or returns null when the clip is not ready. Only
-   * a visible mark that comes, goes or moves needs a new conversion.
+   * a visible mark or another size needs a new conversion.
    */
-  async change(id: string, choices: FileChoices): Promise<ClipReady | null> {
+  async change(id: string, choices: ClipChoices): Promise<ClipReady | null> {
     const clip = this.clips.get(id);
     if (clip?.status.state !== "ready") return null;
     const before = clip.status;
@@ -192,20 +199,18 @@ export class Clips {
     }
   }
 
-  private async make(clip: Clip, choices: Required<FileChoices>): Promise<ClipReady> {
+  private async make(clip: Clip, choices: Required<ClipChoices>): Promise<ClipReady> {
     const marks = choices.protect.filter(isVisible);
-    const { corner } = choices;
-    const name =
-      [...marks, marks.includes("corner") && corner].filter(Boolean).join("-") || "plain";
+    const look = [...marks, marks.includes("corner") && choices.corner].filter(Boolean).join("-");
+    const name = `${look || "plain"}_${choices.longSide}_${choices.fps}`;
     let pictures = clip.made.get(name);
     if (!pictures) {
       clip.status = { state: "working", progress: 0 };
-      pictures = await this.convert(
-        clip,
-        marks,
-        corner,
-        path.join(clip.folder, `${name}-${randomUUID()}`),
-      );
+      // Another size of the smaller version leaves the original one as it was.
+      const [, same] =
+        [...clip.made].find(([made]) => made.startsWith(`${look || "plain"}_`)) ?? [];
+      const folder = path.join(clip.folder, `${name}-${randomUUID()}`);
+      pictures = await this.convert(clip, marks, choices, folder, same);
       clip.made.set(name, pictures);
     }
     const before = [...clip.finished.values()];
@@ -225,8 +230,9 @@ export class Clips {
   private async convert(
     clip: Clip,
     marks: VisibleMark[],
-    corner: Corner,
+    { corner, longSide, fps }: Required<ClipChoices>,
     folder: string,
+    same?: Pictures,
   ): Promise<Pictures> {
     const { file } = clip;
     const { signal } = clip.stop;
@@ -243,11 +249,13 @@ export class Clips {
     const { hasSound } = info;
 
     // With a mark, the original needs a conversion of its own.
-    const versions: ClipVersion[] = playable && look ? ["smaller", "original"] : ["smaller"];
+    const versions: ClipVersion[] =
+      playable && look && !same ? ["smaller", "original"] : ["smaller"];
     for (const [at, version] of versions.entries()) {
       const made = output(versionName(version, hasSound), "mp4");
       await optimizeVideo(this.ffmpeg, file, made, {
-        ...{ keepSound: hasSound, signal, marks: look?.marks, fullSize: version === "original" },
+        ...{ keepSound: hasSound, signal, marks: look?.marks, longSide, fps },
+        fullSize: version === "original",
         onProgress: (progress) =>
           (clip.status = { state: "working", progress: (at + progress) / versions.length }),
       });
@@ -255,7 +263,10 @@ export class Clips {
       if (hasSound) await stripVideo(this.ffmpeg, made, output(version, "mp4"), { signal });
       if (look) pictures.marks[version] = await look.shown(files.get(version)!);
     }
-    if (!playable) await stillImage(this.ffmpeg, file, output("still", "jpg"), info, signal);
+    if (same) {
+      for (const [name, made] of same.files) if (!name.startsWith("smaller")) files.set(name, made);
+      pictures.marks.original = same.marks.original;
+    } else if (!playable) await stillImage(this.ffmpeg, file, output("still", "jpg"), info, signal);
     else if (!look) {
       const extension = info.codec === "h264" ? "mp4" : "webm";
       for (const keepSound of hasSound ? [false, true] : [false])
@@ -299,7 +310,7 @@ export class Clips {
   }
 
   /** Copies every version with what the owner wants written into the file. */
-  private async finish(clip: Clip, pictures: Pictures, choices: Required<FileChoices>) {
+  private async finish(clip: Clip, pictures: Pictures, choices: Required<ClipChoices>) {
     const { signal } = clip.stop;
     const { rights } = this.marks.settings();
     const { keep, protect } = choices;

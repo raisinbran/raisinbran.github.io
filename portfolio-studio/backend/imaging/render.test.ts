@@ -159,6 +159,23 @@ describe("renderJob", () => {
     RENDER_TIMEOUT_MS,
   );
 
+  it(
+    "follows the chosen size, and enlarges nothing",
+    async () => {
+      const file = await flatImage(100);
+      const width = async (longSide?: number | null) => {
+        const recipe: Recipe = { rotation: 0, straighten: 0, longSide };
+        const image = { kind: "render" as const, file, fontFile, siteFolder: repositoryDir };
+        return (await renderJob({ ...image, recipe, settings })).width;
+      };
+      expect(await width()).toBe(1000);
+      expect(await width(1600)).toBe(1600);
+      expect(await width(null)).toBe(2000);
+      expect(await width(2400)).toBe(2000);
+    },
+    RENDER_TIMEOUT_MS,
+  );
+
   // The mark is a choice of corner for each file, and must keep the same distance from its edges.
   it.each([
     { shape: "landscape", width: 1000, height: 750 },

@@ -10,8 +10,14 @@ import {
   Tooltip,
 } from "@mantine/core";
 import { useEffect, useRef, useState } from "react";
-import type { ClipHandle, ClipReady, ClipVersion, FileChoices } from "../../backend/api/api";
+import type { ClipHandle, ClipChoices, ClipReady, ClipVersion } from "../../backend/api/api";
 import { VISIBLE_MARKS } from "../../shared/protections";
+import {
+  DEFAULT_FRAME_RATE,
+  DEFAULT_VIDEO_SIZE,
+  FRAME_RATES,
+  VIDEO_SIZES,
+} from "../../shared/sizes";
 import {
   CLIP_LIMITS,
   clipFile,
@@ -24,6 +30,7 @@ import { Choice, Choices } from "../app/Choices";
 import { FactsTable } from "../app/FactsTable";
 import { call, runShowingErrors } from "../app/portfolio";
 import { KeepHidden } from "./KeepHidden";
+import { Limit } from "./Limit";
 import { Protect } from "./Protect";
 
 interface ClipWindowProps {
@@ -93,7 +100,7 @@ function ClipChoice({
   const [error, setError] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [keepSound, setKeepSound] = useState(hasKeptSound);
-  const [choices, setChoices] = useState<FileChoices>({});
+  const [choices, setChoices] = useState<ClipChoices>({});
   const [busy, setBusy] = useState(false);
   const [closing, setClosing] = useState(false);
 
@@ -140,7 +147,7 @@ function ClipChoice({
       await call(window.portfolio["clips.cancel"](clip.id));
       onDone();
     });
-  const choose = (choice: FileChoices) =>
+  const choose = (choice: ClipChoices) =>
     act(async () => {
       const next = { ...choices, ...choice };
       // The box answers at once; the table follows when the files are written.
@@ -201,6 +208,24 @@ function ClipChoice({
       )}
       {ready && (
         <Stack gap="xs">
+          <Choices label="Smaller version">
+            <Limit
+              {...{ label: "Resolution", what: "size", unit: "px", busy }}
+              values={VIDEO_SIZES}
+              standard={DEFAULT_VIDEO_SIZE}
+              own={Math.max(ready.chosen.width, ready.chosen.height)}
+              value={choices.longSide}
+              onChange={(longSide) => void choose({ longSide })}
+            />
+            <Limit
+              {...{ label: "Frame rate", what: "frame rate", unit: "fps", busy }}
+              values={FRAME_RATES}
+              standard={DEFAULT_FRAME_RATE}
+              own={ready.chosen.fps}
+              value={choices.fps}
+              onChange={(fps) => void choose({ fps })}
+            />
+          </Choices>
           <Protect
             file={{ protect: ready.protect, protections: ready.smaller.silent.protections }}
             protect={choices.protect ?? ready.protect}
