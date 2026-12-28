@@ -15,6 +15,10 @@ const MAX_MARK_OPACITY = 0.55;
 const DARK_OPACITY_SCALE = 0.55;
 const BRIGHTNESS_OPACITY_SCALE = 0.45;
 const MID_GRAY = 128;
+// A plain light background hides nothing, so from LIGHT_GRAY up the mark is about as faint there as
+// on black. A busy one keeps the full mark.
+const LIGHT_GRAY = 200;
+const LIGHT_FADE = 0.5;
 const DARK_BUSY_LIMIT = 140;
 const DARK_BUSY_BOOST = 1.2;
 const BUSY_BOOST = 0.4;
@@ -103,7 +107,7 @@ const luminance = (data: Buffer, at: number) =>
 
 /**
  * Colors `mask`, placed at `left` and `top`, as RGBA in a lighter tone of a dark background or a
- * darker tone of a light one. Smooth dark areas get the faintest mark, bright or busy ones more.
+ * darker tone of a light one. Smooth dark or light areas get the faintest mark, busy ones more.
  */
 async function toneMark(
   { data, info }: RawImage,
@@ -142,9 +146,11 @@ async function toneMark(
   );
   const busy = Math.sqrt(Math.min(1, texture / count / FULL_BUSY_TEXTURE));
   const darkBusy = busy * Math.max(0, (DARK_BUSY_LIMIT - brightness) / DARK_BUSY_LIMIT);
+  const light = Math.max(0, Math.min(1, (brightness - MID_GRAY) / (LIGHT_GRAY - MID_GRAY)));
   const opacity = Math.min(
     MAX_MARK_OPACITY,
     MARK_OPACITY *
+      (1 - LIGHT_FADE * light * (1 - busy ** 2)) *
       (DARK_OPACITY_SCALE + BRIGHTNESS_OPACITY_SCALE * Math.min(1, brightness / MID_GRAY)) *
       (1 + DARK_BUSY_BOOST * darkBusy + BUSY_BOOST * busy),
   );
