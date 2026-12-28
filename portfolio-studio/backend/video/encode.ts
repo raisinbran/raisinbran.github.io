@@ -88,7 +88,8 @@ export async function probeVideo(
   const description = video.slice(video.indexOf(" Video: ") + 8).replace(/\([^()]*\/ 0x\w+\)/, "");
   const [codec, pixelFormat] = description.split(/, (?![^()]*\))/);
   const [, width, height] = /, (\d+)x(\d+)/.exec(description) ?? [];
-  const turned = /displaymatrix: rotation of -?(90|270)\.00/.test(log);
+  // "displaymatrix" before ffmpeg 8, "Display Matrix" since.
+  const turned = /display ?matrix: rotation of -?(90|270)\.00/i.test(log);
   const time = /Duration: (\d+):(\d+):(\d+(?:\.\d+)?)/.exec(log);
   const sound = streams.map((line) => / Audio: (.*)/.exec(line)?.[1]).find(Boolean);
   const audioCodec = sound && /^\w+/.exec(sound)![0];
