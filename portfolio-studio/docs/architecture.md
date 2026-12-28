@@ -5,7 +5,7 @@ Portfolio Studio is one Electron app. The backend in `backend/` runs in the main
 ## Using the app
 
 1. In Settings, press Choose folder and pick the website folder, the one that holds `data/` and `index.html`. The app opens it at every launch.
-2. Edit Home, Photography, Engineering or Design, then press Save or Ctrl+S (Cmd+S on macOS). Preview opens the saved page in the default browser.
+2. Edit Home, Projects or Photography, then press Save or Ctrl+S (Cmd+S on macOS). Preview opens the saved page in the default browser.
 3. To add a photo, open the Photo Editor, press Import originals (several can be chosen at once), rotate, straighten and crop it, then fill in its name, description and tags and press Add to Photo Catalog. Edit Image in Photography reopens an added photo.
 4. To publish, commit and push in GitHub Desktop. The app never commits.
 5. After a pull or a discard in GitHub Desktop, press Reload.
@@ -22,7 +22,7 @@ The frontend imports `backend/api/` with `import type` only, so no backend code 
 
 The optional `data/media-library.json` records which pages (Photography, Engineering, Design, Home) each image or video is assigned to and one shared description per file; when it is absent the app derives it from the catalogs. Photography entries whose `thumbnail` is a path (`images/Photography/<file>`) are shared by path. A rename changes only the catalog name and keeps the file; Edit Image on a file another page uses writes a new file and repoints every page. New Photo Editor photos are written to `images/Photography/` for the pages chosen when adding, and Add all drafts adds every draft in turn.
 
-The four catalogs in `data/` hold the website's content. Every save regenerates five files from them: `js/photography-catalog.js`, `js/archive-photo-settings.js`, and the marked regions of `index.html`, `engineeringdesign.html` and `creativedesign.html`. A save skips each file whose bytes would not change, so saving without edits changes nothing. A save refuses to write when any of these files changed after the app loaded it, because saving stale data after a pull would undo the pulled work. The owner then presses Reload.
+The three catalogs in `data/` hold the website's content. `data/projects-catalog.json` holds the projects of both project pages, each with a `place`: `main` is the Engineering page and `archive` the Design page. Every save regenerates four files from them: `js/photography-catalog.js` and the marked regions of `index.html`, `engineeringdesign.html` and `creativedesign.html`. A save skips each file whose bytes would not change, so saving without edits changes nothing. A save refuses to write when any of these files changed after the app loaded it, because saving stale data after a pull would undo the pulled work. The owner then presses Reload.
 
 Engineering project text is HTML. A save passes each body that differs from the saved catalog through sanitize-html, which keeps only the tags the rich text editor makes, so a script or event handler from the renderer never reaches the site. Unedited bodies are left alone, because sanitizing rewrites markup such as entities and inline styles, and a save without edits must change nothing. The first edit to a body therefore also tidies it: inline styles, classes and layout `div`s go, and entities such as `&rtrif;` become characters.
 
@@ -38,15 +38,7 @@ To add a block type, change `HomeBlock` in `backend/catalogs/schema.ts`, `homeBl
 
 ## The project editor
 
-Engineering and Design share one project editor, `frontend/projects/ProjectsView.tsx`: the project list, the common fields and the media list. Each page's own view describes what differs, such as the Engineering body and the Design crop mode, so a new field for one page goes in that page's view.
-
-Design takes no videos today. To allow them, change all of these:
-
-- `backend/catalogs/schema.ts`: add `kind` and `poster` to the Design media. Make `kind` required, so the type check finds code that forgets it, and add it to the items already in `data/archive-catalog.json`.
-- `frontend/archive/ArchiveView.tsx`: set `videos` to true, and set `kind` in `newMedia`.
-- `backend/storage/media.ts`: allow video for Design in `MEDIA_EXTENSIONS` and in the check in `importMedia`.
-- `shared/library.ts`: count Design videos and posters in `usesByFile`, and repoint posters in `repointUses`.
-- `backend/site/generate.ts` and the page's own script and styles: show the video.
+`frontend/projects/ProjectsView.tsx` lists every project under the page that shows it and edits the selected one; `frontend/projects/media.ts` holds the changes it makes. A project has the same fields in either place. Moving one changes `place`, repoints the Home cards that link to it and moves its files' page assignment in the Library.
 
 ## Unsaved edits and undo
 

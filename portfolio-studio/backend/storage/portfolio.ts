@@ -5,20 +5,13 @@ import path from "node:path";
 import type { PortfolioView, Result, Revision } from "../api/api";
 import { Catalogs, listProblems } from "../catalogs/schema";
 import { deriveLibrary, repairLibrary, type Library } from "../../shared/library";
-import {
-  archivePage,
-  archiveSettingsScript,
-  engineeringPage,
-  homePage,
-  photographyScript,
-} from "../site/generate";
+import { archivePage, engineeringPage, homePage, photographyScript } from "../site/generate";
 import { sanitizeBody } from "../site/sanitize";
 import { publicationRoot, siteImageRoot, type PublicationDirectory } from "./publication-paths";
 
 const CATALOG_FILES = {
   photography: "data/media-catalog.json",
-  engineering: "data/engineering-catalog.json",
-  archive: "data/archive-catalog.json",
+  projects: "data/projects-catalog.json",
   home: "data/home-catalog.json",
 } as const;
 const FILE_NAMES = { ...CATALOG_FILES, library: "data/media-library.json" };
@@ -27,7 +20,6 @@ const SITE_FILES = {
   engineeringPage: "engineeringdesign.html",
   archivePage: "creativedesign.html",
   homePage: "index.html",
-  archiveSettings: "js/archive-photo-settings.js",
 } as const;
 const FILES = [...Object.values(CATALOG_FILES), ...Object.values(SITE_FILES)];
 // The library file is optional: without it the library is what the catalogs imply, and a save
@@ -74,6 +66,14 @@ function parseCatalog(file: string, text: string): unknown {
 /** Throws when a catalog or generated file is missing, or a catalog is not valid JSON or fails its schema. */
 export async function loadPortfolio(folder: string): Promise<PortfolioView> {
   const missing = FILES.filter((file) => !existsSync(path.join(folder, file)));
+  // A checkout from before the two project catalogs became one.
+  if (
+    missing.includes(CATALOG_FILES.projects) &&
+    existsSync(path.join(folder, "data/engineering-catalog.json"))
+  )
+    throw new Error(
+      `This website folder is older than this app, because it has no ${CATALOG_FILES.projects}. Pull the latest version in GitHub Desktop, then press Reload.`,
+    );
   if (missing.length)
     throw new Error(
       `This is not the website folder, because it has no ${missing.join(", ")}. Choose the folder that holds data/ and index.html.`,
@@ -187,7 +187,7 @@ export async function savePortfolio(
       return { ok: false, error: { code: "changed-outside", message } };
     }
     const { library: unrepaired, ...content } = parsed.data;
-    const { photography, archive, home } = content;
+    const { photography, home } = content;
     const library = repairLibrary(unrepaired, content);
     const libraryText = toJson(library);
     // An absent file is created only when the library says more than the catalogs do.
@@ -195,24 +195,16 @@ export async function savePortfolio(
       current[LIBRARY_FILE] === ""
         ? sameItems(library, deriveLibrary(content)) === false
         : libraryText !== current[LIBRARY_FILE];
-    const engineering = sanitizeEditedBodies(
-      content.engineering,
-      current[CATALOG_FILES.engineering],
-    );
+    const projects = sanitizeEditedBodies(content.projects, current[CATALOG_FILES.projects]);
     const next: Record<string, string | Uint8Array> = {
       ...images,
       [CATALOG_FILES.photography]: toJson(photography),
-      [CATALOG_FILES.engineering]: toJson(engineering),
-      [CATALOG_FILES.archive]: toJson(archive),
+      [CATALOG_FILES.projects]: toJson(projects),
       [CATALOG_FILES.home]: toJson(home),
       [SITE_FILES.photographyScript]: photographyScript(photography),
-      [SITE_FILES.engineeringPage]: engineeringPage(
-        current[SITE_FILES.engineeringPage],
-        engineering,
-      ),
-      [SITE_FILES.archivePage]: archivePage(current[SITE_FILES.archivePage], archive),
+      [SITE_FILES.engineeringPage]: engineeringPage(current[SITE_FILES.engineeringPage], projects),
+      [SITE_FILES.archivePage]: archivePage(current[SITE_FILES.archivePage], projects),
       [SITE_FILES.homePage]: homePage(current[SITE_FILES.homePage], home, photography),
-      [SITE_FILES.archiveSettings]: archiveSettingsScript(archive),
       [LIBRARY_FILE]: libraryText,
     };
     await replaceFiles(
@@ -232,12 +224,12 @@ export async function savePortfolio(
 
 // Only a body that differs from the saved one is sanitized, because sanitizing rewrites markup the
 // owner did not touch, and a save without edits must change no file.
-function sanitizeEditedBodies(engineering: Catalogs["engineering"], savedText: string) {
-  const saved = (JSON.parse(savedText) as Catalogs["engineering"]).projects;
+function sanitizeEditedBodies(catalog: Catalogs["projects"], savedText: string) {
+  const saved = (JSON.parse(savedText) as Catalogs["projects"]).projects;
   const savedBodies = new Map(saved.map((project) => [project.id, project.bodyHtml]));
   return {
-    ...engineering,
-    projects: engineering.projects.map((project) =>
+    ...catalog,
+    projects: catalog.projects.map((project) =>
       savedBodies.get(project.id) === project.bodyHtml
         ? project
         : { ...project, bodyHtml: sanitizeBody(project.bodyHtml) },
