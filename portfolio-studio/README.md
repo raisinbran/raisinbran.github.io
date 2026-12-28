@@ -48,4 +48,4 @@ Run `npm ci` again and then `npm run make`. If it still stops, copy the last 20 
 
 ### Letting GitHub build all three
 
-On GitHub, open **Actions**, choose **Portfolio Studio release**, then **Run workflow**. When it finishes, the three installers are on the run's page under **Artifacts** (kept for 90 days). Pushing a tag such as `v1.0.0` instead also creates a Release page with the files attached.
+On GitHub, open **Actions**, choose **Portfolio Studio release**, then **Run workflow**. When it finishes, the three installers are on the run's page under **Artifacts** (kept for 90 days). Publishing a Release page by pushing a tag is switched off for now; [the video step note](docs/261225_video-step.md) says why.
