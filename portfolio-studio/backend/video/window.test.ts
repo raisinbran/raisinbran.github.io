@@ -83,8 +83,15 @@ it("plays both versions, and puts only the chosen one in the website folder", as
         SLOW,
       )
       .toEqual([1920, 1280]);
+    const row = (label: string) =>
+      window.getByRole("row", { name: label }).getByRole("cell").allInnerTexts();
+    expect(await row("Resolution")).toEqual([
+      ...["Resolution", "1920 × 1080", "1920 × 1080", "1280 × 720"],
+    ]);
+    expect((await row("Sound")).slice(2)).toEqual(["None", "None"]);
     expect(await keepSound.isChecked()).toBe(false);
     await keepSound.check();
+    expect((await row("Sound"))[3]).toMatch(/^AAC, stereo/);
     await window.getByRole("button", { name: "Use smaller" }).click();
 
     await window.getByText("damaged.mp4 could not be read as a video").waitFor();

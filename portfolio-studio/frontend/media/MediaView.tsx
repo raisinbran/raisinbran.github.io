@@ -344,6 +344,7 @@ function VideoFile({ catalogs, src, onReplaced }: MediaViewProps & { src: string
       {clip && (
         <ClipWindow
           clips={[clip]}
+          onSite
           hasKeptSound={hasKeptSound(catalogs, src)}
           onUse={async ({ id }, version, keepSound) => {
             const { view } = useEditor.getState();

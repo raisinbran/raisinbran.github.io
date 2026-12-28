@@ -30,12 +30,17 @@ it("makes both versions with and without sound, and only reads the chosen file",
   const { id } = clips.add(file, { ownerId: "collapseBolt" });
   await finished(id);
 
-  expect(clips.status(id)).toMatchObject({ state: "ready", hasSound: true, playable: true });
+  expect(clips.status(id)).toMatchObject({
+    state: "ready",
+    chosen: { bytes: before.length, width: 1920, height: 1080, fps: 60, hidden: ["place"] },
+    original: { silent: { width: 1920, height: 1080, fps: 60, audio: null, hidden: [] } },
+    smaller: { silent: { width: 1280, height: 720, fps: 30, audio: null, hidden: [] } },
+  });
   for (const version of ["original", "smaller"] as const)
     for (const keepSound of [false, true]) {
       const chosen = clips.chosen(id, version, keepSound)!;
       const { size } = await stat(chosen.file);
-      expect(chosen.status[version][keepSound ? "withSound" : "silent"]).toBe(size);
+      expect(chosen.status[version]![keepSound ? "withSound" : "silent"].bytes).toBe(size);
       expect(chosen.sound).toBe(keepSound);
       expect((await probeVideo(FFMPEG, chosen.file)).hasSound).toBe(keepSound);
       expect((await readFile(chosen.file)).includes("37.7749")).toBe(false);
@@ -49,7 +54,11 @@ it("has no sound to keep from a silent track, and a still for a format it cannot
   });
   await finished(id);
 
-  expect(clips.status(id)).toMatchObject({ state: "ready", hasSound: false, playable: false });
+  expect(clips.status(id)).toMatchObject({
+    state: "ready",
+    chosen: { hasSound: false },
+    original: null,
+  });
   expect(clips.chosen(id, "smaller", true)?.sound).toBe(false);
   expect(clips.chosen(id, "original", false)).toBeNull();
   expect(path.extname(clips.file(id, "still")!)).toBe(".jpg");

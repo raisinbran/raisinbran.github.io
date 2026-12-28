@@ -12,11 +12,21 @@ import {
 } from "@mantine/core";
 import { useEffect, useRef, useState } from "react";
 import type { ClipHandle, ClipReady, ClipVersion } from "../../backend/api/api";
-import { CLIP_LIMITS, clipBytes, clipProblem, defaultVersion, megabytes } from "../../shared/clips";
+import {
+  CLIP_LIMITS,
+  clipFile,
+  clipProblem,
+  clipRows,
+  defaultVersion,
+  megabytes,
+} from "../../shared/clips";
+import { FactsTable } from "../app/FactsTable";
 import { call, runShowingErrors } from "../app/portfolio";
 
 interface ClipWindowProps {
   clips: ClipHandle[];
+  /** Set for a video that is on the site already. */
+  onSite?: boolean;
   /** Whether Keep sound starts ticked, because the site plays this video with its sound now. */
   hasKeptSound?: boolean;
   onUse: (clip: ClipHandle, version: ClipVersion, keepSound: boolean) => Promise<void>;
@@ -31,7 +41,7 @@ const VERSIONS: { version: ClipVersion; label: string; use: string }[] = [
 const POLL_MS = 300;
 
 /** Shows each chosen video beside its smaller version, one after another, to pick one of them. */
-export function ClipWindow({ clips, hasKeptSound, onUse, onClose }: ClipWindowProps) {
+export function ClipWindow({ clips, onSite, hasKeptSound, onUse, onClose }: ClipWindowProps) {
   const [at, setAt] = useState(0);
   const clip = clips[at];
   const next = () => (at + 1 < clips.length ? setAt(at + 1) : onClose());
@@ -51,6 +61,7 @@ export function ClipWindow({ clips, hasKeptSound, onUse, onClose }: ClipWindowPr
         key={clip.id}
         clip={clip}
         position={clips.length > 1 ? `${at + 1} of ${clips.length}` : ""}
+        onSite={onSite}
         hasKeptSound={hasKeptSound}
         onUse={onUse}
         onDone={next}
@@ -59,13 +70,20 @@ export function ClipWindow({ clips, hasKeptSound, onUse, onClose }: ClipWindowPr
   );
 }
 
-interface ClipChoiceProps extends Pick<ClipWindowProps, "hasKeptSound" | "onUse"> {
+interface ClipChoiceProps extends Pick<ClipWindowProps, "onSite" | "hasKeptSound" | "onUse"> {
   clip: ClipHandle;
   position: string;
   onDone: () => void;
 }
 
-function ClipChoice({ clip, position, hasKeptSound = false, onUse, onDone }: ClipChoiceProps) {
+function ClipChoice({
+  clip,
+  position,
+  onSite,
+  hasKeptSound = false,
+  onUse,
+  onDone,
+}: ClipChoiceProps) {
   const [ready, setReady] = useState<ClipReady | null>(null);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -117,7 +135,7 @@ function ClipChoice({ clip, position, hasKeptSound = false, onUse, onDone }: Cli
       onDone();
     });
 
-  const long = ready && ready.seconds > CLIP_LIMITS.seconds;
+  const long = ready && ready.chosen.duration > CLIP_LIMITS.seconds;
   const main = ready && defaultVersion(ready, keepSound);
   return (
     <Stack>
@@ -132,7 +150,7 @@ function ClipChoice({ clip, position, hasKeptSound = false, onUse, onDone }: Cli
       {failed ? null : ready ? (
         <Players clip={clip} ready={ready} keepSound={keepSound} />
       ) : (
-        <Stack gap={4} justify="center" mih={266}>
+        <Stack gap={4} justify="center" mih={511}>
           <Progress value={progress * 100} aria-label="Making the smaller version" />
           <Text size="sm" c="dimmed" ta="center">
             {Math.round(progress * 100)}%
@@ -140,20 +158,31 @@ function ClipChoice({ clip, position, hasKeptSound = false, onUse, onDone }: Cli
         </Stack>
       )}
       {ready && (
+        <FactsTable
+          from={onSite ? "On the site" : "Chosen file"}
+          columns={VERSIONS.map(({ label }) => label)}
+          rows={clipRows(
+            ready,
+            VERSIONS.map(({ version }) => version),
+            keepSound,
+          )}
+        />
+      )}
+      {ready && (
         <Group justify="space-between">
-          <Tooltip label="Nonfunctional: this clip has no sound." disabled={ready.hasSound}>
+          <Tooltip label="Nonfunctional: this clip has no sound." disabled={ready.chosen.hasSound}>
             <Box w="fit-content">
               <Checkbox
                 label="Keep sound"
                 checked={keepSound}
-                disabled={!ready.hasSound || busy}
+                disabled={!ready.chosen.hasSound || busy}
                 onChange={(event) => setKeepSound(event.currentTarget.checked)}
               />
             </Box>
           </Tooltip>
           {long && (
             <Text size="sm" c="orange">
-              {Math.round(ready.seconds)} seconds, over {CLIP_LIMITS.seconds}
+              {Math.round(ready.chosen.duration)} seconds, over {CLIP_LIMITS.seconds}
             </Text>
           )}
         </Group>
@@ -212,14 +241,14 @@ function Players({ clip, ready, keepSound }: PlayersProps) {
   return (
     <SimpleGrid cols={2}>
       {VERSIONS.map(({ version, label }) => {
-        const bytes = clipBytes(ready, version, keepSound);
-        const source = url(version + (keepSound && ready.hasSound ? "-sound" : ""));
+        const large = (clipFile(ready, version, keepSound)?.bytes ?? 0) > CLIP_LIMITS.largeBytes;
+        const source = url(version + (keepSound && ready.chosen.hasSound ? "-sound" : ""));
         const player = { controls: true, muted: true, autoPlay: true, loop: true, style: FRAME };
         return (
           <Stack key={version} gap={4}>
             {version === "smaller" ? (
               <video key={source} ref={smaller} src={source} aria-label={label} {...player} />
-            ) : ready.playable ? (
+            ) : ready.original ? (
               <video
                 key={source}
                 src={source}
@@ -239,8 +268,7 @@ function Players({ clip, ready, keepSound }: PlayersProps) {
               <Text size="sm" fw={500}>
                 {label}
               </Text>
-              <Text size="sm">{megabytes(bytes)}</Text>
-              {bytes > CLIP_LIMITS.largeBytes && (
+              {large && (
                 <Text size="sm" c="orange">
                   Over {megabytes(CLIP_LIMITS.largeBytes).replace(".0", "")}
                 </Text>
