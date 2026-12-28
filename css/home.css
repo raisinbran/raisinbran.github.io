@@ -290,14 +290,20 @@
   text-align: center;
 }
 
-/* From 992 px the row replaces the navigation bar. Narrower, the logo would squeeze the projects. */
-@media (min-width: 992px) and (min-height: 501px) {
+/* The row replaces the navigation bar. */
+@media (min-width: 721px) and (min-height: 501px) {
   .has-bookmarks .site-nav-2026 {
     display: none;
   }
 }
 
-@media (max-width: 991px), (max-height: 500px) {
+/* On phones the bar is there on first load only, and scrolls away. The line then has the logo. */
+@media (max-width: 720px), (max-height: 500px) {
+  .has-bookmarks .site-nav-2026 {
+    position: static;
+  }
+
+  .has-bookmarks.has-open-project .site-nav-2026,
   .has-bookmarks .bookmark.bookmark--logo {
     display: none;
   }
@@ -327,6 +333,23 @@
 @media (min-width: 721px) and (min-height: 501px) {
   .has-bookmarks .bookmarks--page:not(.bookmarks--home) .bookmark {
     --hover-scale: 1.129;
+  }
+}
+
+/* On a tablet a bookmark is about 40 px wide, and in the shorter row long titles take two lines. */
+@media (min-width: 721px) and (min-height: 501px) {
+  @container (max-width: 64px) {
+    .bookmarks--page:not(.bookmarks--home) .bookmark-text {
+      padding: 14px 2px;
+      font-size: 14px;
+      line-height: 1.2;
+    }
+
+    .has-bookmarks .bookmark-bar .bookmark-text {
+      padding: 3px 4px;
+      font-size: 12px;
+      line-height: 1.2;
+    }
   }
 }
 
@@ -377,7 +400,8 @@
   display: none;
 }
 
-.bookmark-bar > button {
+.bookmark-bar > button,
+.bookmark-bar-logo {
   display: none;
 }
 
@@ -441,21 +465,38 @@
     display: none;
   }
 
-  /* The line takes the row's place in the page, then stays under the navigation bar. */
+  .bookmark-bar:not([hidden]) {
+    display: flex;
+  }
+
+  /* The line takes the row's place in the page, then stays at the top of the screen. */
   .bookmarks--page:not(.bookmarks--home) + .bookmark-bar {
     position: sticky;
     margin: 0 calc(-1 * var(--site-shell-gutter)) 16px;
     border-top: 1px solid #dce1e2;
   }
 
+  .bookmark-bar-logo {
+    display: flex;
+    flex: none;
+    align-items: center;
+    padding: 0 8px 0 calc(var(--site-shell-gutter) - 4px);
+  }
+
+  .bookmark-bar-logo img {
+    width: 40px;
+    height: 40px;
+  }
+
   .bookmark-bar > button {
     display: flex;
+    flex: 1;
     justify-content: space-between;
     align-items: center;
     gap: 12px;
-    width: 100%;
+    min-width: 0;
     min-height: 48px;
-    padding: 8px var(--site-shell-gutter);
+    padding: 8px var(--site-shell-gutter) 8px 4px;
     border: 0;
     background: none;
     color: #202a30;
