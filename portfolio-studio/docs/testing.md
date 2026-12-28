@@ -36,9 +36,9 @@ Run the tests with `xvfb-run -a npm test`, so their windows stay off the screen.
 
 `frontend/photography/arrangement.test.ts` checks that drags and the Arrangement menu leave locked photos at their indexes. `frontend/app/editor.test.ts` checks that an edit made while a save runs stays unsaved. `frontend/app/ItemList.test.ts` checks that two items with the same title get distinct ids, which become page anchors. `frontend/projects/media.test.ts` checks what adding or replacing a file stores in a project, and that moving a project to the other page and back restores the catalogs, Home cards and Library. `backend/site/gallery.test.ts` runs the website's `js/photography.js` on the real catalog with a small fake DOM, and checks that the gallery shows visible photos in catalog order, with and without a tag filter. `backend/site/videos.test.ts` opens the real `engineeringdesign.html` in an Electron window and checks that only an open project loads and plays its videos, and that a video the visitor paused stays paused.
 
-GitHub CI runs `.github/workflows/portfolio-studio.yml` on every pull request: on Linux, Windows and macOS it runs `npm ci`, the type check, `npm test` and `npm run make`, and keeps each installer as a workflow artifact. Download an installer from the run's Summary page to hand to a Windows or macOS tester.
+GitHub CI runs `.github/workflows/portfolio-studio.yml` on every pull request: on Linux, Windows and macOS it runs `npm ci`, the type check, `npm test` and `npm run make`. It keeps no installer for now ([why](261225_video-step.md)), so build one on the tester's kind of computer.
 
-To publish installers for the owner, push a tag such as `v1.0.0` that matches `package.json`; `.github/workflows/portfolio-studio-release.yml` builds the three installers and attaches them to a GitHub release. Running that workflow by hand builds them as artifacts only. They are unsigned.
+Publishing installers is switched off ([why](261225_video-step.md)). `.github/workflows/portfolio-studio-release.yml` still checks that they build. They are unsigned.
 
 The owner checks the rest by hand with the release checklist.
 

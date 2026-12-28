@@ -29,6 +29,8 @@ jobs:
           cache: npm
           cache-dependency-path: portfolio-studio/package-lock.json
       - run: npm ci
+      # Once, here: tests that launch Electron at the same time otherwise race to download it.
+      - run: npx --no-install install-electron
       # The one-time setup from docs/testing.md, because the launch test keeps the sandbox on.
       - name: Linux sandbox setup
         if: runner.os == 'Linux'
@@ -54,6 +56,13 @@ jobs:
       - run: npm run make
         env:
           DEBUG: ${{ runner.os == 'macOS' && 'electron-osx-sign*,electron-packager*' || '' }}
+      - name: The packaged app runs its own ffmpeg
+        shell: bash
+        run: |
+          exe=$(find out -type f -ipath '*/resources/ffmpeg/ffmpeg*' -print -quit)
+          test -n "$exe"
+          "$exe" -version
+          "$exe" -v error -f lavfi -i testsrc -t 1 -c:v libx264 -pix_fmt yuv420p -f null -
       # Exercise the exact Forge package and installer payload, not just the Vite source app.
       - name: Windows packaged repeated-launch diagnostics
         if: runner.os == 'Windows'
@@ -71,12 +80,8 @@ jobs:
         if: runner.os == 'macOS'
         shell: bash
         run: bash scripts/macos-packaged-smoke.sh
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: portfolio-studio-${{ runner.os }}
-          path: portfolio-studio/out/make/
-          if-no-files-found: error
+      # No installer is uploaded: they carry GPL programs without their complete source, and a public
+      # run's artifacts can be downloaded. See portfolio-studio/docs/261225_video-step.md.
       - run: git diff --exit-code
         if: always()
         working-directory: .
