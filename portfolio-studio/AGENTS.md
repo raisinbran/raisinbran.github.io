@@ -34,7 +34,7 @@ Run these in `portfolio-studio/`:
 - Avoid one-time exceptions where possible. If one item needs different handling, make it an option with a sensible default.
 - Choices of equal standing on one screen have the same text size, control size and spacing, and each label stands clearly nearer to its own control than to the next. `frontend/app/Choices.tsx` has the shared row, choice and hint.
 - A setting that is on or off is a switch. Checkboxes are only for picking several items from a set, such as the pages of a file or files in a list.
-- Every choice shows what Studio recommends as "(rec)": on the choice itself in a list, and as "(rec: on)" or "(rec: off)" beside a row of switches.
+- Where Studio converts a file, every choice shows what it recommends as "(rec)": on the choice itself in a list, and as "(rec: on)" or "(rec: off)" beside a row of switches.
 - Use the screen words in `docs/261222_glossary.md` for labels, the manual and new screens.
 - Do not commit or push unless asked.
 - Comments are one or two sentences and say what the name and type don't, such as that `visible` shows as "Unlist", so checked means false. Obvious fields and private helpers get no comment.
