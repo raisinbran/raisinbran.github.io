@@ -21,7 +21,7 @@ const settings: ImageSettings = {
 };
 
 // The first renders on GitHub's Windows and macOS runners take longer than Vitest's 5 s default.
-const RENDER_TIMEOUT_MS = 30_000;
+const RENDER_TIMEOUT_MS = 90_000;
 
 const render = (file: string, recipe = { rotation: 0, straighten: 0 } as const) =>
   renderJob({ kind: "render", file, recipe, settings, fontFile, siteFolder: repositoryDir });
