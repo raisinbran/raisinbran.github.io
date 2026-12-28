@@ -10,12 +10,12 @@ interface KeepHiddenProps {
   onChange: (keep: HiddenKind[]) => void;
 }
 
-/** One checkbox for each kind of hidden data in the file, with a warning of what it gives away. */
+/** One switch for each kind of hidden data in the file, with a warning of what it gives away. */
 export function KeepHidden({ file, keep, busy, onChange }: KeepHiddenProps) {
   const kinds = HIDDEN_KINDS.filter((kind) => file?.hidden.includes(kind));
   if (!kinds.length) return null;
   return (
-    <Choices label="Keep hidden data">
+    <Choices label="Keep hidden data" rec="off">
       {kinds.map((kind) => {
         const usable = file!.keepable.includes(kind);
         return (

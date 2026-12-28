@@ -63,7 +63,7 @@ export function ClipWindow({ clips, onSite, hasKeptSound, onUse, onClose }: Clip
       withCloseButton={false}
       closeOnEscape={false}
       closeOnClickOutside={false}
-      size="xl"
+      size={860}
       centered
       attributes={{ content: { "aria-label": "Choose a version" } }}
     >
@@ -240,7 +240,7 @@ function ClipChoice({
             busy={busy}
             onChange={(keep) => void choose({ keep })}
           />
-          <Choices label="Sound">
+          <Choices label="Sound" rec="off">
             <Choice
               label="Keep sound"
               checked={keepSound}

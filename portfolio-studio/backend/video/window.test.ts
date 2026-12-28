@@ -106,7 +106,7 @@ it("plays both versions, and puts only the chosen one in the website folder", as
     await expect
       .poll(async () => (await row("Resolution")).slice(3), { timeout: 90_000 })
       .toEqual(["1920 × 1080"]);
-    await window.getByRole("combobox", { name: "Resolution" }).selectOption("Up to 1280 px");
+    await window.getByRole("combobox", { name: "Resolution" }).selectOption("Up to 1280 px (rec)");
     await expect.poll(async () => (await row("Resolution")).slice(3), SLOW).toEqual(["1280 × 720"]);
     // Moving a visible mark needs a conversion, during which the players make room for its progress.
     await window.getByLabel("Watermark corner").selectOption("Top left");

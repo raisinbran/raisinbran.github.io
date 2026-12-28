@@ -9,7 +9,7 @@ import {
   PROTECTION_LABELS,
   PROTECTIONS,
 } from "../../shared/protections";
-import { Choice, Choices, Hint } from "../app/Choices";
+import { Choice, Choices, Hint, recommended } from "../app/Choices";
 
 const ALREADY = "Nonfunctional: this video already has the mark in its picture.";
 
@@ -26,7 +26,7 @@ interface ProtectProps {
 }
 
 /**
- * One checkbox for each protection of this one file, which starts as Settings has it, and the corner
+ * One switch for each protection of this one file, which starts as Settings has it, and the corner
  * for the corner watermark.
  */
 export function Protect({
@@ -38,7 +38,7 @@ export function Protect({
   onChange,
 }: ProtectProps) {
   return (
-    <Choices label="Protect with">
+    <Choices label="Protect with" rec="on">
       {PROTECTIONS.map((each) => {
         const there = already.includes(each);
         const on = there || protect.includes(each);
@@ -70,7 +70,10 @@ export function Protect({
                     size="xs"
                     styles={{ input: { fontSize: "var(--mantine-font-size-sm)" } }}
                     aria-label="Watermark corner"
-                    data={CORNERS.map((value) => ({ value, label: CORNER_LABELS[value] }))}
+                    data={CORNERS.map((value) => ({
+                      value,
+                      label: recommended(CORNER_LABELS[value], value === DEFAULT_CORNER),
+                    }))}
                     value={corner}
                     disabled={!on || there}
                     onChange={(event) =>

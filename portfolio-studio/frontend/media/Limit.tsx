@@ -1,5 +1,6 @@
 import { Box, NativeSelect, Tooltip } from "@mantine/core";
 import { below, chosenValue } from "../../shared/sizes";
+import { recommended } from "../app/Choices";
 
 interface LimitProps {
   /** For screen readers, such as "Resolution". */
@@ -32,8 +33,11 @@ export function Limit(props: LimitProps) {
           styles={{ input: { fontSize: "var(--mantine-font-size-sm)" } }}
           aria-label={label}
           data={[
-            { value: "", label: `Original ${what}` },
-            ...lower.map((each) => ({ value: String(each), label: `Up to ${each} ${unit}` })),
+            { value: "", label: recommended(`Original ${what}`, !lower.includes(standard)) },
+            ...lower.map((each) => ({
+              value: String(each),
+              label: recommended(`Up to ${each} ${unit}`, each === standard),
+            })),
           ]}
           value={String(chosenValue(value, standard, own) ?? "")}
           disabled={!lower.length}

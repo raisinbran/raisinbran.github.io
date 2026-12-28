@@ -1,18 +1,24 @@
-import { ActionIcon, Box, Checkbox, Group, Text, Tooltip } from "@mantine/core";
+import { ActionIcon, Box, Group, Switch, Text, Tooltip } from "@mantine/core";
 import type { ReactNode } from "react";
 
 interface ChoicesProps {
   /** Stands left of the choices, in a column shared by all rows of a window. */
   label: string;
+  /** What Studio recommends for every choice of the row. A list marks its own choice instead. */
+  rec?: "on" | "off";
   children: ReactNode;
 }
 
-/** One row of choices of equal standing. Every row has the same text size, box size and spacing. */
-export function Choices({ label, children }: ChoicesProps) {
+/** Marks the recommended choice of a list. */
+export const recommended = (label: string, is: boolean) => (is ? `${label} (rec)` : label);
+
+/** One row of choices of equal standing. Every row has the same text size, switch size and spacing. */
+export function Choices({ label, rec, children }: ChoicesProps) {
   return (
     <Group gap="md" align="flex-start" wrap="nowrap" role="group" aria-label={label}>
-      <Text size="sm" c="dimmed" w={130} style={{ flexShrink: 0 }} lh="28px">
+      <Text size="sm" c="dimmed" w={180} style={{ flexShrink: 0 }} lh="28px">
         {label}
+        {rec && ` (rec: ${rec})`}
       </Text>
       {/* The space between two choices is several times the space inside one. */}
       <Group gap="4px 36px">{children}</Group>
@@ -24,9 +30,9 @@ interface ChoiceProps {
   label: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
-  /** Why the box cannot be used, such as "Nonfunctional: this clip has no sound." */
+  /** Why the switch cannot be used, such as "Nonfunctional: this clip has no sound." */
   problem?: string | false;
-  /** Ignores ticks for now, without greying the box, which would lose the keyboard's place. */
+  /** Ignores changes for now, without greying the switch, which would lose the keyboard's place. */
   busy?: boolean;
   /** What stands right of the label, such as a `Hint`. */
   children?: ReactNode;
@@ -37,7 +43,7 @@ export function Choice({ label, checked, onChange, problem, busy, children }: Ch
     <Group gap={4} wrap="nowrap" mih={28}>
       <Tooltip label={problem} disabled={!problem}>
         <Box>
-          <Checkbox
+          <Switch
             label={label}
             checked={checked}
             disabled={!!problem}

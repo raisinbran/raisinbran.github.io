@@ -1,9 +1,9 @@
 import {
   Button,
-  Checkbox,
   Group,
   SegmentedControl,
   Stack,
+  Switch,
   Table,
   Text,
   Textarea,
@@ -138,7 +138,7 @@ export function Settings({ view, onFolderChosen }: SettingsProps) {
           <Table w="fit-content" withRowBorders={false} aria-label="Protections on new files">
             <Table.Thead>
               <Table.Tr>
-                <Table.Th>Protections on new files</Table.Th>
+                <Table.Th>Protections on new files (rec: on)</Table.Th>
                 <Table.Th>Images</Table.Th>
                 <Table.Th>Videos</Table.Th>
               </Table.Tr>
@@ -158,7 +158,7 @@ export function Settings({ view, onFolderChosen }: SettingsProps) {
                   </Table.Td>
                   {(["images", "videos"] as const).map((files) => (
                     <Table.Td key={files}>
-                      <Checkbox
+                      <Switch
                         aria-label={`${PROTECTION_LABELS[each]} on ${files}`}
                         checked={images.protect[files].includes(each)}
                         onChange={(event) => protect(files, each, event.currentTarget.checked)}
