@@ -81,11 +81,11 @@ describe("project bookmarks on the Home page", () => {
       await page.mouse.move(600, 700);
       await page.evaluate(() => scrollTo(0, 700));
       const strip = page.locator(".bookmark-bar > .bookmarks");
-      const height = () => strip.evaluate((element) => element.offsetHeight);
+      const tall = (part: typeof strip) =>
+        part.evaluate((element) => (element as HTMLElement).offsetHeight);
+      const height = () => tall(strip);
       const open = strip.locator("[aria-current]");
       const closed = strip.locator("a.bookmark:not([aria-current], .bookmark--logo)").first();
-      const tall = (link: typeof open) =>
-        link.evaluate((element) => (element as HTMLElement).offsetHeight);
       const slow = { timeout: 15_000 };
       await expect.poll(height, slow).toBe(200);
       const pageHeight = () => page.evaluate(() => document.documentElement.scrollHeight);
