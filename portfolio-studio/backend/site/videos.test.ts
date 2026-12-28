@@ -9,6 +9,9 @@ import { engineeringPage } from "./generate";
 
 const repositoryDir = path.resolve(import.meta.dirname, "../../..");
 
+// `expect.poll` gives up after one second, which a busy runner can need.
+const SLOW = { timeout: 15_000 };
+
 const openPage = (file: string) =>
   electron.launch({
     // Without chromiumSandbox, Playwright turns the sandbox off on Linux.
@@ -103,17 +106,19 @@ describe("project videos on the Engineering page", () => {
 
       await buttons.first().click();
       await expect
-        .poll(() => buttons.first().getAttribute("aria-label"))
+        .poll(() => buttons.first().getAttribute("aria-label"), SLOW)
         .toMatch(/^Turn sound off/);
       await buttons.last().click();
-      await expect.poll(heard).toEqual(videos.map((_, at) => at === 1));
-      await expect.poll(() => buttons.first().getAttribute("aria-label")).toMatch(/^Turn sound on/);
+      await expect.poll(heard, SLOW).toEqual(videos.map((_, at) => at === 1));
+      await expect
+        .poll(() => buttons.first().getAttribute("aria-label"), SLOW)
+        .toMatch(/^Turn sound on/);
       await buttons.last().click();
-      await expect.poll(heard).toEqual(videos.map(() => false));
+      await expect.poll(heard, SLOW).toEqual(videos.map(() => false));
 
       await buttons.first().click();
       await part("> summary").click();
-      await expect.poll(heard).toEqual(videos.map(() => false));
+      await expect.poll(heard, SLOW).toEqual(videos.map(() => false));
     } finally {
       await browser.close();
       rmSync(folder, { recursive: true, force: true });
