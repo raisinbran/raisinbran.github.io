@@ -1,5 +1,5 @@
 // The Home page's bookmark row: opens a project below it, keeps a shorter copy of the row in view
-// (a line of names on phones and short screens) and follows Back. Without this script the bookmarks are links and the projects a plain accordion.
+// (on phones and short screens, one line that opens the list) and follows Back. Without this script the bookmarks are links and the projects a plain accordion.
 (() => {
 "use strict";
 const row = document.querySelector(".bookmarks");
@@ -19,8 +19,6 @@ bar.hidden = true;
 const current = document.createElement("button");
 current.type = "button";
 current.setAttribute("aria-expanded", "false");
-const list = document.createElement("div");
-list.className = "bookmark-list";
 // The logo bookmark stands in for the navigation bar wherever the row shows.
 const brand = document.querySelector(".nav-brand");
 if (brand) {
@@ -38,24 +36,30 @@ if (brand) {
   logo.append(picture, name);
   row.prepend(logo);
 }
-for (const link of row.querySelectorAll("a.bookmark:not(.bookmark--logo)")) {
-  const copy = document.createElement("a");
-  copy.href = link.getAttribute("href");
-  copy.textContent = link.querySelector(".bookmark-text").firstChild.textContent;
-  list.append(copy);
-}
 const strip = row.cloneNode(true);
 row.classList.add("bookmarks--page");
-bar.append(strip, current, list);
-document.body.append(bar);
+bar.append(current, strip);
+// Right after the row, so on phones the line can take the row's place in the page.
+row.after(bar);
+
+// The same condition as the list layout in css/home.css.
+const phone = matchMedia("(max-width: 720px), (max-height: 500px)");
 
 const setOpen = open => {
+  // The list scrolls inside whatever room is left below the line.
+  if (open) bar.style.setProperty("--list-room", innerHeight - bar.getBoundingClientRect().bottom - 8 + "px");
   bar.classList.toggle("is-open", open);
   current.setAttribute("aria-expanded", String(open));
 };
 current.addEventListener("click", () => setOpen(!bar.classList.contains("is-open")));
 bar.addEventListener("keydown", event => {
-  if (event.key === "Escape") { setOpen(false); current.focus(); }
+  if (event.key === "Escape" && bar.classList.contains("is-open")) { setOpen(false); current.focus({ preventScroll: true }); }
+});
+bar.addEventListener("focusout", event => {
+  if (event.relatedTarget && !bar.contains(event.relatedTarget)) setOpen(false);
+});
+document.addEventListener("click", event => {
+  if (!bar.contains(event.target)) setOpen(false);
 });
 
 // An id with no project, such as "", is the home state: nothing open and a larger row.
@@ -63,11 +67,11 @@ function select(id) {
   const project = here(id);
   for (const other of mount.querySelectorAll("details.project")) other.open = other === project;
   row.classList.toggle("bookmarks--home", !project);
-  for (const link of [...row.querySelectorAll("a"), ...strip.querySelectorAll("a"), ...list.children]) {
+  for (const link of [...row.querySelectorAll("a"), ...strip.querySelectorAll("a")]) {
     if (idOf(link) === id) link.setAttribute("aria-current", "true");
     else link.removeAttribute("aria-current");
   }
-  current.textContent = list.querySelector("[aria-current]")?.textContent ?? "Projects";
+  current.textContent = strip.querySelector("[aria-current] .bookmark-text")?.firstChild.textContent ?? "Projects";
 }
 
 // The site's navigation bar is sticky on some screens; the bookmark bar sits under it.
@@ -77,8 +81,9 @@ const navHeight = () => {
 };
 function update() {
   bar.style.top = navHeight() + "px";
-  strip.style.width = row.offsetWidth + "px";
+  strip.style.width = phone.matches ? "" : row.offsetWidth + "px";
   // The copy takes over once the row's lower edge reaches where the copy's would be.
+  // On a phone with a project open the row is gone, so its edge is at 0 and the line always shows.
   bar.hidden = false;
   bar.hidden = row.getBoundingClientRect().bottom > navHeight() + bar.offsetHeight;
   if (bar.hidden) setOpen(false);
@@ -115,7 +120,7 @@ function sizePictures() {
 addEventListener("scroll", update, { passive: true });
 addEventListener("resize", () => { sizePictures(); update(); }, { passive: true });
 
-for (const container of [row, strip, list]) {
+for (const container of [row, strip]) {
   container.addEventListener("click", event => {
     const link = event.target.closest("a");
     if (!link || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -125,7 +130,12 @@ for (const container of [row, strip, list]) {
     event.preventDefault();
     setOpen(false);
     if (location.hash !== "#" + id) history.pushState(null, "", "#" + id);
-    if (container !== row) mount.scrollIntoView();
+    if (phone.matches) {
+      // The chosen link has just been hidden, and the line's height counts in the scroll below.
+      update();
+      current.focus({ preventScroll: true });
+    }
+    if (phone.matches || container !== row) mount.scrollIntoView();
     update();
   });
 }

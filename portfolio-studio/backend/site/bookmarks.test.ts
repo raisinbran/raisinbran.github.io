@@ -4,18 +4,21 @@ import { describe, expect, it } from "vitest";
 
 const repositoryDir = path.resolve(import.meta.dirname, "../../..");
 
+const openHome = () =>
+  electron.launch({
+    // Without chromiumSandbox, Playwright turns the sandbox off on Linux.
+    chromiumSandbox: true,
+    args: [
+      path.join(import.meta.dirname, "fixtures/open-page.js"),
+      path.join(repositoryDir, "index.html"),
+    ],
+  });
+
 describe("project bookmarks on the Home page", () => {
   // The row is the page's menu: a choice must open that project alone, and Back must undo it
   // instead of leaving the site.
   it("starts with nothing open, opens the chosen project and follows Back and the logo", async () => {
-    const browser = await electron.launch({
-      // Without chromiumSandbox, Playwright turns the sandbox off on Linux.
-      chromiumSandbox: true,
-      args: [
-        path.join(import.meta.dirname, "fixtures/open-page.js"),
-        path.join(repositoryDir, "index.html"),
-      ],
-    });
+    const browser = await openHome();
     try {
       const page = await browser.firstWindow();
       // Wide enough for the logo bookmark, which the test window is not by default.
@@ -66,4 +69,61 @@ describe("project bookmarks on the Home page", () => {
       await browser.close();
     }
   }, 60_000);
+
+  // On a phone the full list would push the chosen project off the screen.
+  it.each([
+    { name: "upright", width: 390, height: 844 },
+    { name: "sideways", width: 844, height: 390 },
+  ])(
+    "gives a phone held $name one line that opens the list over the page",
+    async ({ width, height }) => {
+      const browser = await openHome();
+      try {
+        const page = await browser.firstWindow();
+        await page.setViewportSize({ width, height });
+        await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
+        const row = page.locator(".bookmarks--page");
+        const bar = page.locator(".bookmark-bar");
+        const line = bar.locator("button");
+        const projects = page.locator("#pilot-projects");
+        const place = () => projects.evaluate((element) => element.getBoundingClientRect().top);
+        expect(await row.isVisible()).toBe(true);
+        expect(await line.isVisible()).toBe(false);
+
+        const second = row.locator("a.bookmark:not(.bookmark--logo)").nth(1);
+        const title = await second.locator(".bookmark-text").textContent();
+        await second.click();
+        await expect.poll(() => row.isVisible()).toBe(false);
+        expect(await line.textContent()).toBe(title);
+        // The project starts right below the line, not under it.
+        const lineEnd = await bar.evaluate((element) => element.getBoundingClientRect().bottom);
+        expect((await place()) - lineEnd).toBeGreaterThanOrEqual(0);
+        expect((await place()) - lineEnd).toBeLessThan(40);
+
+        const before = await place();
+        await line.click();
+        const list = bar.locator(".bookmarks");
+        expect(await list.isVisible()).toBe(true);
+        expect(await list.textContent()).toContain("Archival Work");
+        expect(await place()).toBe(before);
+        await page.keyboard.press("Escape");
+        expect(await list.isVisible()).toBe(false);
+
+        await line.click();
+        await list.locator("a.bookmark:not(.bookmark--logo)").nth(2).click();
+        await expect.poll(() => projects.locator("details[open]").count()).toBe(1);
+        expect(await list.isVisible()).toBe(false);
+        expect(await line.textContent()).not.toBe(title);
+
+        // Back twice returns to the first load, with the list in the page again.
+        await page.evaluate(() => history.back());
+        await expect.poll(() => line.textContent()).toBe(title);
+        await page.evaluate(() => history.back());
+        await expect.poll(() => row.isVisible()).toBe(true);
+      } finally {
+        await browser.close();
+      }
+    },
+    60_000,
+  );
 });

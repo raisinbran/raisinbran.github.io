@@ -249,7 +249,8 @@
 }
 
 /* The script's scroll padding already clears both bars. */
-.has-bookmarks #pilot-projects {
+.has-bookmarks #pilot-projects,
+.has-bookmarks .bookmark-projects details {
   scroll-margin-top: 0;
 }
 
@@ -434,75 +435,84 @@
   }
 }
 
-.bookmark-bar > .bookmark-list {
-  display: none;
-  justify-content: center;
-  gap: 4px;
-  padding: 6px 12px;
-}
-
-.bookmark-list a {
-  flex: 0 1 auto;
-  overflow: hidden;
-  padding: 8px 10px;
-  color: #33434c;
-  font-size: 14px;
-  line-height: 20px;
-  text-decoration: none;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Archive and Photography stay readable; the project titles give way. */
-.bookmark-list a:nth-last-child(-n+2) {
-  flex-shrink: 0;
-}
-
-.bookmark-list a[aria-current] {
-  flex-shrink: 0;
-  color: #fff;
-  background: #24333c;
-}
-
+/* Phones and short screens: one line names the open project, and the list opens over the page. */
 @media (max-width: 720px), (max-height: 500px) {
-  .bookmark-bar > .bookmarks {
+  .has-bookmarks .bookmarks--page:not(.bookmarks--home) {
     display: none;
   }
 
-  .bookmark-bar > .bookmark-list {
-    display: flex;
+  /* The line takes the row's place in the page, then stays under the navigation bar. */
+  .bookmarks--page:not(.bookmarks--home) + .bookmark-bar {
+    position: sticky;
+    margin: 0 calc(-1 * var(--site-shell-gutter)) 16px;
+    border-top: 1px solid #dce1e2;
   }
-}
 
-@media (max-width: 720px) {
   .bookmark-bar > button {
-    display: block;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
     width: 100%;
     min-height: 48px;
-    padding: 8px 16px;
+    padding: 8px var(--site-shell-gutter);
     border: 0;
     background: none;
+    color: #202a30;
     font: inherit;
+    font-weight: 600;
     text-align: left;
   }
 
   .bookmark-bar > button::after {
-    content: " \25BE";
+    content: "";
+    flex: none;
+    width: 8px;
+    height: 8px;
+    margin: -4px 4px 0 0;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
   }
 
-  .bookmark-bar > .bookmark-list {
+  /* The sticky line is always in view: without this, keyboard focus on it scrolls the page
+     to clear the scroll padding the line itself caused. */
+  .bookmark-bar :is(button, a) {
+    scroll-margin-top: -100vh;
+  }
+
+  .bookmark-bar.is-open > button::after {
+    margin-top: 4px;
+    transform: rotate(225deg);
+  }
+
+  .bookmark-bar > .bookmarks {
+    position: absolute;
+    inset: 100% 0 auto;
     display: none;
-    flex-direction: column;
-    max-height: 70vh;
+    height: auto;
+    max-height: max(240px, var(--list-room, 70vh));
+    padding: 4px var(--site-shell-gutter) 12px;
     overflow-y: auto;
+    overscroll-behavior: contain;
+    box-shadow: 0 12px 24px rgba(10, 18, 23, .28);
   }
 
-  .bookmark-bar.is-open > .bookmark-list {
+  .bookmark-bar.is-open > .bookmarks {
     display: flex;
   }
 
-  .bookmark-list a {
-    flex-shrink: 0;
-    padding: 12px 10px;
+  .has-bookmarks .bookmark-bar .bookmark {
+    min-height: 44px;
+  }
+
+  .bookmark-bar .bookmark img {
+    width: 56px;
+    height: 44px;
+  }
+
+  .bookmark-bar .bookmark-text {
+    padding: 4px 12px;
+    font-size: 15px;
   }
 }
