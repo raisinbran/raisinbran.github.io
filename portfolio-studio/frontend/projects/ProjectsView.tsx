@@ -17,10 +17,10 @@ import { describeSource, hasKeptSound, PLACE_PAGE, setAlt } from "../../shared/l
 import { editCatalogs, useEditor } from "../app/editor";
 import { EditorColumns } from "../app/EditorColumns";
 import { ItemList, ReorderButtons, moveItem, newId, removeItem } from "../app/ItemList";
-import { siteImage } from "../app/portfolio";
+import { call, siteImage } from "../app/portfolio";
 import { RichText } from "../app/RichText";
 import { LibraryPicker } from "../media/LibraryPicker";
-import { ClipWindow } from "./ClipWindow";
+import { ClipWindow } from "../media/ClipWindow";
 import {
   addMedia,
   grouped,
@@ -286,7 +286,13 @@ function ProjectEditor({ project, onPlace, onEdit, onRemove }: ProjectEditorProp
         }}
       />
       {clips.length > 0 && (
-        <ClipWindow clips={clips} onUse={(media) => add([media])} onClose={() => setClips([])} />
+        <ClipWindow
+          clips={clips}
+          onUse={async (clip, version, keepSound) =>
+            add([await call(window.portfolio["clips.use"](clip.id, version, keepSound))])
+          }
+          onClose={() => setClips([])}
+        />
       )}
       {videoBytes > CLIP_LIMITS.projectBytes && (
         <Text size="sm" c="orange">

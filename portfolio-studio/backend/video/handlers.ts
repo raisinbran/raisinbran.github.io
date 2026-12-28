@@ -1,11 +1,10 @@
-import { createReadStream } from "node:fs";
-import { stat } from "node:fs/promises";
-import path from "node:path";
-import { Readable } from "node:stream";
-import type { PortfolioApi, Result } from "../api/api";
+import { shell } from "electron";
+import type { ClipVersion, PortfolioApi, Result } from "../api/api";
 import { clipProblem } from "../../shared/clips";
 import { importClip, videoBytes } from "../storage/media";
+import { replaceClip, siteVideo } from "../storage/replace-clip";
 import type { Clips } from "./clips";
+import { videoResponse } from "./serve";
 
 type ClipMethods = {
   [
@@ -13,35 +12,52 @@ type ClipMethods = {
   ]: PortfolioApi[M];
 };
 
-const TYPES: Record<string, string> = {
-  ".mp4": "video/mp4",
-  ".webm": "video/webm",
-  ".jpg": "image/jpeg",
-};
-
 const ok = <T>(value: T): Result<T> => ({ ok: true, value });
 const failure = (code: "source-missing" | "invalid", message: string) =>
   ({ ok: false, error: { code, message } }) as const;
 
 export function clipHandlers(folder: () => string, clips: Clips): ClipMethods {
+  /** The version the owner picked, or why it cannot be used. */
+  function pick(clipId: string, version: ClipVersion, keepSound: boolean) {
+    const chosen = clips.chosen(clipId, version, keepSound);
+    if (!chosen) return failure("source-missing", "Choose the video again");
+    const problem = clipProblem(chosen.status, version, chosen.sound);
+    return problem ? failure("invalid", problem) : ok(chosen);
+  }
   return {
     async "media.videoBytes"(sources) {
       return ok(await videoBytes(folder(), sources));
     },
     async "clips.status"(clipId) {
       const status = clips.status(clipId);
-      return status ? ok(status) : failure("source-missing", "Import the video again");
+      return status ? ok(status) : failure("source-missing", "Choose the video again");
     },
     async "clips.use"(clipId, version, keepSound) {
-      const chosen = clips.chosen(clipId, version, keepSound);
-      if (!chosen) return failure("source-missing", "Import the video again");
-      const { status, ownerId, source, file, sound } = chosen;
-      const problem = clipProblem(status, version, sound);
-      if (problem) return failure("invalid", problem);
-      const src = await importClip(folder(), ownerId, source, file);
+      const picked = pick(clipId, version, keepSound);
+      if (!picked.ok) return picked;
+      const { target, source, file, sound } = picked.value;
+      if (!("ownerId" in target)) return failure("invalid", "This video is already on the site");
+      const src = await importClip(folder(), target.ownerId, source, file);
       // The clip is on the site by now, so a file that will not go away must not undo that.
       await clips.drop(clipId).catch(() => {});
       return ok({ kind: "video", src, ...(sound ? { sound } : {}) });
+    },
+    async "clips.optimize"(src) {
+      const file = await siteVideo(folder(), src);
+      if (!file) return failure("invalid", `The video ${src} is missing from the website folder`);
+      await clips.clear();
+      return ok(clips.add(file, { src }));
+    },
+    async "clips.replace"(revision, clipId, version, keepSound) {
+      const picked = pick(clipId, version, keepSound);
+      if (!picked.ok) return picked;
+      const { target, file, sound } = picked.value;
+      if (!("src" in target)) return failure("invalid", "This video is not on the site yet");
+      const replaced = await replaceClip(folder(), revision, target.src, file, sound, (old) =>
+        shell.trashItem(old),
+      );
+      if (replaced.ok) await clips.drop(clipId).catch(() => {});
+      return replaced;
     },
     async "clips.cancel"(clipId) {
       await clips.drop(clipId);
@@ -50,32 +66,8 @@ export function clipHandlers(folder: () => string, clips: Clips): ClipMethods {
   };
 }
 
-/**
- * Answers `portfolio://clip/<id>/<name>`. Chromium asks for a video in ranges, and cannot loop or
- * seek in one that is not served that way.
- */
-export async function clipResponse(
-  clips: Clips,
-  url: URL,
-  range: string | null,
-): Promise<Response> {
+/** Answers `portfolio://clip/<id>/<name>`. */
+export function clipResponse(clips: Clips, url: URL, range: string | null): Promise<Response> {
   const [id, name] = url.pathname.slice(1).split("/");
-  const file = clips.file(id, name);
-  const size = file && (await stat(file).catch(() => null))?.size;
-  if (!file || !size) return new Response("Not found", { status: 404 });
-  const asked = /^bytes=(\d+)-(\d*)$/.exec(range ?? "");
-  const start = asked ? Number(asked[1]) : 0;
-  const end = asked?.[2] ? Math.min(Number(asked[2]), size - 1) : size - 1;
-  if (start > end)
-    return new Response(null, { status: 416, headers: { "content-range": `bytes */${size}` } });
-  const body = Readable.toWeb(createReadStream(file, { start, end })) as ReadableStream;
-  return new Response(body, {
-    status: asked ? 206 : 200,
-    headers: {
-      "content-type": TYPES[path.extname(file)],
-      "content-length": String(end - start + 1),
-      "accept-ranges": "bytes",
-      ...(asked ? { "content-range": `bytes ${start}-${end}/${size}` } : {}),
-    },
-  });
+  return videoResponse(clips.file(id, name), range);
 }

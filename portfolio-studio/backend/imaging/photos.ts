@@ -161,7 +161,7 @@ export function photoHandlers(
         // An earlier import whose window went away without an answer.
         await clips.clear();
         const videos = choice.filePaths.filter(isClip);
-        return ok({ media, clips: videos.map((file) => clips.add(file, ownerId)) });
+        return ok({ media, clips: videos.map((file) => clips.add(file, { ownerId })) });
       } catch (error) {
         return failure("invalid", error instanceof Error ? error.message : String(error));
       }

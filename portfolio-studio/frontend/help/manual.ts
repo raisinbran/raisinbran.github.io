@@ -74,6 +74,7 @@ export const MANUAL: ManualSection[] = [
       "- Description is the alt text. It is the same on every page, so editing it changes every use of the file.",
       "- Pages: tick Engineering, Design or Photography for a file. Unticking Photography removes the photo from the gallery and keeps the file here. Engineering and Design stay ticked while a project uses the file.",
       "- Used in lists each place the file appears. Remove from library is available only for a file nothing uses; the file itself stays on disk.",
+      "- Optimize makes a video smaller. It opens the same window as importing one, and Keep sound starts as the video is now. The version you choose replaces the file at once and is saved; the old file goes to the Trash, and Undo does not bring it back. Save or discard your edits first.",
       "Renaming a photo in Photography renames its file everywhere it is used. Deleting a photo is refused while another page uses its file.",
     ],
   },

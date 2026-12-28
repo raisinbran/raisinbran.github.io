@@ -12,7 +12,7 @@ type Photo = PortfolioView["catalogs"]["photography"]["photos"][number];
 const renamed = (catalogs: PortfolioView["catalogs"], from: string, to: string) =>
   moveItem(repointUses(catalogs, from, to), from, to);
 
-type TrashFile = (file: string) => Promise<void>;
+export type TrashFile = (file: string) => Promise<void>;
 
 const error = (code: "invalid" | "name-conflict", message: string): Result<PhotoChange> => ({
   ok: false,
@@ -52,7 +52,8 @@ function referencedElsewhere(photos: Photo[], current: Photo, file: string): boo
   );
 }
 
-async function trashUnused(paths: string[], trash: TrashFile): Promise<string | undefined> {
+/** Moves the files to the Trash and returns a warning that names those that stayed. */
+export async function trashUnused(paths: string[], trash: TrashFile): Promise<string | undefined> {
   const failures: string[] = [];
   for (const file of paths) {
     try {

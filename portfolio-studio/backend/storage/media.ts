@@ -41,7 +41,7 @@ export async function importMedia(
     const bytes = await encode(file);
     imported.push({
       kind: "image",
-      src: await place(folder, `images/${ownerId}`, siteName(file) || "image", "webp", bytes),
+      src: (await place(folder, `images/${ownerId}`, siteName(file) || "image", "webp", bytes)).src,
     });
   }
   return imported;
@@ -59,7 +59,8 @@ export async function importClip(
 ): Promise<string> {
   checkOwner(ownerId);
   const extension = path.extname(file).slice(1);
-  return place(folder, `video/${ownerId}`, siteName(source) || "video", extension, file);
+  const name = siteName(source) || "video";
+  return (await place(folder, `video/${ownerId}`, name, extension, file)).src;
 }
 
 /** The bytes these videos of the website take together. A missing file counts as nothing. */
@@ -87,14 +88,17 @@ function siteName(file: string): string {
   return RESERVED_NAME.test(name) ? `${name}_` : name;
 }
 
-/** Writes bytes, or copies a source file, to the first free `<name>[-n].<extension>`. */
-async function place(
+/**
+ * Writes bytes, or copies a source file, to the first free `<name>[-n].<extension>`. `created` is
+ * false when that name already held the same bytes.
+ */
+export async function place(
   folder: string,
   directory: string,
   name: string,
   extension: string,
   content: Uint8Array | string,
-): Promise<string> {
+): Promise<{ src: string; created: boolean }> {
   await mkdir(path.join(folder, directory), { recursive: true });
   for (let number = 1; ; number++) {
     const filename = `${name}${number === 1 ? "" : `-${number}`}.${extension}`;
@@ -103,11 +107,12 @@ async function place(
       if (typeof content === "string")
         await copyFile(content, destination, constants.COPYFILE_EXCL);
       else await writeFile(destination, content, { flag: "wx" });
-      return `${directory}/${filename}`;
+      return { src: `${directory}/${filename}`, created: true };
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
       const bytes = typeof content === "string" ? await readFile(content) : content;
-      if (Buffer.from(bytes).equals(await readFile(destination))) return `${directory}/${filename}`;
+      if (Buffer.from(bytes).equals(await readFile(destination)))
+        return { src: `${directory}/${filename}`, created: false };
     }
   }
 }

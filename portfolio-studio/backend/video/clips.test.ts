@@ -27,7 +27,7 @@ afterEach(async () => {
 it("makes both versions with and without sound, and only reads the chosen file", async () => {
   const file = makeTestClip(source("bridge.mov"), { sound: "tone" });
   const before = await readFile(file);
-  const { id } = clips.add(file, "collapseBolt");
+  const { id } = clips.add(file, { ownerId: "collapseBolt" });
   await finished(id);
 
   expect(clips.status(id)).toMatchObject({ state: "ready", hasSound: true, playable: true });
@@ -44,10 +44,9 @@ it("makes both versions with and without sound, and only reads the chosen file",
 }, 60_000);
 
 it("has no sound to keep from a silent track, and a still for a format it cannot play", async () => {
-  const { id } = clips.add(
-    makeTestClip(source("old.mp4"), { sound: "silent", codec: "mpeg4" }),
-    "collapseBolt",
-  );
+  const { id } = clips.add(makeTestClip(source("old.mp4"), { sound: "silent", codec: "mpeg4" }), {
+    ownerId: "collapseBolt",
+  });
   await finished(id);
 
   expect(clips.status(id)).toMatchObject({ state: "ready", hasSound: false, playable: false });
@@ -59,8 +58,8 @@ it("has no sound to keep from a silent track, and a still for a format it cannot
 // One bad file must not take the rest of the import with it.
 it("goes on after a damaged file, and leaves nothing behind once cleared", async () => {
   await writeFile(source("broken.mp4"), "not a video");
-  const broken = clips.add(source("broken.mp4"), "collapseBolt");
-  const good = clips.add(makeTestClip(source("good.mp4")), "collapseBolt");
+  const broken = clips.add(source("broken.mp4"), { ownerId: "collapseBolt" });
+  const good = clips.add(makeTestClip(source("good.mp4")), { ownerId: "collapseBolt" });
   await finished(good.id);
 
   expect(clips.status(broken.id)).toEqual({
@@ -77,7 +76,7 @@ it("goes on after a damaged file, and leaves nothing behind once cleared", async
 // Closing Studio clears the queue. An ffmpeg left running would keep writing after it.
 it("stops ffmpeg when cleared, for the running clip and the waiting one", async () => {
   const file = makeTestClip(source("long.mp4"), { seconds: 20 });
-  const [running, waiting] = [clips.add(file, "a"), clips.add(file, "a")];
+  const [running, waiting] = [clips.add(file, { ownerId: "a" }), clips.add(file, { ownerId: "a" })];
   await expect
     .poll(() => (clips.status(running.id) as { progress?: number })?.progress, { timeout: 30_000 })
     .toBeGreaterThan(0);
@@ -89,7 +88,7 @@ it("stops ffmpeg when cleared, for the running clip and the waiting one", async 
 }, 60_000);
 
 it("serves a version in the ranges a player asks for, and nothing else", async () => {
-  const { id } = clips.add(makeTestClip(source("clip.mp4")), "collapseBolt");
+  const { id } = clips.add(makeTestClip(source("clip.mp4")), { ownerId: "collapseBolt" });
   await finished(id);
   const bytes = await readFile(clips.file(id, "smaller")!);
   const get = (name: string, range: string | null = null) =>

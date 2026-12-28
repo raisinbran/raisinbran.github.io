@@ -4,9 +4,12 @@ import path from "node:path";
 import type { ClipHandle, ClipStatus, ClipVersion } from "../api/api";
 import { canKeepOriginal, optimizeVideo, probeVideo, stillImage, stripVideo } from "./encode";
 
+/** Where the chosen version goes: a project's folder, or the place of a file already on the site. */
+export type ClipTarget = { ownerId: string } | { src: string };
+
 interface Clip extends ClipHandle {
   file: string;
-  ownerId: string;
+  target: ClipTarget;
   folder: string;
   stop: AbortController;
   status: ClipStatus;
@@ -32,11 +35,11 @@ export class Clips {
     private readonly folder: string,
   ) {}
 
-  add(file: string, ownerId: string): ClipHandle {
+  add(file: string, target: ClipTarget): ClipHandle {
     const id = randomUUID();
     const name = path.basename(file);
     const clip: Clip = {
-      ...{ id, name, file, ownerId, folder: path.join(this.folder, id) },
+      ...{ id, name, file, target, folder: path.join(this.folder, id) },
       stop: new AbortController(),
       status: { state: "working", progress: 0 },
       done: Promise.resolve(),
@@ -56,14 +59,14 @@ export class Clips {
     return this.clips.get(id)?.files.get(name) ?? null;
   }
 
-  /** What `clips.use` copies into the website folder, or null when it is not ready. */
+  /** What goes into the website folder, or null when it is not ready. */
   chosen(id: string, version: ClipVersion, keepSound: boolean) {
     const clip = this.clips.get(id);
     if (clip?.status.state !== "ready") return null;
-    const { status, file, ownerId } = clip;
+    const { status, file, target } = clip;
     const sound = keepSound && status.hasSound;
     const chosen = clip.files.get(versionName(version, sound));
-    return chosen ? { status, ownerId, sound, source: file, file: chosen } : null;
+    return chosen ? { status, target, sound, source: file, file: chosen } : null;
   }
 
   /** Stops the clip's ffmpeg and deletes everything made for it. */

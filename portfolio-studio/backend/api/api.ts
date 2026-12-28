@@ -50,7 +50,16 @@ export interface PortfolioApi {
   "media.videoBytes"(sources: string[]): R<number>;
   /** How far the smaller version of a chosen video is. The window asks repeatedly. */
   "clips.status"(clipId: string): R<ClipStatus>;
-  /** Copies one version into the website folder and forgets the clip. */
+  /** Starts a smaller version of a video that is already on the site. */
+  "clips.optimize"(src: string): R<ClipHandle>;
+  /** Puts one version of an optimized video in its old file's place, which goes to the Trash. */
+  "clips.replace"(
+    revision: Revision,
+    clipId: string,
+    version: ClipVersion,
+    keepSound: boolean,
+  ): R<PhotoChange>;
+  /** Copies one version of an imported video into the website folder and forgets the clip. */
   "clips.use"(clipId: string, version: ClipVersion, keepSound: boolean): R<ImportedMedia>;
   /** Stops the work on a clip and deletes what was made. The chosen file stays. */
   "clips.cancel"(clipId: string): R<null>;
@@ -204,6 +213,7 @@ export interface Added {
   photoKey: string;
 }
 
+/** A change to a site file that saved the catalogs with it. */
 export interface PhotoChange {
   view: PortfolioView;
   /** Remaining site files need manual cleanup when the system Trash rejects a file. */

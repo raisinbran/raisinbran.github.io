@@ -367,6 +367,22 @@ export const hasKeptSound = (catalogs: Catalogs | null, src: string): boolean =>
     project.media.some((media) => media.src === src && media.sound),
   );
 
+/** Marks every use of this video as having its sound kept, or not. */
+export const setKeptSound = (catalogs: Catalogs, src: string, sound: boolean): Catalogs => ({
+  ...catalogs,
+  projects: {
+    ...catalogs.projects,
+    projects: catalogs.projects.projects.map((project) => ({
+      ...project,
+      media: project.media.map((media) => {
+        if (media.src !== src || !!media.sound === sound) return media;
+        const { sound: _old, ...rest } = media;
+        return sound ? { ...rest, sound } : rest;
+      }),
+    })),
+  },
+});
+
 /** The description a project starts with when it adds a file the library already describes. */
 export function describeSource(catalogs: Catalogs | null, src: string): string {
   const item = catalogs?.library.items.find((each) => each.src === src);

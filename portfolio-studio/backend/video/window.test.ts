@@ -6,6 +6,7 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import os from "node:os";
@@ -30,14 +31,18 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
-/** Opens the built app on the first project, with `files` as the answer to its file dialog. */
-async function openStudio(files: string[]) {
+async function openStudio() {
   const studio = await electron.launch({
     // Without chromiumSandbox, Playwright turns the sandbox off on Linux.
     chromiumSandbox: true,
     args: [packageDir, `--user-data-dir=${inside("user")}`],
   });
-  const page = await studio.firstWindow();
+  return { studio, page: await studio.firstWindow() };
+}
+
+/** Imports `files` into the first project; the test answers the file dialog. */
+async function importInStudio(files: string[]) {
+  const { studio, page } = await openStudio();
   await studio.evaluate(({ dialog }, filePaths) => {
     dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths });
   }, files);
@@ -57,7 +62,7 @@ it("plays both versions, and puts only the chosen one in the website folder", as
   const loud = makeTestClip(inside("bridge test.mov"), { sound: "tone", seconds: 2 });
   const quiet = makeTestClip(inside("quiet.mp4"), { seconds: 2 });
   writeFileSync(inside("damaged.mp4"), "not a video");
-  const { studio, page } = await openStudio([loud, inside("damaged.mp4"), quiet]);
+  const { studio, page } = await importInStudio([loud, inside("damaged.mp4"), quiet]);
   const window = page.getByRole("dialog");
   try {
     await window.getByText("1 of 3").waitFor();
@@ -104,7 +109,7 @@ it("plays both versions, and puts only the chosen one in the website folder", as
 }, 120_000);
 
 it("stops converting and deletes its files when Studio closes", async () => {
-  const { studio, page } = await openStudio([
+  const { studio, page } = await importInStudio([
     makeTestClip(inside("long.mp4"), { seconds: 30, size: "1280x720" }),
   ]);
   await expect.poll(() => existsSync(inside("user/clips")), { timeout: 20_000 }).toBe(true);
@@ -115,3 +120,50 @@ it("stops converting and deletes its files when Studio closes", async () => {
   expect(existsSync(inside("user/clips"))).toBe(false);
   expect(existsSync(inside("site/video"))).toBe(false);
 }, 90_000);
+
+// The Library plays the file it is about to replace, which Windows would refuse to move.
+it("optimizes a video of the site in its place, once edits are saved", async () => {
+  const { src } = catalogMedia().find((item) => item.src.endsWith(".mp4"))!;
+  mkdirSync(path.dirname(inside("site", src)), { recursive: true });
+  makeTestClip(inside("site", src), { sound: "tone", seconds: 2 });
+  const { size } = statSync(inside("site", src));
+  const { studio, page } = await openStudio();
+  try {
+    await studio.evaluate(({ shell }, trash) => {
+      const { renameSync } = process.getBuiltinModule("node:fs");
+      shell.trashItem = async (file) => renameSync(file, trash);
+    }, inside("trashed.mp4"));
+    await page.getByText("Library", { exact: true }).click();
+    await page.getByLabel("Search file names and descriptions").fill(src);
+    await page.getByText(path.basename(src)).first().click();
+    const optimize = page.getByRole("button", { name: "Optimize" });
+    const loaded = () =>
+      page.locator("video").evaluate((video) => (video as HTMLVideoElement).videoWidth);
+    await expect.poll(loaded, { timeout: 10_000 }).toBe(1920);
+
+    await page.getByLabel("Description", { exact: true }).fill("edited");
+    expect(await optimize.isDisabled()).toBe(true);
+    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByText("Saved. To publish").waitFor({ timeout: 10_000 });
+
+    await optimize.click();
+    const keepSound = page.getByLabel("Keep sound");
+    await keepSound.waitFor({ timeout: 40_000 });
+    expect(await keepSound.isChecked()).toBe(false);
+    await keepSound.check();
+    await page.getByRole("button", { name: "Use smaller" }).click();
+    await page.getByRole("dialog").waitFor({ state: "detached" });
+    await expect.poll(loaded, { timeout: 10_000 }).toBe(1280);
+
+    await optimize.click();
+    await keepSound.waitFor({ timeout: 40_000 });
+    expect(await keepSound.isChecked()).toBe(true);
+    await page.getByRole("button", { name: "Cancel" }).click();
+  } finally {
+    await studio.close();
+  }
+
+  expect(statSync(inside("trashed.mp4")).size).toBe(size);
+  expect(statSync(inside("site", src)).size).toBeLessThan(size);
+  expect(catalogMedia().filter((item) => item.sound)).toMatchObject([{ src }]);
+}, 120_000);

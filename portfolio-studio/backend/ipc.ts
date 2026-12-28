@@ -8,6 +8,8 @@ export const METHODS = [
   "media.import",
   "media.videoBytes",
   "clips.status",
+  "clips.optimize",
+  "clips.replace",
   "clips.use",
   "clips.cancel",
   "photos.import",
