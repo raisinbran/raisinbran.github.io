@@ -2,7 +2,7 @@
 
 The fourth major overhaul of this website, with changes to Portfolio Studio where the site depends on them. This record holds the design decisions, the reasoning behind them, and what is still undecided. It is updated until the overhaul is complete.
 
-Last updated: 2026-12-26, about 10:40 PM Pacific. All times below are Pacific. The [overhaul plan](261224_overhaul-plan.md) gives the build order. Where the two differ, this record is newer.
+Last updated: 2026-12-27, about 7:50 PM Pacific. All times below are Pacific. The [overhaul plan](261224_overhaul-plan.md) gives the build order. Where the two differ, this record is newer.
 
 ## How to read and update this
 
@@ -22,7 +22,7 @@ The owner approved building on Dec 25.
 | Site at the root address ([PR 92](https://github.com/raisinbran/raisinbran.github.io/pull/92)) | Merged, and the repository is renamed |
 | Smaller Caltrain videos ([PR 95](https://github.com/raisinbran/raisinbran.github.io/pull/95)) | Merged |
 | One projects catalog, one page template, one Projects section in Studio ([PR 96](https://github.com/raisinbran/raisinbran.github.io/pull/96), [PR 97](https://github.com/raisinbran/raisinbran.github.io/pull/97), [PR 99](https://github.com/raisinbran/raisinbran.github.io/pull/99)) | Merged |
-| Video step in Studio ([PR 98](https://github.com/raisinbran/raisinbran.github.io/pull/98)) | Open draft. The latest review asks for changes |
+| Video step in Studio ([PR 98](https://github.com/raisinbran/raisinbran.github.io/pull/98)) | Open. The code findings are fixed. The latest review still asks to remove installers left by its test runs |
 | Bookmark row ([PR 100](https://github.com/raisinbran/raisinbran.github.io/pull/100)) | Merged into `feature/overhaul-4.0`, not on the live site |
 | Bookmark behavior ([PR 101](https://github.com/raisinbran/raisinbran.github.io/pull/101)) | Open draft against the feature branch. Reviewed and approved, not on the live site |
 | Loading bloom on the bookmark row ([PR 103](https://github.com/raisinbran/raisinbran.github.io/pull/103)) | Open draft on top of PR 101. Reviewed and approved, not on the live site |
@@ -72,7 +72,7 @@ The owner approved building on Dec 25.
 | The open bookmark's extra height stays modest (Dec 25). | The difference had become "a bit too much". |
 | Bookmark titles are centered. | Some looked off center. |
 | Photos resize with their bookmark on hover and click. When the whole bar changes height (on scroll, after choosing a project, or on returning home), they keep one zoom, centered, and smaller frames crop from the center. | No reason stated. |
-| On the home row, hovering may zoom the photo, by exactly as much as its bookmark scales up (Dec 26). Not built yet. | No reason stated. |
+| On the home row, hovering may zoom the photo, by exactly as much as its bookmark scales up (Dec 26). Built in the draft bookmark changes, at 2% on the home row. That size was chosen while building, not by the owner. | No reason stated. |
 | The small title strip is an optional subtitle, edited in Studio. It shows no years. Caltrain's says "Caltrain" if anything. | No reason stated. |
 | Bookmark titles and text can be changed in Studio. | No reason stated. |
 
@@ -197,6 +197,7 @@ No new repository named `design` should be created, because that would break the
 | How does the Photography background get its colors? | It should follow the photos, perhaps as a moving average, and Spotify's album colors were raised as a model. **Suggested:** pick strong colors the way Android's Palette tool does, in the darker variant. It can work in the visitor's browser without Studio. |
 | When does the new main page go live? | **Suggested:** when at least two newer projects have content that may be shown. **Judgment.** |
 | Is the fixed video setting right (long side 1280 px, 30 frames, 2.5 Mbit/s)? | Not confirmed. |
+| How can Studio releases that include ffmpeg be published? | [PR 98](https://github.com/raisinbran/raisinbran.github.io/pull/98) stops version tags from publishing a release until ffmpeg's complete source can go with it. **Suggested:** have the automated build make a small ffmpeg with only what is needed. |
 | When is `npm ci` run in `portfolio-studio/` locally? | Approved on Dec 24, "potentially only after" the app is overhauled. On hold until then. |
 | A link to one project leaves it closed on the live page. | Fixed on the prototype branch. Opening projects from the bookmarks is in the draft [PR 101](https://github.com/raisinbran/raisinbran.github.io/pull/101). |
 
@@ -230,3 +231,4 @@ Read while comparing the project area and long-project navigation:
 | 2026-12-25 | Added one main page, the bookmark design, Photography on the main page, videos, and the state of the build. |
 | 2026-12-26 | Added the loading light, the three effects, and the final logo bookmark and home state, which replace the navigation bar. |
 | 2026-12-26 | Updated the state of the build, added the home row hover ruling, and added the questions the drafts raised about narrow screens and the name heading. |
+| 2026-12-27 | The home row hover ruling is built in the drafts. Updated the video step and added the question about releases. |
