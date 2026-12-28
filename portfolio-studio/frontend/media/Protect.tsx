@@ -1,13 +1,15 @@
-import { Box, Checkbox, Group, NativeSelect, Text, Tooltip } from "@mantine/core";
+import { Box, NativeSelect, Text, Tooltip } from "@mantine/core";
 import type { Corner, FileChoices, Protection } from "../../backend/api/api";
 import {
   CORNER_LABELS,
   CORNERS,
   DEFAULT_CORNER,
   MISSING_REASONS,
+  PROTECTION_HINTS,
   PROTECTION_LABELS,
   PROTECTIONS,
 } from "../../shared/protections";
+import { Choice, Choices, Hint } from "../app/Choices";
 
 const ALREADY = "Nonfunctional: this video already has the mark in its picture.";
 
@@ -19,7 +21,6 @@ interface ProtectProps {
   corner?: Corner;
   /** Visible marks that Studio drew on the chosen file earlier. */
   already?: Protection[];
-  /** Ignores ticks for now, without greying the boxes, which would lose the keyboard's place. */
   busy?: boolean;
   onChange: (choice: Pick<FileChoices, "protect" | "corner">) => void;
 }
@@ -37,35 +38,28 @@ export function Protect({
   onChange,
 }: ProtectProps) {
   return (
-    <Group gap="md" role="group" aria-label="Protect with">
-      <Text size="sm" c="dimmed">
-        Protect with
-      </Text>
+    <Choices label="Protect with">
       {PROTECTIONS.map((each) => {
         const there = already.includes(each);
         const on = there || protect.includes(each);
         const missing = file.protect.includes(each) && !file.protections.includes(each);
         const reason = on && missing && MISSING_REASONS[each];
         return (
-          <Group key={each} gap={6} wrap="nowrap">
-            <Tooltip label={ALREADY} disabled={!there}>
-              <Box>
-                <Checkbox
-                  size="xs"
-                  label={PROTECTION_LABELS[each]}
-                  checked={on}
-                  disabled={there}
-                  onChange={(event) =>
-                    !busy &&
-                    onChange({
-                      protect: PROTECTIONS.filter((other) =>
-                        other === each ? event.currentTarget.checked : protect.includes(other),
-                      ),
-                    })
-                  }
-                />
-              </Box>
-            </Tooltip>
+          <Choice
+            key={each}
+            label={PROTECTION_LABELS[each]}
+            checked={on}
+            problem={there && ALREADY}
+            busy={busy}
+            onChange={(checked) =>
+              onChange({
+                protect: PROTECTIONS.filter((other) =>
+                  other === each ? checked : protect.includes(other),
+                ),
+              })
+            }
+          >
+            <Hint kind="info" about={PROTECTION_LABELS[each]} text={PROTECTION_HINTS[each]} />
             {each === "corner" && (
               <Tooltip
                 label={there ? ALREADY : "Nonfunctional: the corner watermark is off."}
@@ -74,6 +68,7 @@ export function Protect({
                 <Box>
                   <NativeSelect
                     size="xs"
+                    styles={{ input: { fontSize: "var(--mantine-font-size-sm)" } }}
                     aria-label="Watermark corner"
                     data={CORNERS.map((value) => ({ value, label: CORNER_LABELS[value] }))}
                     value={corner}
@@ -86,13 +81,13 @@ export function Protect({
               </Tooltip>
             )}
             {reason && (
-              <Text size="xs" c="orange">
+              <Text size="sm" c="var(--mantine-color-warning)">
                 {reason}
               </Text>
             )}
-          </Group>
+          </Choice>
         );
       })}
-    </Group>
+    </Choices>
   );
 }

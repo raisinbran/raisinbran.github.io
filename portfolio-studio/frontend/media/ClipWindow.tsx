@@ -1,7 +1,6 @@
 import {
   Box,
   Button,
-  Checkbox,
   Group,
   Modal,
   Progress,
@@ -21,6 +20,7 @@ import {
   defaultVersion,
   megabytes,
 } from "../../shared/clips";
+import { Choice, Choices } from "../app/Choices";
 import { FactsTable } from "../app/FactsTable";
 import { call, runShowingErrors } from "../app/portfolio";
 import { KeepHidden } from "./KeepHidden";
@@ -215,26 +215,21 @@ function ClipChoice({
             busy={busy}
             onChange={(keep) => void choose({ keep })}
           />
-        </Stack>
-      )}
-      {ready && (
-        <Group justify="space-between">
-          <Tooltip label="Nonfunctional: this clip has no sound." disabled={ready.chosen.hasSound}>
-            <Box w="fit-content">
-              <Checkbox
-                label="Keep sound"
-                checked={keepSound}
-                disabled={!ready.chosen.hasSound || busy}
-                onChange={(event) => setKeepSound(event.currentTarget.checked)}
-              />
-            </Box>
-          </Tooltip>
+          <Choices label="Sound">
+            <Choice
+              label="Keep sound"
+              checked={keepSound}
+              problem={!ready.chosen.hasSound && "Nonfunctional: this clip has no sound."}
+              busy={busy}
+              onChange={setKeepSound}
+            />
+          </Choices>
           {long && (
             <Text size="sm" c="orange">
               {Math.round(ready.chosen.duration)} seconds, over {CLIP_LIMITS.seconds}
             </Text>
           )}
-        </Group>
+        </Stack>
       )}
       {error && <Text c="red">{error}</Text>}
       <Group justify="flex-end">

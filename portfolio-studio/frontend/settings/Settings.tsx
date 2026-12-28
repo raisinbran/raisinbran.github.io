@@ -13,8 +13,9 @@ import {
 } from "@mantine/core";
 import { useEffect, useState } from "react";
 import type { AppInfo, ImageSettings, PortfolioView, Protection } from "../../backend/api/api";
-import { PROTECTION_LABELS, PROTECTIONS } from "../../shared/protections";
+import { PROTECTION_HINTS, PROTECTION_LABELS, PROTECTIONS } from "../../shared/protections";
 import { confirmDiscard } from "../app/editor";
+import { Hint } from "../app/Choices";
 import { call, runShowingErrors } from "../app/portfolio";
 
 interface SettingsProps {
@@ -145,7 +146,16 @@ export function Settings({ view, onFolderChosen }: SettingsProps) {
             <Table.Tbody>
               {PROTECTIONS.map((each) => (
                 <Table.Tr key={each}>
-                  <Table.Td>{PROTECTION_LABELS[each]}</Table.Td>
+                  <Table.Td>
+                    <Group gap={4} wrap="nowrap">
+                      {PROTECTION_LABELS[each]}
+                      <Hint
+                        kind="info"
+                        about={PROTECTION_LABELS[each]}
+                        text={PROTECTION_HINTS[each]}
+                      />
+                    </Group>
+                  </Table.Td>
                   {(["images", "videos"] as const).map((files) => (
                     <Table.Td key={files}>
                       <Checkbox
