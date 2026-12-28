@@ -78,12 +78,8 @@ jobs:
         if: runner.os == 'macOS'
         shell: bash
         run: bash scripts/macos-packaged-smoke.sh
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: portfolio-studio-${{ runner.os }}
-          path: portfolio-studio/out/make/
-          if-no-files-found: error
+      # No installer is uploaded: they carry GPL programs without their complete source, and a public
+      # run's artifacts can be downloaded. See portfolio-studio/docs/261225_video-step.md.
       - run: git diff --exit-code
         if: always()
         working-directory: .

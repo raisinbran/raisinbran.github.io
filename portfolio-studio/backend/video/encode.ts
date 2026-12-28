@@ -1,7 +1,5 @@
 import { spawn } from "node:child_process";
-import { constants } from "node:fs";
-import { copyFile, mkdtemp, rm, stat } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { link, mkdtemp, rm, stat } from "node:fs/promises";
 import path from "node:path";
 
 /** The one setting every clip gets (plan section 3.1, decision 13, not yet confirmed). */
@@ -175,10 +173,11 @@ async function write(
 ): Promise<void> {
   const taken = () => new Error(`${path.basename(output)} already exists`);
   if (await stat(output).catch(() => null)) throw taken();
-  // ffmpeg writes into a folder only this call knows, so cleaning up cannot reach another's file.
-  const folder = await mkdtemp(path.join(tmpdir(), "studio-encode-"));
+  // ffmpeg writes into a folder only this call knows, beside the output so the two share a disk.
+  const folder = await mkdtemp(path.join(path.dirname(output), "studio-encode-"));
   try {
-    const temporary = path.join(folder, path.basename(output));
+    // The suffix is one git ignores, should a crash leave the file behind.
+    const temporary = path.join(folder, `${path.basename(output)}.portfolio-studio-tmp`);
     const { code } = await run(
       ffmpeg,
       [
@@ -198,8 +197,8 @@ async function write(
     // A cancel that arrives as ffmpeg exits must still count.
     signal?.throwIfAborted();
     if (code !== 0) throw new Error(`${path.basename(source)} could not be converted`);
-    // Fails, without replacing it, if the name was taken meanwhile.
-    await copyFile(temporary, output, constants.COPYFILE_EXCL).catch((error) => {
+    // A link puts the whole file in place at once, and fails rather than replace one.
+    await link(temporary, output).catch((error) => {
       throw (error as NodeJS.ErrnoException).code === "EEXIST" ? taken() : error;
     });
   } finally {

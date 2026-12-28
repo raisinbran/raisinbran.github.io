@@ -19,10 +19,8 @@ HDR clips are refused. Converting their colors needs a real phone clip to test.
 
 The Projects screen is merged, so these can follow: the import window, `.mov` import, size and length limits, a queue for more than one clip, stopping ffmpeg when Studio closes, the site's sound button, playback inside Studio, the manual, the glossary and the About text.
 
-## Releases are off
+## No installers from GitHub
 
-The GPL asks for the complete source of everything built into these programs: FFmpeg, x264, the other libraries and the build scripts. None of the three downloads comes with that as one set, so the release workflow stops before it creates a release. Building installers still works (`npm run make`, or running the workflow by hand).
+The GPL asks for the complete source of everything built into these programs: FFmpeg, x264, the other libraries and the build scripts. None of the three downloads comes with that as one set, so no workflow uploads an installer or creates a release. Both still check that the installers build. `npm run make` on your own computer works as before.
 
-To turn releases back on, either attach the complete source of all three builds, or build a small ffmpeg (FFmpeg and x264 only) in CI, whose source is two archives and the build script.
-
-Installers that CI keeps as run artifacts carry the same programs, and this block does not cover them.
+To hand out installers again, either ship the complete source of all three builds with them, or build a small ffmpeg (FFmpeg and x264 only) in CI, whose source is two archives and the build script.
