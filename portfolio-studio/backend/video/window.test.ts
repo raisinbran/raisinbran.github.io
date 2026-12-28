@@ -20,6 +20,9 @@ const packageDir = path.resolve(import.meta.dirname, "../..");
 const repositoryDir = path.resolve(packageDir, "..");
 const CATALOG = "data/projects-catalog.json";
 
+// `expect.poll` gives up after one second, which a busy Mac runner needs to start a video.
+const SLOW = { timeout: 15_000 };
+
 let root: string;
 const inside = (...names: string[]) => path.join(root, ...names);
 beforeEach(() => {
@@ -70,12 +73,14 @@ it("plays both versions, and puts only the chosen one in the website folder", as
     await keepSound.waitFor({ timeout: 40_000 });
     expect(existsSync(inside("site/video"))).toBe(false);
     await expect
-      .poll(() =>
-        window
-          .locator("video")
-          .evaluateAll((videos) =>
-            (videos as HTMLVideoElement[]).map((video) => !video.paused && video.videoWidth),
-          ),
+      .poll(
+        () =>
+          window
+            .locator("video")
+            .evaluateAll((videos) =>
+              (videos as HTMLVideoElement[]).map((video) => !video.paused && video.videoWidth),
+            ),
+        SLOW,
       )
       .toEqual([1920, 1280]);
     expect(await keepSound.isChecked()).toBe(false);
