@@ -126,3 +126,32 @@ test("a file that appears under the output name during an encode is left alone",
     expect(await readFile(file(name), "utf8")).toBe("theirs");
   }
 });
+
+// A phone stores an upright clip sideways with a rotation, and browsers show it upright.
+test("a file is described as it is shown, with the tags that say where and how it was made", async () => {
+  execFileSync(ffmpeg, [
+    ...["-v", "error", "-display_rotation", "90", "-i", file("tone.mov"), "-c", "copy"],
+    ...["-metadata", "location=+37.7749-122.4194/", "-metadata", "make=Phone"],
+    ...["-metadata", "creation_time=2026-01-02T03:04:05Z", "-metadata", "comment=Mine"],
+    file("upright.mov"),
+  ]);
+  const upright = await probeVideo(ffmpeg, file("upright.mov"));
+  expect(upright).toMatchObject({
+    ...{ width: 1080, height: 1920, fps: 60, format: "MOV", codec: "h264", pixelFormat: "yuv420p" },
+    hidden: ["place", "date", "camera", "other"],
+  });
+  expect(upright.audio).toMatch(/^aac, mono, \d+ kb\/s$/);
+
+  await optimizeVideo(ffmpeg, file("upright.mov"), file("upright-small.mp4"), { keepSound: true });
+  await stripVideo(ffmpeg, file("upright.mov"), file("upright-original.mp4"));
+  expect(await probeVideo(ffmpeg, file("upright-small.mp4"))).toMatchObject({
+    ...{ width: 720, height: 1280, fps: 30, format: "MP4", hidden: [] },
+    audio: expect.stringMatching(/^aac, stereo/),
+  });
+  expect(await probeVideo(ffmpeg, file("upright-original.mp4"))).toMatchObject({
+    ...{ width: 1080, height: 1920, fps: 60, format: "MP4", hidden: [], audio: null },
+  });
+
+  const webm = await probeVideo(ffmpeg, makeClip("clip.webm", "none", "libvpx-vp9"));
+  expect(webm).toMatchObject({ format: "WebM", codec: "vp9", width: 1920, fps: 60 });
+});

@@ -19,7 +19,18 @@ export interface VideoInfo {
   codec: string;
   pixelFormat: string;
   hdr: boolean;
+  /** As shown, so a clip filmed upright is taller than wide. */
+  width: number;
+  height: number;
+  /** Null when the file does not say. */
+  fps: number | null;
+  /** The kind of file, such as "MOV". */
+  format: string;
   audioCodec: string | null;
+  /** Such as "aac, stereo, 128 kb/s", or null without a sound track. */
+  audio: string | null;
+  /** What the file says besides its picture and sound: "place", "date", "camera" or "other". */
+  hidden: string[];
   /** False for no sound track and for a silent one, so Keep sound has nothing to keep. */
   hasSound: boolean;
 }
@@ -76,10 +87,13 @@ export async function probeVideo(
   if (!video) throw unreadable();
   const description = video.slice(video.indexOf(" Video: ") + 8).replace(/\([^()]*\/ 0x\w+\)/, "");
   const [codec, pixelFormat] = description.split(/, (?![^()]*\))/);
+  const [, width, height] = /, (\d+)x(\d+)/.exec(description) ?? [];
+  const turned = /displaymatrix: rotation of -?(90|270)\.00/.test(log);
   const time = /Duration: (\d+):(\d+):(\d+(?:\.\d+)?)/.exec(log);
-  const audio = streams.map((line) => / Audio: (\w+)/.exec(line)?.[1]).find(Boolean) ?? null;
+  const sound = streams.map((line) => / Audio: (.*)/.exec(line)?.[1]).find(Boolean);
+  const audioCodec = sound && /^\w+/.exec(sound)![0];
   let hasSound = false;
-  if (audio) {
+  if (audioCodec) {
     const volume = await run(
       ffmpeg,
       [...input(file), "-map", "0:a:0", "-af", "volumedetect", "-f", "null", "-"],
@@ -95,9 +109,45 @@ export async function probeVideo(
     codec: codec.split(" ")[0],
     pixelFormat: pixelFormat?.split("(")[0] ?? "",
     hdr: /smpte2084|arib-std-b67/.test(video),
-    audioCodec: audio,
+    width: Number(turned ? height : width),
+    height: Number(turned ? width : height),
+    fps: Number(/, ([\d.]+) fps/.exec(description)?.[1]) || null,
+    format: /^Input #0, matroska/m.test(log)
+      ? "WebM"
+      : /major_brand *: qt/.test(log)
+        ? "MOV"
+        : "MP4",
+    audioCodec: audioCodec || null,
+    audio: sound
+      ? [audioCodec, /Hz, ([^,]+)/.exec(sound)?.[1], /\d+ kb\/s/.exec(sound)?.[0]]
+          .filter(Boolean)
+          .join(", ")
+      : null,
+    hidden: hiddenData(log),
     hasSound,
   };
+}
+
+// Written by the program that made the file, and says nothing about the clip.
+const TECHNICAL_TAGS =
+  /^(major_brand|minor_version|compatible_brands|encoder|handler_name|vendor_id|duration)$/i;
+
+function hiddenData(log: string): string[] {
+  const kinds = new Set<string>();
+  let inTags = false;
+  for (const line of log.split("\n")) {
+    if (line.trim() === "Metadata:") inTags = true;
+    else if (inTags) {
+      const tag = /^\s+([^\s:]+) *: /.exec(line)?.[1];
+      // A value of several lines goes on after an empty name.
+      if (!tag) inTags = /^\s+: /.test(line);
+      else if (/location|gps/i.test(tag)) kinds.add("place");
+      else if (/^date$|creation_?(time|date)/i.test(tag)) kinds.add("date");
+      else if (/make|model|software|camera|lens/i.test(tag)) kinds.add("camera");
+      else if (!TECHNICAL_TAGS.test(tag)) kinds.add("other");
+    }
+  }
+  return ["place", "date", "camera", "other"].filter((kind) => kinds.has(kind));
 }
 
 /** Whether browsers play the picture as it is, so "Keep original" can be offered. */

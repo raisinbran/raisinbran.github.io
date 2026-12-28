@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, rm, stat } from "node:fs/promises";
 import path from "node:path";
-import type { ClipHandle, ClipStatus, ClipVersion } from "../api/api";
+import type { ClipFiles, ClipHandle, ClipStatus, ClipVersion, VideoFacts } from "../api/api";
 import { canKeepOriginal, optimizeVideo, probeVideo, stillImage, stripVideo } from "./encode";
 
 interface Clip extends ClipHandle {
@@ -61,7 +61,7 @@ export class Clips {
     const clip = this.clips.get(id);
     if (clip?.status.state !== "ready") return null;
     const { status, file, ownerId } = clip;
-    const sound = keepSound && status.hasSound;
+    const sound = keepSound && status.chosen.hasSound;
     const chosen = clip.files.get(versionName(version, sound));
     return chosen ? { status, ownerId, sound, source: file, file: chosen } : null;
   }
@@ -131,18 +131,20 @@ export class Clips {
         });
     } else await stillImage(this.ffmpeg, file, output("still", "jpg"), signal);
 
-    const sizes = async (version: ClipVersion) => {
-      const size = async (sound: boolean) =>
-        (await stat(files.get(versionName(version, sound && hasSound)) ?? file)).size;
-      return { silent: await size(false), withSound: await size(true) };
+    const facts = async (measured: string): Promise<VideoFacts> => ({
+      ...(await probeVideo(this.ffmpeg, measured, signal)),
+      bytes: (await stat(measured)).size,
+    });
+    const both = async (version: ClipVersion): Promise<ClipFiles> => {
+      const silent = await facts(files.get(version)!);
+      const loud = files.get(versionName(version, true));
+      return { silent, withSound: loud ? await facts(loud) : silent };
     };
     return {
       state: "ready",
-      seconds: info.duration,
-      hasSound,
-      playable,
-      original: await sizes("original"),
-      smaller: await sizes("smaller"),
+      chosen: await facts(file),
+      original: playable ? await both("original") : null,
+      smaller: await both("smaller"),
     };
   }
 }

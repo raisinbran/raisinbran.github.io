@@ -87,21 +87,36 @@ export interface ClipHandle {
 
 export type ClipVersion = "original" | "smaller";
 
-/** File sizes in bytes. They are equal when the clip has no sound. */
-export interface ClipSizes {
-  silent: number;
-  withSound: number;
+/** What a video file holds, read from the file itself. */
+export interface VideoFacts {
+  bytes: number;
+  /** In seconds; 0 when the file does not say. */
+  duration: number;
+  width: number;
+  height: number;
+  fps: number | null;
+  format: string;
+  codec: string;
+  pixelFormat: string;
+  audio: string | null;
+  hasSound: boolean;
+  /** Tags besides the picture and the sound: "place", "date", "camera" or "other". */
+  hidden: string[];
+}
+
+/** The files with the clip's sound taken out and kept; the same one when there is none. */
+export interface ClipFiles {
+  silent: VideoFacts;
+  withSound: VideoFacts;
 }
 
 export interface ClipReady {
   state: "ready";
-  seconds: number;
-  /** False also for a sound track that is silent. */
-  hasSound: boolean;
-  /** Whether browsers play the original; if not, `portfolio://clip/<id>/still` shows it. */
-  playable: boolean;
-  original: ClipSizes;
-  smaller: ClipSizes;
+  /** The file the owner picked, which is only read. */
+  chosen: VideoFacts;
+  /** Null when some browsers cannot play it; `portfolio://clip/<id>/still` then shows it. */
+  original: ClipFiles | null;
+  smaller: ClipFiles;
 }
 
 export type ClipStatus =
