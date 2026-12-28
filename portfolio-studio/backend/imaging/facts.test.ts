@@ -44,7 +44,8 @@ describe("imageFacts", () => {
       ...{ kind: "render", file, recipe: { rotation: 0, straighten: 0 }, format: "webp" },
       settings: {
         rights: { author: "A", copyright: "C", usageTerms: "U" },
-        watermark: { text: "A", corner: true },
+        watermark: { text: "A" },
+        protect: { images: ["corner", "copyright", "ai"] },
       },
       fontFile: path.resolve(import.meta.dirname, "../../assets/fonts/LiberationSans-Bold.ttf"),
       siteFolder: repositoryDir,
@@ -54,7 +55,7 @@ describe("imageFacts", () => {
       from: { width: 32, height: 64, format: "HEIC", color: "sRGB, 8-bit", hidden: [] },
       to: { width: 32, height: 64, format: "WebP", hidden: ["rights"] },
       // Too small for the mark.
-      watermark: false,
+      protections: ["copyright", "ai"],
     });
   }, 30_000);
 });

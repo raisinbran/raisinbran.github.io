@@ -4,7 +4,8 @@ import path from "node:path";
 import sharp, { type Sharp } from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { ImageSettings } from "../api/api";
-import { analyzeJob, FONT_FAMILY, measureJob, renderJob, SITE_LOGO, type Rendered } from "./render";
+import { FONT_FAMILY, SITE_LOGO } from "./marks";
+import { analyzeJob, measureJob, renderJob, type Rendered } from "./render";
 
 const repositoryDir = path.resolve(import.meta.dirname, "../../..");
 const fontFile = path.resolve(import.meta.dirname, "../../assets/fonts/LiberationSans-Bold.ttf");
@@ -14,7 +15,8 @@ const settings: ImageSettings = {
     copyright: "Copyright (c) Test Author",
     usageTerms: "No AI training.",
   },
-  watermark: { text: "Test Author", corner: true },
+  watermark: { text: "Test Author" },
+  protect: { images: ["corner", "copyright", "ai"] },
 };
 
 // The first renders on GitHub's Windows and macOS runners take longer than Vitest's 5 s default.
@@ -74,7 +76,11 @@ const renderFlat = async (level: number) =>
     kind: "render",
     file: await flatImage(level),
     recipe: { rotation: 0, straighten: 0 },
-    settings: { ...settings, watermark: { text: "I", corner: true } },
+    settings: {
+      ...settings,
+      watermark: { text: "I" },
+      protect: { images: ["corner", "copyright", "ai"] },
+    },
     fontFile,
     siteFolder: repositoryDir,
   });

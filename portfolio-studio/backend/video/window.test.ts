@@ -204,7 +204,8 @@ it("shows what importing changes in an image before anything enters the website 
       ...["Chosen file", "103 KB", "569 × 600", "JPEG", "Rights, other", ""],
     ]);
     expect(await row("Website image")).toEqual([
-      ...["Website image", expect.stringMatching(/KB$/), "569 × 600", "WebP", "Rights", "Added"],
+      ...["Website image", expect.stringMatching(/KB$/), "569 × 600", "WebP", "Rights"],
+      "Corner and tiled watermark, copyright, AI notice",
     ]);
     expect(existsSync(inside("site/images"))).toBe(false);
 
@@ -213,6 +214,12 @@ it("shows what importing changes in an image before anything enters the website 
     await expect.poll(async () => (await row("Website image"))[4], SLOW).toBe("Rights, other");
     await page.keyboard.press("Tab");
     await page.getByRole("tooltip").getByText("Anyone can read its captions").waitFor();
+
+    // One file can go without a protection that Settings has on, and keeps the other choice.
+    await window.getByLabel("Tiled watermark").uncheck();
+    await expect
+      .poll(async () => (await row("Website image")).slice(4), SLOW)
+      .toEqual(["Rights, other", "Corner watermark, copyright, AI notice"]);
 
     await window.getByRole("button", { name: "Add image" }).click();
     // The videos of the same import follow.
@@ -258,10 +265,15 @@ it("shows the changes in the Photo Editor and Add all drafts, and still adds one
     await expect
       .poll(() => batch.getByRole("row", { name: "Hidden data" }).first().innerText(), SLOW)
       .toMatch(/Rights, other$/);
+    await batch.getByLabel("Corner watermark").first().uncheck();
+    await expect
+      .poll(() => batch.getByRole("row", { name: "Protections" }).first().innerText(), SLOW)
+      .toMatch(/Tiled watermark, copyright, AI notice$/);
     await batch.getByRole("button", { name: "Cancel" }).click();
     await batch.waitFor({ state: "detached" });
 
     expect(await page.getByLabel("Other", { exact: true }).isChecked()).toBe(true);
+    expect(await page.getByLabel("Corner watermark").isChecked()).toBe(false);
     await page.getByLabel("Engineering", { exact: true }).check();
     await page.getByLabel("Photography", { exact: true }).uncheck();
     await page.getByLabel("Description").fill("a signal");

@@ -280,10 +280,12 @@ const sameRecipe = (a: Recipe, b: Recipe) =>
   a.crop?.y === b.crop?.y &&
   a.crop?.width === b.crop?.width &&
   a.crop?.height === b.crop?.height &&
-  String(a.keep ?? []) === String(b.keep ?? []);
+  String(a.keep ?? []) === String(b.keep ?? []) &&
+  // Missing means "as in Settings", which is not the same as none.
+  String(a.protect) === String(b.protect);
 
 export const isEdited = (recipe: Recipe) =>
-  !sameRecipe({ ...recipe, keep: undefined }, DEFAULT_RECIPE);
+  !sameRecipe({ ...recipe, keep: undefined, protect: undefined }, DEFAULT_RECIPE);
 
 /**
  * `revision` increases on every change, undo, redo and reset, so a preview that finishes after
@@ -340,11 +342,15 @@ export function redo(history: History): History {
 }
 
 /**
- * Removes every edit: rotation, straightening and crop, but not the choice of hidden data. It is
- * one undo step, so it can be undone.
+ * Removes every edit: rotation, straightening and crop, but not the choices of hidden data and
+ * protections. It is one undo step, so it can be undone.
  */
 export const reset = (history: History): History =>
-  change(history, { ...DEFAULT_RECIPE, keep: history.present.keep });
+  change(history, {
+    ...DEFAULT_RECIPE,
+    keep: history.present.keep,
+    protect: history.present.protect,
+  });
 
 // ---------------------------------------------------------------- angle
 

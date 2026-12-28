@@ -6,7 +6,7 @@ export const METHODS = [
   "portfolio.choose",
   "catalogs.save",
   "media.import",
-  "media.keep",
+  "media.change",
   "media.add",
   "media.discard",
   "media.videoBytes",

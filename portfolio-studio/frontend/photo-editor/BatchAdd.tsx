@@ -16,6 +16,7 @@ import type { Draft, ImageChange, Page, PortfolioView } from "../../backend/api/
 import { imageRows } from "../../shared/image-facts";
 import { FactsTable } from "../app/FactsTable";
 import { KeepHidden } from "../media/KeepHidden";
+import { Protect } from "../media/Protect";
 import { isPhotoOutputFormat, photoBaseNameProblem } from "../../shared/photo-format";
 import type { PhotoOutputFormat } from "../../shared/photo-format";
 import { catalogNameWithSuffix, FORMAT_CHOICES } from "./naming";
@@ -25,7 +26,7 @@ interface BatchAddProps {
   drafts: Draft[];
   view: PortfolioView;
   onClose: () => void;
-  /** Saves a draft whose choice of hidden data changed. */
+  /** Saves a draft whose protections or hidden data changed. */
   onRecipe: (draft: Draft) => void;
   /** Called after each photo is added, with the draft's source id and the saved site. */
   onProgress: (sourceId: string, view: PortfolioView) => void;
@@ -167,6 +168,14 @@ export function BatchAdd({
                   from="Original"
                   columns={["Website image"]}
                   rows={imageRows(changes[draft.source.id].change)}
+                />
+                <Protect
+                  file={changes[draft.source.id].change}
+                  protect={draft.recipe.protect ?? changes[draft.source.id].change.protect}
+                  busy={adding}
+                  onChange={(protect) =>
+                    onRecipe({ ...draft, recipe: { ...draft.recipe, protect } })
+                  }
                 />
                 <KeepHidden
                   file={changes[draft.source.id].change.from}

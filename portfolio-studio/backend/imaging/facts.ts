@@ -16,7 +16,7 @@ export async function imageFacts(bytes: Buffer): Promise<ImageFacts> {
   if (iptc || !whole) kinds.add("other");
   if (xmp) {
     if (/exif:GPS/.test(xmp)) kinds.add("place");
-    if (/dc:(creator|rights)/.test(xmp)) kinds.add("rights");
+    if (/dc:(creator|rights)|xmpRights:|plus:DataMining/.test(xmp)) kinds.add("rights");
     if (/\b(xmp|xmpMM|photoshop|crs|lr):|dc:(title|description|subject)/.test(xmp))
       kinds.add("other");
   }

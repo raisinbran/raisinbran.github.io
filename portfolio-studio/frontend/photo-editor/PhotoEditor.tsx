@@ -54,6 +54,7 @@ import {
   type Point,
 } from "./geometry";
 import { KeepHidden } from "../media/KeepHidden";
+import { Protect } from "../media/Protect";
 import { BatchAdd } from "./BatchAdd";
 import { catalogNameWithSuffix, FORMAT_CHOICES, SUFFIX_OPTIONS, validSuffix } from "./naming";
 import { PhotoViewport } from "./PhotoViewport";
@@ -658,6 +659,11 @@ export function PhotoEditor({ editImage, onAdded }: PhotoEditorProps) {
                       from="Original"
                       columns={["Website image"]}
                       rows={imageRows(rendered.image.change)}
+                    />
+                    <Protect
+                      file={rendered.image.change}
+                      protect={recipe.protect ?? rendered.image.change.protect}
+                      onChange={(protect) => changeRecipe({ ...recipe, protect })}
                     />
                     <KeepHidden
                       file={rendered.image.change.from}

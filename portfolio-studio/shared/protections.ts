@@ -1,0 +1,30 @@
+import type { Protection } from "../backend/api/api";
+
+/** What Studio can put on a file against copying, with the names the windows use. */
+export const PROTECTION_LABELS: Record<Protection, string> = {
+  corner: "Corner watermark",
+  tiled: "Tiled watermark",
+  copyright: "Copyright",
+  ai: "AI notice",
+};
+
+export const PROTECTIONS = Object.keys(PROTECTION_LABELS) as Protection[];
+
+/** Such as "Corner and tiled watermark, copyright". */
+export function protectionList(found: Protection[]): string {
+  const has = (protection: Protection) => found.includes(protection);
+  const marks = [has("corner") && "corner", has("tiled") && "tiled"].filter(Boolean).join(" and ");
+  const parts = [
+    marks && `${marks} watermark`,
+    has("copyright") && "copyright",
+    has("ai") && "AI notice",
+  ].filter(Boolean);
+  const text = parts.join(", ");
+  return text ? text.charAt(0).toUpperCase() + text.slice(1) : "None";
+}
+
+/** Why a protection that was asked for is not on the finished image. */
+export const MISSING_REASONS: Partial<Record<Protection, string>> = {
+  corner: "too small to fit",
+  tiled: "too dark or too bright to hold it",
+};
