@@ -1,10 +1,10 @@
 import {
   Button,
-  Checkbox,
   Group,
   SegmentedControl,
   Select,
   Stack,
+  Switch,
   Text,
   TextInput,
   Title,
@@ -146,7 +146,7 @@ function CardEditor({ card, links, onEdit, onRemove }: CardEditorProps) {
           })
         }
       />
-      <Checkbox
+      <Switch
         label="Cross-fade"
         description="Fades through the images on the site; the live preview shows the first"
         checked={preview.crossfade}

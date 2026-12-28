@@ -12,6 +12,16 @@ export function editBookmark(project: Project, values: Partial<Bookmark>): Proje
   return Object.keys(kept).length ? { ...rest, bookmark: kept } : rest;
 }
 
+/**
+ * Gives the project another picture, centered, because the last crop says nothing about it. A project
+ * without a cover gets it as its cover too, which the older pages still show.
+ */
+export const choosePicture = (project: Project, src: string): Project =>
+  editBookmark(project.cover ? project : { ...project, cover: src }, {
+    image: src,
+    position: "50% 50%",
+  });
+
 /** The bookmark's picture and crop as the Home page shows them. */
 export const bookmarkPicture = ({ bookmark, cover, coverPosition }: Project) => ({
   image: bookmark?.image || cover,

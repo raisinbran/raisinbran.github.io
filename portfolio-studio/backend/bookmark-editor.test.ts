@@ -34,7 +34,7 @@ it("writes a bookmark's title and dragged picture to the Home page, and leaves t
 
     const crop = bookmark.getByRole("slider", { name: "Bookmark crop" });
     await crop.scrollIntoViewIfNeeded();
-    await crop.locator("img").waitFor();
+    await crop.locator("img").first().waitFor();
     const box = (await crop.boundingBox())!;
     await page.mouse.move(box.x + 20, box.y + 100);
     await page.mouse.down();
@@ -61,6 +61,15 @@ it("writes a bookmark's title and dragged picture to the Home page, and leaves t
       `style="object-position:${position}"><span class="bookmark-text">Signals &amp; trains</span>`,
     );
     expect(readFileSync(site("engineeringdesign.html"), "utf8")).toBe(engineering);
+
+    // Off takes the project off the row; the catalog keeps it.
+    await page.getByRole("switch", { name: "Active" }).uncheck();
+    await page.getByText("Inactive").waitFor();
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect
+      .poll(() => readFileSync(site("index.html"), "utf8"), { timeout: 10_000 })
+      .not.toContain("Signals &amp; trains");
+    expect(readFileSync(site("data/projects-catalog.json"), "utf8")).toContain("Signals & trains");
   } finally {
     await studio.close();
     rmSync(root, { recursive: true, force: true });

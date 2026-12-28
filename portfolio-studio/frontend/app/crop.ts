@@ -3,16 +3,9 @@ export interface Size {
   height: number;
 }
 
-/**
- * How much larger than its file a picture is drawn in `box`, as CSS does it: covering the box, or
- * at a width in percent of the box, such as the "145% auto" of a project's cover.
- */
-export function drawnScale(box: Size, picture: Size, cssSize = "cover"): number {
-  const percent = Number.parseFloat(cssSize);
-  return percent > 0
-    ? (box.width * percent) / 100 / picture.width
-    : Math.max(box.width / picture.width, box.height / picture.height);
-}
+/** How much larger than its file a picture is drawn to cover `box`. */
+export const drawnScale = (box: Size, picture: Size): number =>
+  Math.max(box.width / picture.width, box.height / picture.height);
 
 const parts = (position: string) =>
   position.split(" ").map((part) => Number.parseFloat(part) || 0) as [number, number];
@@ -23,6 +16,22 @@ export function pictureOffset(position: string, box: Size, drawn: Size) {
   return {
     left: ((box.width - drawn.width) * left) / 100,
     top: ((box.height - drawn.height) * top) / 100,
+  };
+}
+
+/** One view of the box: its middle, at `zoom`. */
+export interface Frame extends Size {
+  label?: string;
+  zoom?: number;
+}
+
+/** Where the picture's top left corner sits in a frame that shows the middle of the box. */
+export function offsetInFrame(position: string, box: Size, drawn: Size, frame: Frame) {
+  const { zoom = 1 } = frame;
+  const { left, top } = pictureOffset(position, box, drawn);
+  return {
+    left: (frame.width - box.width * zoom) / 2 + left * zoom,
+    top: (frame.height - box.height * zoom) / 2 + top * zoom,
   };
 }
 

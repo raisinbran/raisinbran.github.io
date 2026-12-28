@@ -33,5 +33,5 @@ Run these in `portfolio-studio/`:
 - The compact default editor has two toolbars and no visible More/overflow button, standalone tutorial strip, or oversized editor heading. Use icon-only Help for documentation and keyboard shortcuts. If narrow restored windows require overflow, use one responsive strategy, not per-button overrides. Right-align a content-sized OUTPUT group within the details panel.
 - Use the screen words in `docs/261222_glossary.md` for labels, the manual and new screens.
 - Do not commit or push unless asked.
-- Comments are one or two sentences and say what the name and type don't, such as that `visible` shows as "Unlist", so checked means false. Obvious fields and private helpers get no comment.
+- Comments are one or two sentences and say what the name and type don't, such as that `keep` lists what is copied, not what is removed. Obvious fields and private helpers get no comment.
 - A file over about 400 lines carries a one-line reason at its top.

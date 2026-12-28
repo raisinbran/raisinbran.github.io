@@ -1,9 +1,9 @@
 import {
   Button,
-  Checkbox,
   Group,
   SegmentedControl,
   Stack,
+  Switch,
   Text,
   TextInput,
   Title,
@@ -16,8 +16,8 @@ import { ItemList, ReorderButtons, moveItem, newId, removeItem } from "../app/It
 import { siteImage } from "../app/portfolio";
 import { RichText } from "../app/RichText";
 import { LibraryPicker } from "../media/LibraryPicker";
+import { bookmarkPicture } from "./bookmark";
 import { BookmarkEditor } from "./BookmarkEditor";
-import { CoverEditor } from "./CoverEditor";
 import { MediaEditor } from "./MediaEditor";
 import {
   addMedia,
@@ -36,6 +36,12 @@ const PLACE_HEADINGS: Record<Place, string> = {
   main: "Main · Engineering page",
   archive: "Archive · Design page",
 };
+
+/** The picture that stands for a project in the list, as on its bookmark. */
+function pictureOf(project: Project): string | undefined {
+  const { image } = bookmarkPicture(project);
+  return image && siteImage(image);
+}
 
 interface ProjectsViewProps {
   projects: Project[];
@@ -108,8 +114,8 @@ export function ProjectsView({ projects, onPlace }: ProjectsViewProps) {
             items={list.map((item, at) => ({
               key: item.id,
               label: item.title,
-              image: item.cover && siteImage(item.cover),
-              badges: item.visible ? [] : [{ label: "Unlisted", color: "gray" }],
+              image: pictureOf(item),
+              badges: item.visible ? [] : [{ label: "Inactive", color: "gray" }],
               heading: list[at - 1]?.place === item.place ? undefined : PLACE_HEADINGS[item.place],
             }))}
             selected={selected}
@@ -194,17 +200,11 @@ function ProjectEditor({ project, onPlace, onEdit, onRemove }: ProjectEditorProp
             onChange={(place) => onPlace(place as Place)}
           />
         </Stack>
-        <Checkbox
-          label="Unlist"
-          description="Hidden from the page; its files stay public"
-          checked={!project.visible}
-          onChange={(event) => edit({ visible: !event.currentTarget.checked })}
-        />
-        <Checkbox
-          label="Expanded"
-          description="Open when the page loads"
-          checked={project.expanded}
-          onChange={(event) => edit({ expanded: event.currentTarget.checked })}
+        <Switch
+          label="Active"
+          description="Shows on the site; its files stay public either way"
+          checked={project.visible}
+          onChange={(event) => edit({ visible: event.currentTarget.checked })}
         />
       </Group>
       <Group align="flex-end">
@@ -228,7 +228,6 @@ function ProjectEditor({ project, onPlace, onEdit, onRemove }: ProjectEditorProp
           onChange={(event) => edit({ context: event.currentTarget.value })}
         />
       </Group>
-      <CoverEditor project={project} edit={edit} />
       <BookmarkEditor project={project} onEdit={onEdit} />
       <RichText label="Body" value={project.bodyHtml} onChange={(bodyHtml) => edit({ bodyHtml })} />
       <Group justify="space-between">

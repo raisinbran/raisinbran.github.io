@@ -1,10 +1,10 @@
 import {
   Button,
-  Checkbox,
   Group,
   Modal,
   Select,
   Stack,
+  Switch,
   TagsInput,
   Text,
   Textarea,
@@ -194,13 +194,13 @@ export function PhotoFields({
         allowDeselect={false}
         onChange={(value) => value && edit({ displayPriority: value as Photo["displayPriority"] })}
       />
-      <Checkbox
-        label="Unlist"
-        description="Hides the photo on the site"
-        checked={!photo.visible}
-        onChange={(event) => edit({ visible: !event.currentTarget.checked })}
+      <Switch
+        label="Active"
+        description="Shows in the gallery"
+        checked={photo.visible}
+        onChange={(event) => edit({ visible: event.currentTarget.checked })}
       />
-      <Checkbox
+      <Switch
         label="Lock position"
         description="Keeps the photo's catalog position during arrangement. On the site, its row and column still depend on the window width."
         checked={!!photo.locked}

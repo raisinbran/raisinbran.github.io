@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { bookmarkPicture, editBookmark } from "./bookmark";
+import { bookmarkPicture, choosePicture, editBookmark } from "./bookmark";
 import { newProject } from "./media";
 
 const bolt = { ...newProject("collapseBolt", "Bolt", "main"), cover: "cover.jpg" };
@@ -10,6 +10,13 @@ it("drops blank fields, and the whole bookmark with the last one", () => {
   expect(titled.bookmark).toEqual({ title: "Peeler", text: "Jamaica" });
   expect(editBookmark(titled, { text: "" }).bookmark).toEqual({ title: "Peeler" });
   expect(editBookmark(titled, { title: "", text: "" })).toEqual(bolt);
+});
+
+// The older pages still show the cover, so a choice for the bookmark must not change it.
+it("keeps the cover when another picture is chosen, and fills an empty one", () => {
+  const own = choosePicture(bolt, "tall.jpg");
+  expect([own.cover, bookmarkPicture(own).image]).toEqual(["cover.jpg", "tall.jpg"]);
+  expect(choosePicture({ ...bolt, cover: "" }, "tall.jpg").cover).toBe("tall.jpg");
 });
 
 it("shows the cover until the bookmark has a picture of its own", () => {

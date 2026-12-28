@@ -1,4 +1,4 @@
-import { Button, Checkbox, Group, Select, Stack, Text, TextInput } from "@mantine/core";
+import { Button, Group, Select, Stack, Switch, Text, TextInput } from "@mantine/core";
 import { useState } from "react";
 import type { Catalogs } from "../../backend/api/api";
 import { describeSource, setAlt, setPage } from "../../shared/library";
@@ -191,7 +191,7 @@ export function HomeView({ catalogs }: { catalogs: Catalogs }) {
               {block.type === "projects" && (
                 <>
                   <Text size="sm" c="dimmed">
-                    One bookmark for each listed Main project, in the Projects list's order.
+                    One bookmark for each active Main project, in the Projects list's order.
                   </Text>
                   <TextInput
                     maw={520}
@@ -205,7 +205,7 @@ export function HomeView({ catalogs }: { catalogs: Catalogs }) {
                       );
                     }}
                   />
-                  <Checkbox
+                  <Switch
                     label="Photography bookmark"
                     description="Leaves for the Photography page"
                     checked={block.photography}

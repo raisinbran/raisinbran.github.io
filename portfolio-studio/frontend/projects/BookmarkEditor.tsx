@@ -2,13 +2,28 @@ import { Button, Group, Stack, Text, TextInput, Title, Tooltip } from "@mantine/
 import { useState } from "react";
 import { CropBox } from "../app/CropBox";
 import { LibraryPicker } from "../media/LibraryPicker";
-import { bookmarkPicture, editBookmark, TITLE_LIMIT, SUBTITLE_LIMIT } from "./bookmark";
+import {
+  bookmarkPicture,
+  choosePicture,
+  editBookmark,
+  TITLE_LIMIT,
+  SUBTITLE_LIMIT,
+} from "./bookmark";
 import type { Project } from "./media";
 
-/** The bookmarks' shape on the Home page's first load, at 1440 px wide, drawn smaller. */
+/**
+ * The Home page at 1440 px wide, drawn at two thirds. js/bookmarks.js fits each picture to one box, and
+ * a bookmark shows the middle of it. An archive bookmark leads to another page, so it never opens.
+ */
 const CROP = {
-  main: { width: 98, height: 280 },
-  archive: { width: 39, height: 280 },
+  main: {
+    box: { width: 133, height: 280 },
+    frames: [
+      { label: "Closed", width: 98, height: 280 },
+      { label: "Open", width: 133, height: 175, zoom: 1.13 },
+    ],
+  },
+  archive: { box: { width: 37, height: 267 } },
 };
 
 interface BookmarkEditorProps {
@@ -16,7 +31,7 @@ interface BookmarkEditorProps {
   onEdit: (change: (project: Project) => Project) => void;
 }
 
-/** What the project's bookmark on the Home page shows in place of the project's own title and cover. */
+/** What the project's bookmark on the Home page shows. Its title may differ from the project's own. */
 export function BookmarkEditor({ project, onEdit }: BookmarkEditorProps) {
   const [picking, setPicking] = useState(false);
   const { bookmark } = project;
@@ -33,7 +48,7 @@ export function BookmarkEditor({ project, onEdit }: BookmarkEditorProps) {
             label="Bookmark crop"
             src={image}
             position={position}
-            box={CROP[project.place]}
+            {...CROP[project.place]}
             onChange={(next) => edit({ position: next })}
           />
         )}
@@ -53,24 +68,10 @@ export function BookmarkEditor({ project, onEdit }: BookmarkEditorProps) {
             {...counter(bookmark?.text ?? "", SUBTITLE_LIMIT)}
             onChange={(event) => edit({ text: event.currentTarget.value })}
           />
-          <TextInput
-            readOnly
-            label="Bookmark picture"
-            placeholder={project.cover ? "The cover" : "None"}
-            value={bookmark?.image ?? ""}
-          />
-          <Group gap="xs">
-            <Button variant="default" onClick={() => setPicking(true)}>
-              Choose from library
-            </Button>
-            <Button
-              variant="default"
-              disabled={!bookmark?.image}
-              onClick={() => edit({ image: undefined, position: undefined })}
-            >
-              Use cover
-            </Button>
-          </Group>
+          <TextInput readOnly label="Bookmark picture" placeholder="None" value={image} />
+          <Button variant="default" w="fit-content" onClick={() => setPicking(true)}>
+            Choose from library
+          </Button>
         </Stack>
       </Group>
       <LibraryPicker
@@ -79,8 +80,7 @@ export function BookmarkEditor({ project, onEdit }: BookmarkEditorProps) {
         images
         taken={[]}
         onClose={() => setPicking(false)}
-        // The cover's crop says nothing about another picture.
-        onPick={([src]) => edit({ image: src, position: "50% 50%" })}
+        onPick={([src]) => onEdit((current) => choosePicture(current, src))}
       />
     </Stack>
   );
