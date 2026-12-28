@@ -3,11 +3,14 @@ import { writeFileSync } from "node:fs";
 import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterAll, beforeAll, expect, test } from "vitest";
+import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { VIDEO_SETTINGS, canKeepOriginal, optimizeVideo, probeVideo, stripVideo } from "./encode";
 import { FFMPEG, makeTestClip } from "./test-clips";
 
 const ffmpeg = FFMPEG;
+// Making a clip took up to 5 s, Vitest's default limit, on GitHub's Windows runner while the other
+// tests ran ffmpeg too.
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 const PLACE = "+37.7749-122.4194/";
 let folder: string;
 const file = (name: string) => path.join(folder, name);
