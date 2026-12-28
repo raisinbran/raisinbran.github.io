@@ -105,9 +105,14 @@ describe("project bookmarks on the Home page", () => {
         .evaluate((element) => element.getBoundingClientRect().top);
       expect(top).toBeGreaterThanOrEqual(200);
 
+      await page.evaluate(() =>
+        addEventListener("pointermove", (event) =>
+          Object.assign(window, { pointerAt: event.clientY }),
+        ),
+      );
       await page.mouse.move(600, 700);
       // Two moves within one frame would count as one, and the pointer would never leave.
-      await expect.poll(() => strip.evaluate((element) => element.matches(":hover"))).toBe(false);
+      await expect.poll(() => page.evaluate("window.pointerAt"), slow).toBe(700);
       await page.mouse.move(600, 100);
       await expect.poll(height, slow).toBe(274);
     } finally {
