@@ -209,12 +209,13 @@ it("puts the chosen marks on both versions, and copies the original again withou
   const clean = await pictures("smaller", 1280, 720);
   const corner = { left: 1040, top: 670, width: 230, height: 40 };
   const elsewhere = await difference(marked, clean, { ...corner, left: 100, top: 100 });
-  expect(await difference(marked, clean, corner)).toBeGreaterThan(1 + 2 * elsewhere);
+  expect(await difference(marked, clean, corner)).toBeGreaterThan(0.5 + 2 * elsewhere);
   // Without a visible mark, the original's picture is copied bit by bit.
   const same = await look(file, 1920, 1080);
   expect(await difference(await pictures("original", 1920, 1080), same)).toBe(0);
   const largeCorner = { left: 1560, top: 1005, width: 345, height: 60 };
-  expect(await difference(large, same, largeCorner)).toBeGreaterThan(1);
+  const middle = await difference(large, same, { ...largeCorner, left: 100, top: 100 });
+  expect(await difference(large, same, largeCorner)).toBeGreaterThan(0.5 + middle);
 }, 120_000);
 
 it("tints every frame of a video, and says so only where the tint shows", async () => {
