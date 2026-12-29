@@ -9,10 +9,13 @@ import {
   photographyProblem,
   photoSrc,
   PLACE_PAGE,
+  repairLibrary,
 } from "../../shared/library";
 import { editCatalogs, editInOneStep, useEditor } from "../app/editor";
 import { newId } from "../app/ItemList";
 import { ToolButton } from "../app/ToolButton";
+import { call } from "../app/portfolio";
+import { addToLibrary } from "../media/gallery";
 import { LibraryPicker } from "../media/LibraryPicker";
 import { TagsWindow } from "../media/TagsWindow";
 import { movePhotos } from "../photography/arrangement";
@@ -81,7 +84,6 @@ export function ProjectsView(props: ProjectsViewProps) {
   const [adding, setAdding] = useState(false);
   const [naming, setNaming] = useState<Place | null>(null);
   const [joining, setJoining] = useState<Joining | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
   const items = current ? contentsOf(current) : [];
   const count = current ? items.length : photos.length;
@@ -108,7 +110,6 @@ export function ProjectsView(props: ProjectsViewProps) {
 
   function show(id: string) {
     setSearch("");
-    setError(null);
     onOpen(id);
   }
 
@@ -222,29 +223,28 @@ export function ProjectsView(props: ProjectsViewProps) {
   const editOpen = (change: (project: Project) => Project) =>
     editCatalogs((now) => editProject(now, open, change));
 
-  /** New items go after the selected ones, or to the end. */
-  const insertAt = ordered.length ? ordered.at(-1)! + 1 : count;
-
   function add(sources: string[]) {
-    if (gallery) return setJoining({ sources, at: insertAt });
-    editInOneStep((now) =>
-      editProject(now, open, (each) =>
-        addFiles(each, sources, (src) => describeSource(now, src), insertAt),
-      ),
-    );
-    select(sources.map((_, step) => insertAt + step));
+    if (gallery) return setJoining({ sources, at: count });
+    editInOneStep((now) => {
+      const next = editProject(now, open, (each) =>
+        addFiles(each, sources, (src) => describeSource(now, src), count),
+      );
+      // A file from another page joins this project's page too.
+      return { ...next, library: repairLibrary(next.library, next) };
+    });
+    select(sources.map((_, step) => count + step));
   }
 
   async function importFiles() {
-    const result = await window.portfolio["media.import"](PLACE_PAGE[current!.place], open);
-    if (!result.ok) return setError(result.error.message);
-    setError(null);
-    if (result.value?.length) add(result.value.map((item) => item.src));
+    const imported = await call(window.portfolio["media.import"](PLACE_PAGE[current!.place], open));
+    const sources = (imported ?? []).map((item) => item.src);
+    if (sources.length) editCatalogs((now) => addToLibrary(now, sources));
+    return sources;
   }
 
   function addText() {
-    editOpen((each) => insertItems(each, [{ kind: "text", html: NEW_TEXT }], insertAt));
-    select([insertAt]);
+    editOpen((each) => insertItems(each, [{ kind: "text", html: NEW_TEXT }], count));
+    select([count]);
     setDrawer("edit");
   }
 
@@ -335,7 +335,6 @@ export function ProjectsView(props: ProjectsViewProps) {
         </ToolButton>
         <Button onClick={() => setAdding(true)}>Add…</Button>
       </Group>
-      {error && <Text c="red">{error}</Text>}
       <ContentsGrid
         label={current ? current.title : "Photography"}
         tiles={tiles}
@@ -404,20 +403,19 @@ export function ProjectsView(props: ProjectsViewProps) {
         }}
       />
       <LibraryPicker
-        page={current && PLACE_PAGE[current.place]}
+        title={`Add to ${current ? current.title : "Photography"}`}
         images={gallery}
         opened={adding}
-        taken={
-          gallery
-            ? catalogs.library.items
-                .map(({ src }) => src)
-                .filter((src) => photographyProblem(catalogs, src))
-            : filesOf(items).filter((src) => src !== undefined)
-        }
+        problem={(src) => {
+          if (gallery) return photographyProblem(catalogs, src);
+          return items.some((item) => item.kind !== "text" && item.src === src)
+            ? "Already in this project"
+            : null;
+        }}
         importing={
           gallery
-            ? { label: "Open Photo Editor", onClick: onOpenPhotoEditor }
-            : { label: "Import from computer…", onClick: () => void importFiles() }
+            ? { label: "Open Photo Editor", run: onOpenPhotoEditor }
+            : { label: "Import from computer…", run: importFiles }
         }
         onClose={() => setAdding(false)}
         onPick={add}

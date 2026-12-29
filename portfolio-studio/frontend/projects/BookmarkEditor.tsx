@@ -75,10 +75,10 @@ export function BookmarkEditor({ project, onEdit }: BookmarkEditorProps) {
         </Stack>
       </Group>
       <LibraryPicker
+        title="Bookmark picture"
         opened={picking}
         single
         images
-        taken={[]}
         onClose={() => setPicking(false)}
         onPick={([src]) => onEdit((current) => choosePicture(current, src))}
       />

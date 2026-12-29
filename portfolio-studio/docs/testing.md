@@ -36,6 +36,8 @@ Run the tests with `xvfb-run -a npm test`, so their windows stay off the screen.
 
 `backend/project-contents.test.ts` drags a text and a photo onto another project's bookmark in the built app, waits until that project opens and drops them between two of its photos. It checks the order, that one undo takes back the move, and that both pages follow after a save. `frontend/projects/shelf-layout.test.ts` checks that every bookmark fits the window's width without scrolling.
 
+`frontend/media/gallery.test.ts` checks what the Add gallery shows for each search and filter, newest first, and that an imported file is there before anything uses it.
+
 `frontend/projects/contents.test.ts` checks that texts, photos and videos move together and in order, that a move back restores them, and that Photography takes photos only and keeps their captions.
 
 `frontend/home/blocks.test.ts` checks that no move puts a block above the intro and that new blocks and cards get free ids. `backend/site/home.test.ts` checks the generated home page and that the preview equals it, reading only the stylesheets in `css/` that the page links.

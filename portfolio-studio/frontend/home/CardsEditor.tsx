@@ -188,9 +188,10 @@ function CardImages({ preview, onChange }: CardImagesProps) {
         </Button>
       </Group>
       <LibraryPicker
+        title="Add images to the card"
         images
         opened={picking}
-        taken={images}
+        problem={(src) => (images.includes(src) ? "Already on this card" : null)}
         onClose={() => setPicking(false)}
         onPick={(sources) => {
           setImages([...images, ...sources]);

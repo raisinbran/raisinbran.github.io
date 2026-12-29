@@ -146,10 +146,10 @@ export function HomeView({ catalogs }: { catalogs: Catalogs }) {
       details={
         <>
           <LibraryPicker
+            title={picking === "replace" ? "Replace with" : "Add image block"}
             opened={picking !== null}
             single
             images
-            taken={[]}
             onClose={() => setPicking(null)}
             onPick={([src]) => void pickImage(src)}
           />
