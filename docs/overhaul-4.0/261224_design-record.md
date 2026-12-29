@@ -2,7 +2,7 @@
 
 The fourth major overhaul of this website, with changes to Portfolio Studio where the site depends on them. This record holds the design decisions, the reasoning behind them, and what is still undecided. It is updated until the overhaul is complete.
 
-Last updated: 2026-12-29, about noon Pacific. All times below are Pacific. The [overhaul plan](261224_overhaul-plan.md) gives the build order. Where the two differ, this record is newer.
+Last updated: 2026-12-29, about 12:30 PM Pacific. All times below are Pacific. The [overhaul plan](261224_overhaul-plan.md) gives the build order. Where the two differ, this record is newer.
 
 ## How to read and update this
 
@@ -53,6 +53,7 @@ The owner approved building on Dec 25.
 | Portfolio Studio can move projects between the main page and the archive, as an ongoing activity. | Which projects are current will keep changing. |
 | Photography is part of that page, not a page of its own. This replaces the Dec 24 choice to keep it separate, which the plan still shows. | No reason stated. |
 | Older work is grouped as "Archival Work", one slim bookmark per project. The name must be editable in Studio. "Before 2017" is not used. | Chosen over a grid of cards. "Before 2017" was never asked for. |
+| "Archival Work" stands on a dark strip over its bookmarks, with white text (Dec 29). The tone, `#1f2a30`, was chosen while building, not by the owner. | It "should be a darker bg". |
 | Engineering, Photography and Archival Work have a slightly wider gap between them. | To show they are separate groups. |
 | The Photography bookmark sits left of Archival Work. | No reason stated. |
 | No counts such as "8 pieces" or "8 projects". | Not liked. |
@@ -220,6 +221,7 @@ Chosen while building, not by the owner:
 |---|---|
 | No one-time exceptions or overrides. A case that needs something else becomes an option with a default. | The owner's rule for all of their apps. |
 | Options of equal standing look equal: one text size and one box size. | The owner's rule for all of their apps. |
+| In one row, labels share a line and controls share a line, switches included (Dec 29). | The Active switch was "totally misaligned with everything else in its row". |
 | Every protection has a short description behind an (i) button, and warning icons are quiet. | The yellow ones were "rather conspicuous". |
 | Crops are dragged, never typed. | Nobody should have to memorize a syntax. |
 | On and off settings are switches (Dec 28). **Suggested**, and built: checkboxes stay where several items are picked from a set. | Switches are more intuitive to people used to phones. |
@@ -240,6 +242,8 @@ Chosen while building, not by the owner:
 
 | Question | State |
 |---|---|
+| What should the phone version look like? | The built one feels "sloppier than the desktop website" (Dec 29): the open list blends into the project below it, takes much height, and the old bar with three page links is still there on first load. Three ways are drawn, all without that bar. One: picture tiles in two columns at home and a dark text menu over a dimmed page. Two: a row of bookmarks to swipe, as on a computer. Three: a dark list at home and a menu that opens from the bottom. Home lists of 484, 316 and 548 px, against 817 px now. **Suggested:** the first. |
+| Do the large picture and the three cards under the bookmarks stay at launch? | They are left from the current home page, and the cards lead to the three old pages. **Suggested:** remove them. The old pages stay at their addresses. |
 | How wide is the bookmark bar? | Leaning slightly wider than the page content, so it does not blend in. Narrower is not ruled out. **Suggested:** wider. |
 | Is there something better than sideways titles on slim bookmarks? | **Suggested:** keep them, and widen the one pointed at. |
 | Should bookmarks have a shape, such as a notched ribbon? | **Suggested:** keep them square. |
@@ -307,3 +311,4 @@ Read while comparing the project area and long-project navigation:
 | 2026-12-28 | Added switches, "(rec)", Active, one picture per project and the closed and open preview. Added the measured title colors as an open question, and replaced the drawings for moving content. |
 | 2026-12-28 | Updated the review state of the open Studio and bookmark changes. |
 | 2026-12-29 | Decided: white titles with the picture across each phone button, and the bookmarks-on-top screen for moving content. Both are built. |
+| 2026-12-29 | Added the dark Archival Work strip and the rule for rows in Studio. Opened the phone version again, and the picture and cards at launch. |
