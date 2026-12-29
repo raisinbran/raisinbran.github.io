@@ -54,9 +54,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const catalog = JSON.parse(fs.readFileSync("data/projects-catalog.json", "utf8"));
   const problems = projectProblems(catalog, (file) => fs.existsSync(path.join(".", file)));
   if (problems.length) {
-    console.error("These projects are Active but not ready. Fill them in, or turn Active off:");
+    console.error("The site shows these projects, but they are not ready. Fill them in, or hide them in Studio:");
     for (const problem of problems) console.error(`- ${problem}`);
     process.exit(1);
   }
-  console.log("Every Active project has a title, a picture and content.");
+  console.log("Every project on the site has a title, a picture and content.");
 }
