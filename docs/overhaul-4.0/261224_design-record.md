@@ -2,7 +2,7 @@
 
 The fourth major overhaul of this website, with changes to Portfolio Studio where the site depends on them. This record holds the design decisions, the reasoning behind them, and what is still undecided. It is updated until the overhaul is complete.
 
-Last updated: 2026-12-29, about 12:30 PM Pacific. All times below are Pacific. The [overhaul plan](261224_overhaul-plan.md) gives the build order. Where the two differ, this record is newer.
+Last updated: 2026-12-29, about 1:20 PM Pacific. All times below are Pacific. The [overhaul plan](261224_overhaul-plan.md) gives the build order. Where the two differ, this record is newer.
 
 ## How to read and update this
 
@@ -24,9 +24,10 @@ The owner approved building on Dec 25.
 | One projects catalog, one page template, one Projects section in Studio ([PR 96](https://github.com/raisinbran/raisinbran.github.io/pull/96), [PR 97](https://github.com/raisinbran/raisinbran.github.io/pull/97), [PR 99](https://github.com/raisinbran/raisinbran.github.io/pull/99)) | Merged |
 | Video step in Studio ([PR 98](https://github.com/raisinbran/raisinbran.github.io/pull/98)) | Merged |
 | Bookmark row, its behavior, loading bloom and logo bookmark ([PR 100](https://github.com/raisinbran/raisinbran.github.io/pull/100), [PR 101](https://github.com/raisinbran/raisinbran.github.io/pull/101), [PR 103](https://github.com/raisinbran/raisinbran.github.io/pull/103), [PR 104](https://github.com/raisinbran/raisinbran.github.io/pull/104)) | Merged into `feature/overhaul-4.0`, not on the live site |
-| Studio shows every change to a video or image, and lets the owner keep hidden data, choose protections and choose the size ([PR 109](https://github.com/raisinbran/raisinbran.github.io/pull/109), [PR 110](https://github.com/raisinbran/raisinbran.github.io/pull/110), [PR 111](https://github.com/raisinbran/raisinbran.github.io/pull/111), [PR 114](https://github.com/raisinbran/raisinbran.github.io/pull/114), [PR 115](https://github.com/raisinbran/raisinbran.github.io/pull/115), [PR 116](https://github.com/raisinbran/raisinbran.github.io/pull/116)) | Open, in that order. PR 109 is approved. The review of PR 110 asked for one change, which is made. The rest are not reviewed |
+| Studio shows every change to a video or image, and lets the owner keep hidden data, choose protections and choose the size ([PR 109](https://github.com/raisinbran/raisinbran.github.io/pull/109), [PR 110](https://github.com/raisinbran/raisinbran.github.io/pull/110), [PR 111](https://github.com/raisinbran/raisinbran.github.io/pull/111), [PR 114](https://github.com/raisinbran/raisinbran.github.io/pull/114), [PR 115](https://github.com/raisinbran/raisinbran.github.io/pull/115), [PR 116](https://github.com/raisinbran/raisinbran.github.io/pull/116)) | PR 109 is merged. The rest are open, in that order. The review of PR 110 asked for one change, which is made. The rest are not reviewed |
 | Watermarks on the six site videos ([PR 117](https://github.com/raisinbran/raisinbran.github.io/pull/117)) | Open. No review yet |
-| Phone list with a picture across each button, tablet logo and the open bookmark after scrolling ([PR 112](https://github.com/raisinbran/raisinbran.github.io/pull/112)), and the shortened row growing on hover ([PR 113](https://github.com/raisinbran/raisinbran.github.io/pull/113)) | Open against the feature branch. PR 112 is not reviewed, and PR 113 was approved before its latest changes |
+| Phone list, tablet logo and the open bookmark after scrolling ([PR 112](https://github.com/raisinbran/raisinbran.github.io/pull/112)), and the shortened row growing on hover ([PR 113](https://github.com/raisinbran/raisinbran.github.io/pull/113)) | Open against the feature branch. PR 112 is not reviewed, and PR 113 was approved before its latest changes |
+| Launch of the new home page, with the check for blank projects ([PR 123](https://github.com/raisinbran/raisinbran.github.io/pull/123)) | Draft against `master`. It contains PR 112 and PR 113, and waits for both |
 | Bookmark editing and dragged crops in Studio ([PR 118](https://github.com/raisinbran/raisinbran.github.io/pull/118)) | Open against the feature branch. No review yet |
 | Moving content between projects in Studio ([PR 120](https://github.com/raisinbran/raisinbran.github.io/pull/120), [PR 121](https://github.com/raisinbran/raisinbran.github.io/pull/121)), and the gallery for adding files ([PR 122](https://github.com/raisinbran/raisinbran.github.io/pull/122)) | Open on top of PR 118, in that order. No review yet |
 | Photography inside the main page | Not built. Waiting for its layout to settle |
@@ -55,7 +56,8 @@ The owner approved building on Dec 25.
 | Older work is grouped as "Archival Work", one slim bookmark per project. The name must be editable in Studio. "Before 2017" is not used. | Chosen over a grid of cards. "Before 2017" was never asked for. |
 | "Archival Work" stands on a dark strip over its bookmarks, with white text (Dec 29). The tone, `#1f2a30`, was chosen while building, not by the owner. | It "should be a darker bg". |
 | Engineering, Photography and Archival Work have a slightly wider gap between them. | To show they are separate groups. |
-| The Photography bookmark sits left of Archival Work. | No reason stated. |
+| The Photography bookmark sits left of Archival Work. Its title has no arrow (Dec 29). | No reason stated. |
+| Nothing blank and no placeholder is on the live site (Dec 29). A check stops a pull request in which an Active project has no title, picture or content, or still has placeholder text. | The owner's rule. New projects are Active by default, so an empty one could be published by accident. |
 | No counts such as "8 pieces" or "8 projects". | Not liked. |
 
 ### Bookmarks
@@ -116,8 +118,42 @@ Sizes in the approved drawing, 1440 px wide: the logo bookmark is 82 px wide wit
 | Titles appear in the light's color and turn white over 0.2 seconds. | **Suggested**, and chosen over 0.15: at 0.15 the orange reads more like a thin edge than text cooling from the light. |
 | A plain shimmer band is not used. | It looked goofy. The wish was for light like sun on a glossy print or on water. |
 | On a phone, one line names the current project. Tapping it opens the list over the page without pushing content down. | The list should not take permanent space. |
+| The phone keeps its list of one bookmark per row, with the picture across it and room between them (Dec 29). Every title is on one line in a smaller size, which makes the list shorter. | Chosen over three other layouts. Losing the pictures "is a downgrade", and so is squeezing the bookmarks together. |
+| The open phone menu must not blend into the white project page (Dec 29). Built as a dark panel, `#33454f`, over a dimmed page. The tone was chosen while building, not by the owner. | It "completely blends into the opened bookmark/project". |
+| The phone follows every decision made for the computer, unless a reason is written here (Dec 29). See [phone and computer compared](#phone-and-computer-compared). | The owner should not have to find each difference. |
 | Each button of the phone list has the project's picture across it, under the dark shade (Dec 29). This replaces the plain dark blue-gray. | **Suggested** with the white titles: it matches the row on a computer. |
-| On a phone, the logo sits in that line and leads home. On a tablet, 721 px wide or more, it is a bookmark in the row, as on a computer. | Chosen on Dec 28 from pictures of both ways. **Suggested** reason: it matches the computer layout and leaves more room for the work. |
+| On a phone, the logo sits in that line and leads home. On first load it is beside the name, since there is no navigation bar there either. On a tablet, 721 px wide or more, it is a bookmark in the row, as on a computer. | Chosen on Dec 28 from pictures of both ways. **Suggested** reason: it matches the computer layout and leaves more room for the work. |
+
+#### Phone and computer compared
+
+Compared on Dec 29 on the real page, decision by decision, at 360, 390, 430, 820 and 1440 px wide.
+
+| Difference found | Now |
+|---|---|
+| The old navigation bar with three page links was still there on first load | Gone |
+| Pictures of closed bookmarks stayed in color in the phone menu | Gray, as in the row |
+| The open bookmark's title was bold | Regular, as in the row |
+| The dark shade covered the whole picture | It covers the title only |
+| The list was narrower than the rest of the page | Same width |
+| A project's heading was larger than the name on top of the page | The name is the largest |
+| A project's last photo could stop short of the right edge | It fills the width |
+| "Photography" had an arrow, on the computer too | Gone on both |
+
+Different on purpose:
+
+| On a phone | Reason |
+|---|---|
+| Titles start at the left, not centered | They are read down a list |
+| The menu's background is dark, not off-white | It covers a white page |
+| No loading light | Decided earlier |
+
+| At 390 x 844 | Before | Now |
+|---|---|---|
+| List on first load | 817 px | 589 px |
+| Line and open menu together | 681 px | 580 px |
+| Title size | 17 px, up to two lines | 15.2 px, one line |
+
+The title size follows the screen: 14 px at 360 px wide, 16 px at 430. The lowest contrast behind any title is 7.1.
 
 #### Loading light effects, kept for reuse
 
@@ -185,6 +221,12 @@ Measured on Dec 28. 1 is the least that a practised observer can detect who know
 
 Black, white and very dark areas cannot hold it. The corner watermark went from 19 to 11 on light photos, and stayed the same on dark ones.
 
+### Launch
+
+| Decision | Reason |
+|---|---|
+| The new main page can go live before the newer projects are filled in (Dec 29). This replaces the suggestion to wait for two of them. | No reason stated. |
+
 ### Web address
 
 | Decision | Reason |
@@ -242,8 +284,7 @@ Chosen while building, not by the owner:
 
 | Question | State |
 |---|---|
-| What should the phone version look like? | The built one feels "sloppier than the desktop website" (Dec 29): the open list blends into the project below it, takes much height, and the old bar with three page links is still there on first load. Three ways are drawn, all without that bar. One: picture tiles in two columns at home and a dark text menu over a dimmed page. Two: a row of bookmarks to swipe, as on a computer. Three: a dark list at home and a menu that opens from the bottom. Home lists of 484, 316 and 548 px, against 817 px now. **Suggested:** the first. |
-| Do the large picture and the three cards under the bookmarks stay at launch? | They are left from the current home page, and the cards lead to the three old pages. **Suggested:** remove them. The old pages stay at their addresses. |
+| Do the large picture and the three cards under the bookmarks stay at launch? | **Suggested**, and built in PR 123: no. They are left from the current home page, and the bookmarks lead to the same work. The old pages stay at their addresses. |
 | How wide is the bookmark bar? | Leaning slightly wider than the page content, so it does not blend in. Narrower is not ruled out. **Suggested:** wider. |
 | Is there something better than sideways titles on slim bookmarks? | **Suggested:** keep them, and widen the one pointed at. |
 | Should bookmarks have a shape, such as a notched ribbon? | **Suggested:** keep them square. |
@@ -252,7 +293,6 @@ Chosen while building, not by the owner:
 | Should the large name heading above the row stay? | The draft keeps it, so the name appears twice. |
 | Does a dark open bookmark blend into dark content below? | Raised. Height and shadow have been adjusted since. A thin light outline was proposed, and a white border was then rejected. |
 | How does the Photography background get its colors? | It should follow the photos, perhaps as a moving average, and Spotify's album colors were raised as a model. **Suggested:** pick strong colors the way Android's Palette tool does, in the darker variant. It can work in the visitor's browser without Studio. |
-| When does the new main page go live? | **Suggested:** when at least two newer projects have content that may be shown. **Judgment.** |
 | How can Studio releases that include ffmpeg be published? | [PR 98](https://github.com/raisinbran/raisinbran.github.io/pull/98) stops version tags from publishing a release until ffmpeg's complete source can go with it. **Suggested:** have the automated build make a small ffmpeg with only what is needed. |
 | When is `npm ci` run in `portfolio-studio/` locally? | Approved on Dec 24, "potentially only after" the app is overhauled. On hold until then. |
 | A link to one project leaves it closed on the live page. | Fixed on the prototype branch. Opening projects from the bookmarks is in the draft [PR 101](https://github.com/raisinbran/raisinbran.github.io/pull/101). |
@@ -312,3 +352,4 @@ Read while comparing the project area and long-project navigation:
 | 2026-12-28 | Updated the review state of the open Studio and bookmark changes. |
 | 2026-12-29 | Decided: white titles with the picture across each phone button, and the bookmarks-on-top screen for moving content. Both are built. |
 | 2026-12-29 | Added the dark Archival Work strip and the rule for rows in Studio. Opened the phone version again, and the picture and cards at launch. |
+| 2026-12-29 | Decided: the phone keeps its list, shorter and apart from the page; the launch does not wait for newer projects; nothing blank on the live site. Added the comparison of phone and computer. |
