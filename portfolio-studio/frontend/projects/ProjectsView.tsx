@@ -1,3 +1,4 @@
+// Over 400 lines: the project list, the project fields and the media fields share one selection.
 import {
   Button,
   Checkbox,
@@ -10,13 +11,16 @@ import {
   Title,
 } from "@mantine/core";
 import { useEffect, useState } from "react";
-import { describeSource, PLACE_PAGE, setAlt } from "../../shared/library";
+import type { ClipHandle, ImportedMedia } from "../../backend/api/api";
+import { CLIP_LIMITS, megabytes } from "../../shared/clips";
+import { describeSource, hasKeptSound, PLACE_PAGE, setAlt } from "../../shared/library";
 import { editCatalogs, useEditor } from "../app/editor";
 import { EditorColumns } from "../app/EditorColumns";
 import { ItemList, ReorderButtons, moveItem, newId, removeItem } from "../app/ItemList";
 import { siteImage } from "../app/portfolio";
 import { RichText } from "../app/RichText";
 import { LibraryPicker } from "../media/LibraryPicker";
+import { ClipWindow } from "./ClipWindow";
 import {
   addMedia,
   grouped,
@@ -164,12 +168,17 @@ function ProjectEditor({ project, onPlace, onEdit, onRemove }: ProjectEditorProp
     onEdit((current) => ({ ...current, media: change(current.media) }));
   const editSelected = (change: (item: Media) => Media) =>
     editMedia((items) => items.map((item, at) => (at === selected ? change(item) : item)));
+  const [clips, setClips] = useState<ClipHandle[]>([]);
   const describe = (src: string) => describeSource(useEditor.getState().catalogs, src);
+  const fromLibrary = (src: string) =>
+    hasKeptSound(useEditor.getState().catalogs, src) ? { src, sound: true as const } : { src };
   const keys = mediaKeys(project.media);
   const media = project.media[selected];
 
-  function add(sources: string[]) {
-    onEdit((current) => addMedia(current, sources, describe));
+  const videoBytes = useVideoBytes(project);
+
+  function add(files: Pick<ImportedMedia, "src" | "sound">[]) {
+    onEdit((current) => addMedia(current, files, describe));
     setSelected(project.media.length);
   }
 
@@ -177,7 +186,9 @@ function ProjectEditor({ project, onPlace, onEdit, onRemove }: ProjectEditorProp
     const result = await window.portfolio["media.import"](PLACE_PAGE[project.place], project.id);
     if (!result.ok) return setImportError(result.error.message);
     setImportError(null);
-    if (result.value?.length) add(result.value.map((item) => item.src));
+    if (!result.value) return;
+    if (result.value.media.length) add(result.value.media);
+    setClips(result.value.clips);
   }
 
   return (
@@ -276,10 +287,21 @@ function ProjectEditor({ project, onPlace, onEdit, onRemove }: ProjectEditorProp
         onClose={() => setPicking(null)}
         onPick={(sources) => {
           if (picking === "replace")
-            editSelected((item) => replaceSource(item, sources[0], describe(sources[0])));
-          else add(sources);
+            editSelected((item) =>
+              replaceSource(item, fromLibrary(sources[0]), describe(sources[0])),
+            );
+          else add(sources.map(fromLibrary));
         }}
       />
+      {clips.length > 0 && (
+        <ClipWindow clips={clips} onUse={(media) => add([media])} onClose={() => setClips([])} />
+      )}
+      {videoBytes > CLIP_LIMITS.projectBytes && (
+        <Text size="sm" c="orange">
+          Videos: {megabytes(videoBytes)} together, over{" "}
+          {megabytes(CLIP_LIMITS.projectBytes).replace(".0", "")}
+        </Text>
+      )}
       {importError && <Text c="red">{importError}</Text>}
       <ItemList
         items={project.media.map((item, at) => {
@@ -288,8 +310,9 @@ function ProjectEditor({ project, onPlace, onEdit, onRemove }: ProjectEditorProp
             key: keys[at],
             label: item.caption || item.src || "New media item",
             image: image && siteImage(image),
-            badges:
-              item.kind === "image" && !item.alt.trim()
+            badges: item.sound
+              ? [{ label: "Sound", color: "gray" }]
+              : item.kind === "image" && !item.alt.trim()
                 ? [{ label: "No description", color: "yellow" }]
                 : [],
           };
@@ -324,6 +347,23 @@ function ProjectEditor({ project, onPlace, onEdit, onRemove }: ProjectEditorProp
   );
 }
 
+/** What the project's videos take on disk together, 0 until measured. */
+function useVideoBytes(project: Project): number {
+  const [bytes, setBytes] = useState(0);
+  const sources = project.media.filter((item) => item.kind === "video").map((item) => item.src);
+  const key = JSON.stringify(sources);
+  useEffect(() => {
+    let stopped = false;
+    void window.portfolio["media.videoBytes"](JSON.parse(key) as string[]).then((result) => {
+      if (!stopped && result.ok) setBytes(result.value);
+    });
+    return () => {
+      stopped = true;
+    };
+  }, [key]);
+  return bytes;
+}
+
 interface MediaEditorProps {
   media: Media;
   onChange: (values: Partial<Media>) => void;
@@ -341,9 +381,13 @@ function MediaEditor({ media, onChange, onReplace, onRemove }: MediaEditorProps)
           { value: "video", label: "Video" },
         ]}
         value={media.kind}
-        // Images have no poster.
+        // Images have no poster and no sound.
         onChange={(kind) =>
-          onChange(kind === "image" ? { kind: "image", poster: undefined } : { kind: "video" })
+          onChange(
+            kind === "image"
+              ? { kind: "image", poster: undefined, sound: undefined }
+              : { kind: "video" },
+          )
         }
       />
       <Group align="flex-end" wrap="nowrap">

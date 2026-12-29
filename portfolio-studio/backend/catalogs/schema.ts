@@ -72,6 +72,8 @@ const ProjectMedia = z
     displayRatio: z.number().min(0.25).max(7).nullable().optional(),
     position: position.optional(),
     poster: z.string().optional(),
+    /** Set on a video whose sound was kept at import. The site then adds a sound button. */
+    sound: z.literal(true).optional(),
     /** An extra class on the figure, styled in css/projects.css. */
     variant: z.string().optional(),
     prominence: z.enum(["low", "normal", "portraitBoost", "featured"]).optional(),

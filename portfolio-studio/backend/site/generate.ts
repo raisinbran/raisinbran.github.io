@@ -45,7 +45,7 @@ function projectMarkup(project: Project): string {
     const content =
       media.kind === "image"
         ? image(media.src, media.alt)
-        : `<video controls muted loop playsinline preload="none"${poster}><source src="${escapeAttribute(media.src)}" type="video/mp4"></video>`;
+        : `<video controls muted loop playsinline preload="none"${poster}${media.sound ? " data-sound" : ""}><source src="${escapeAttribute(media.src)}" type="video/${/\.webm$/i.test(media.src) ? "webm" : "mp4"}"></video>`;
     const variant = media.variant ? ` ${escapeAttribute(media.variant)}` : "";
     return `<figure class="project-media${variant}"${ratio}${crop}${prominence}${style}>${content}${figcaption(media.caption, media.credit)}</figure>`;
   });
