@@ -297,7 +297,7 @@
 }
 
 /* The logo bookmark has the name, so the heading above the row is for screen readers only.
-   The line that is left starts where the row does. */
+   The line that is left, and the footer, share the row's edges. */
 @media (min-width: 721px) and (min-height: 501px) {
   .has-bookmarks .site-section-intro > h1 {
     position: absolute;
@@ -308,7 +308,8 @@
     white-space: nowrap;
   }
 
-  html.has-bookmarks:not(.has-open-project) body .site-section-intro {
+  html.has-bookmarks:not(.has-open-project) body .site-section-intro,
+  html.has-bookmarks:not(.has-open-project) body .footer-2026 .footer-2026-inner {
     width: min(1600px, 100vw - 48px);
     max-width: none;
     padding-inline: 0;
