@@ -120,11 +120,14 @@
   margin-left: 12px;
 }
 
+/* A dark strip, so the group stands apart from the light bar. */
 .bookmarks-archive-title {
+  padding: 2px 6px;
   font-size: 12px;
-  line-height: 16px;
+  line-height: 18px;
   text-align: center;
-  color: #56656d;
+  color: #fff;
+  background: #1f2a30;
 }
 
 .bookmarks-archive-row {
@@ -193,7 +196,8 @@
   }
 
   .bookmarks-archive-title {
-    margin-top: 8px;
+    margin: 8px 6px 0;
+    padding: 5px 14px;
     text-align: left;
   }
 
