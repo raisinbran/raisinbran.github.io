@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { copyFile, rename, rm } from "node:fs/promises";
 import path from "node:path";
 import type { PhotoChange, Result, Revision } from "../api/api";
@@ -47,21 +48,34 @@ export async function replaceClip(
 
   // Beside the old file, so the last step is a rename and never leaves half a video on the site.
   const temporary = old + TEMPORARY_SUFFIX;
+  const kept = `${old}.old`;
   try {
     await copyFile(file, temporary);
+    // The Trash gives nothing back, so a copy stands by until the new file is in place.
+    await copyFile(old, kept);
     // Saving first refuses files that changed outside the app before anything is moved.
     const saved = await savePortfolio(folder, revision, marked);
     if (!saved.ok) return saved;
+    const undo = async (reason: string) => {
+      await savePortfolio(folder, saved.value.revision, catalogs);
+      return invalid(`${path.basename(src)} ${reason}, so it was kept`);
+    };
     try {
       await trash(old);
     } catch {
-      await savePortfolio(folder, saved.value.revision, catalogs);
-      return invalid(`${path.basename(src)} could not be moved to the Trash, so it was kept`);
+      return await undo("could not be moved to the Trash");
     }
-    await rename(temporary, old);
+    try {
+      await rename(temporary, old);
+    } catch {
+      await rename(kept, old);
+      return await undo("could not be replaced");
+    }
     return { ok: true, value: { view: saved.value } };
   } finally {
     await rm(temporary, { force: true });
+    // If even putting it back failed, the copy is the only one left on the site.
+    if (existsSync(old)) await rm(kept, { force: true });
   }
 }
 

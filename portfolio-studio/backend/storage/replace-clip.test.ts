@@ -11,7 +11,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { hasKeptSound } from "../../shared/library";
-import { loadPortfolio, savePortfolio } from "./portfolio";
+import { loadPortfolio, savePortfolio, TEMPORARY_SUFFIX } from "./portfolio";
 import { replaceClip } from "./replace-clip";
 import { copyRepository, COPY_TIMEOUT_MS, hashFiles } from "./test-folder";
 
@@ -117,6 +117,35 @@ describe("replaceClip", () => {
 
     expect(hashFiles(folder)).toEqual(before);
     expect(readdirSync(path.dirname(inSite(src))).join()).not.toContain("tmp");
+  });
+
+  // The old file is already in the Trash by then, so the page would point at nothing.
+  it("puts the old video back when the new one cannot take its place", async () => {
+    const { view, src } = await firstVideo();
+    const before = hashFiles(folder);
+    const folderOf = path.dirname(inSite(src));
+    const trashAndLoseTheNewFile = async (file: string) => {
+      await trash(file);
+      for (const name of readdirSync(folderOf))
+        if (name.endsWith(TEMPORARY_SUFFIX)) rmSync(path.join(folderOf, name));
+    };
+
+    const result = await replaceClip(
+      folder,
+      view.revision,
+      src,
+      version("mp4"),
+      true,
+      trashAndLoseTheNewFile,
+    );
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: { message: expect.stringContaining("could not be replaced, so it was kept") },
+    });
+    expect(trashed).toEqual(["old video"]);
+    expect(hashFiles(folder)).toEqual(before);
+    expect((await loadPortfolio(folder)).catalogs).toEqual(view.catalogs);
   });
 
   it("refuses a path that is not a video of the site", async () => {
