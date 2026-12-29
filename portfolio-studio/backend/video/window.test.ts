@@ -179,3 +179,75 @@ it("optimizes a video of the site in its place, once edits are saved", async () 
   expect(statSync(inside("site", src)).size).toBeLessThan(size);
   expect(catalogMedia().filter((item) => item.sound)).toMatchObject([{ src }]);
 }, 120_000);
+
+// An image used to go straight into the website folder, resized and stripped without a word.
+it("shows what importing changes in an image before anything enters the website folder", async () => {
+  const photo = path.join(repositoryDir, "images/PCJPB/IMG_0355_edit.jpg");
+  cpSync(path.join(repositoryDir, "assets"), inside("site/assets"), { recursive: true });
+  const clip = makeTestClip(inside("clip.mp4"));
+  const { studio, page } = await importInStudio([clip, photo]);
+  try {
+    const window = page.getByRole("dialog", { name: "Import images" });
+    const row = (name: string) =>
+      window.getByRole("row", { name }).getByRole("cell").allInnerTexts();
+    await window.waitFor({ timeout: 30_000 });
+    expect((await row("Chosen file")).slice(1)).toEqual([
+      ...["Chosen file", "103 KB", "569 × 600", "JPEG", "Rights, other", ""],
+    ]);
+    expect(await row("Website image")).toEqual([
+      ...["Website image", expect.stringMatching(/KB$/), "569 × 600", "WebP", "Rights", "Added"],
+    ]);
+    expect(existsSync(inside("site/images"))).toBe(false);
+
+    await window.getByRole("button", { name: "Add image" }).click();
+    // The videos of the same import follow.
+    await page.getByText("clip.mp4").waitFor();
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await page.getByRole("dialog").waitFor({ state: "detached" });
+    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByText("Saved. To publish").waitFor({ timeout: 10_000 });
+  } finally {
+    await studio.close();
+  }
+
+  const added = catalogMedia().filter((item) => /IMG_0355_edit\.webp$/.test(item.src));
+  expect(added).toHaveLength(1);
+  expect(existsSync(inside("site", added[0].src))).toBe(true);
+}, 90_000);
+
+// Add publishes the render the editor holds. Measuring the other drafts must not take it away.
+it("shows the changes in the Photo Editor and Add all drafts, and still adds one photo", async () => {
+  const photos = ["IMG_0355_edit.jpg", "IMG_1242_edit.jpg"].map((name) =>
+    path.join(repositoryDir, "images/PCJPB", name),
+  );
+  cpSync(path.join(repositoryDir, "assets"), inside("site/assets"), { recursive: true });
+  mkdirSync(inside("site/images"));
+  const { studio, page } = await openStudio();
+  try {
+    await studio.evaluate(({ dialog }, filePaths) => {
+      dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths });
+    }, photos);
+    // Until the site has loaded, the window shows Settings, which has a Photo Editor heading too.
+    await page.getByLabel("Description", { exact: true }).waitFor();
+    await page.getByText("Photo Editor", { exact: true }).click();
+    await page.getByRole("button", { name: "Import originals" }).click();
+    const format = page.getByRole("row", { name: "Format" });
+    await format.waitFor({ timeout: 30_000 });
+    expect(await format.getByRole("cell").allInnerTexts()).toEqual(["Format", "JPEG", "WebP"]);
+
+    await page.getByRole("button", { name: "Add all drafts" }).click();
+    const batch = page.getByRole("dialog");
+    await expect.poll(() => batch.getByRole("row", { name: "Format" }).count(), SLOW).toBe(2);
+    await batch.getByRole("button", { name: "Cancel" }).click();
+    await batch.waitFor({ state: "detached" });
+
+    await page.getByLabel("Engineering", { exact: true }).check();
+    await page.getByLabel("Photography", { exact: true }).uncheck();
+    await page.getByLabel("Description").fill("a signal");
+    await page.getByRole("button", { name: "Add to library" }).click();
+    await page.getByText("Saved. To publish").waitFor({ timeout: 10_000 });
+  } finally {
+    await studio.close();
+  }
+  expect(existsSync(inside("site/images/Photography/IMG_0355_edit_crop.webp"))).toBe(true);
+}, 90_000);

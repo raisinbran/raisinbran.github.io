@@ -11,7 +11,7 @@ import {
   Title,
 } from "@mantine/core";
 import { useEffect, useState } from "react";
-import type { ClipHandle, ImportedMedia } from "../../backend/api/api";
+import type { ClipHandle, ConvertedImage, ImportedMedia } from "../../backend/api/api";
 import { CLIP_LIMITS, megabytes } from "../../shared/clips";
 import { describeSource, hasKeptSound, PLACE_PAGE, setAlt } from "../../shared/library";
 import { editCatalogs, useEditor } from "../app/editor";
@@ -21,6 +21,7 @@ import { call, siteImage } from "../app/portfolio";
 import { RichText } from "../app/RichText";
 import { LibraryPicker } from "../media/LibraryPicker";
 import { ClipWindow } from "../media/ClipWindow";
+import { ImageWindow } from "../media/ImageWindow";
 import {
   addMedia,
   grouped,
@@ -168,6 +169,8 @@ function ProjectEditor({ project, onPlace, onEdit, onRemove }: ProjectEditorProp
     onEdit((current) => ({ ...current, media: change(current.media) }));
   const editSelected = (change: (item: Media) => Media) =>
     editMedia((items) => items.map((item, at) => (at === selected ? change(item) : item)));
+  const [importing, setImporting] = useState(false);
+  const [images, setImages] = useState<ConvertedImage[]>([]);
   const [clips, setClips] = useState<ClipHandle[]>([]);
   const describe = (src: string) => describeSource(useEditor.getState().catalogs, src);
   const fromLibrary = (src: string) =>
@@ -183,11 +186,13 @@ function ProjectEditor({ project, onPlace, onEdit, onRemove }: ProjectEditorProp
   }
 
   async function importFiles() {
+    setImporting(true);
     const result = await window.portfolio["media.import"](PLACE_PAGE[project.place], project.id);
+    setImporting(false);
     if (!result.ok) return setImportError(result.error.message);
     setImportError(null);
     if (!result.value) return;
-    if (result.value.media.length) add(result.value.media);
+    setImages(result.value.images);
     setClips(result.value.clips);
   }
 
@@ -266,7 +271,7 @@ function ProjectEditor({ project, onPlace, onEdit, onRemove }: ProjectEditorProp
           <Button variant="default" onClick={() => setPicking("add")}>
             Add from library
           </Button>
-          <Button variant="default" onClick={() => void importFiles()}>
+          <Button variant="default" loading={importing} onClick={() => void importFiles()}>
             Import files
           </Button>
         </Group>
@@ -285,7 +290,10 @@ function ProjectEditor({ project, onPlace, onEdit, onRemove }: ProjectEditorProp
           else add(sources.map(fromLibrary));
         }}
       />
-      {clips.length > 0 && (
+      {images.length > 0 && (
+        <ImageWindow images={images} onAdd={add} onClose={() => setImages([])} />
+      )}
+      {images.length === 0 && clips.length > 0 && (
         <ClipWindow
           clips={clips}
           onUse={async (clip, version, keepSound) =>

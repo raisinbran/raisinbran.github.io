@@ -50,6 +50,8 @@ The Photo Editor never sees an original's path. The backend registers each origi
 
 A crop is measured inside the safe rectangle: the largest rectangle with the original's shape that fits inside the straightened photo. The proxy shows exactly that rectangle and the crop handles draw over it, so the frontend needs no rotation geometry and no crop shows blank corners.
 
+Every render also reads both files and returns what it changed (`backend/imaging/facts.ts`), so each screen that converts an image shows the real values. Import files keeps the converted images in memory until the owner presses Add in `frontend/media/ImageWindow.tsx`. Add all drafts asks for the change of each draft with `photos.change`, which leaves the editor's own render alone.
+
 Adding a photo writes its image, `data/media-catalog.json` and the photography script in one save. Add and Edit Image need saved edits, because that save checks the files against the loaded revision, as every save does.
 
 ## Videos

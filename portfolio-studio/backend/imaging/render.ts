@@ -3,8 +3,9 @@ import { access, readFile } from "node:fs/promises";
 import path from "node:path";
 import decodeHeic from "heic-decode";
 import sharp, { type OutputInfo, type OverlayOptions, type Sharp } from "sharp";
-import type { ImageSettings, Orientation, PhotoAppearance, Recipe } from "../api/api";
+import type { ImageChange, ImageSettings, Orientation, PhotoAppearance, Recipe } from "../api/api";
 import { estimateTilt, type Tilt } from "./autolevel";
+import { imageFacts } from "./facts";
 import { DEFAULT_PHOTO_OUTPUT_FORMAT, type PhotoOutputFormat } from "../../shared/photo-format";
 
 export const OUTPUT_LONG_SIDE = 1000;
@@ -57,6 +58,8 @@ export interface Rendered {
   width: number;
   height: number;
   format?: PhotoOutputFormat;
+  /** Of a render only: what it changed in the original. */
+  change?: ImageChange;
 }
 
 /** The lean of the straightened photo's dominant lines, or null when there are none to measure. */
@@ -404,8 +407,9 @@ export async function renderJob(
   const { rights } = job.settings;
   const logoFile = path.join(job.siteFolder, SITE_LOGO);
   const format = job.format ?? DEFAULT_PHOTO_OUTPUT_FORMAT;
+  const marks = await watermark(image, job.settings.watermark, job.fontFile, logoFile);
   const output = sharp(data, { raw: info })
-    .composite(await watermark(image, job.settings.watermark, job.fontFile, logoFile))
+    .composite(marks)
     .withExif({ IFD0: { Artist: rights.author, Copyright: rights.copyright } })
     .withXmp(rightsXmp(rights));
 
@@ -422,5 +426,11 @@ export async function renderJob(
       bytes = await output.png({ compressionLevel: 9 }).toBuffer();
       break;
   }
-  return { bytes, width: info.width, height: info.height, format };
+  const change = {
+    // The picture came out, so a header that sharp cannot read must not stop the photo.
+    from: await imageFacts(await readFile(job.file)).catch(() => null),
+    to: await imageFacts(bytes),
+    watermark: marks.length > 0,
+  };
+  return { bytes, width: info.width, height: info.height, format, change };
 }

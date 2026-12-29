@@ -4,14 +4,19 @@ import path from "node:path";
 import { dialog, shell, type BrowserWindow } from "electron";
 import Store from "electron-store";
 import { z } from "zod";
-import type { ImageRef, PortfolioApi, Recipe, Result, SavedSource } from "../api/api";
-import { fileOutputFormat, isPhotoOutputFormat, photoMimeType } from "../../shared/photo-format";
+import type { ImageRef, MediaSection, PortfolioApi, Recipe, Result, SavedSource } from "../api/api";
+import {
+  fileOutputFormat,
+  isPhotoOutputFormat,
+  photoMimeType,
+  type PhotoOutputFormat,
+} from "../../shared/photo-format";
 import { readSettings } from "../settings";
 import { resolveSiteImage } from "../storage/images";
 import { loadPortfolio } from "../storage/portfolio";
 import { deletePhoto, renamePhoto } from "../storage/manage";
 import { addPhoto } from "../storage/add";
-import { importMedia, isClip, MEDIA_EXTENSIONS } from "../storage/media";
+import { checkImages, importMedia, isClip, MEDIA_EXTENSIONS } from "../storage/media";
 import { photoSrc } from "../../shared/library";
 import type { Clips } from "../video/clips";
 import { MIN_CONFIDENCE } from "./autolevel";
@@ -20,7 +25,10 @@ import type { Job, Rendered } from "./render";
 
 type PhotoMethods = {
   [
-    M in keyof PortfolioApi as M extends `photos.${string}` | "media.import" ? M : never
+    M in keyof PortfolioApi as M extends
+      `photos.${string}` | `media.${"import" | "add" | "discard"}`
+      ? M
+      : never
   ]: PortfolioApi[M];
 };
 
@@ -62,6 +70,9 @@ const sources = new Map<string, string>();
 /** The latest proxy and render of each source, served at `portfolio://preview/<id>/<kind>`. */
 const previews = new Map<string, Rendered & { recipe?: Recipe }>();
 let version = 0;
+/** The images of the last import, by original path, until the owner adds or discards them. */
+let converted: { section: MediaSection; ownerId: string; images: Map<string, Rendered> } | null =
+  null;
 
 const ok = <T>(value: T): Result<T> => ({ ok: true, value });
 const failure = (code: "source-missing" | "cancelled" | "internal" | "invalid", message: string) =>
@@ -100,12 +111,20 @@ async function preview(
     width: image.width,
     height: image.height,
     bytes: image.bytes.byteLength,
+    change: image.change,
   });
 }
 
-/** Answers a `portfolio://preview/<source id>/<proxy or render>` request from memory. */
+/**
+ * Answers a `portfolio://preview/<source id>/<proxy or render>` request from memory, or one for
+ * `portfolio://preview/import/<place in the list>`.
+ */
 export function previewResponse(url: URL): Response {
-  const image = previews.get(url.pathname.slice(1));
+  const [, id, name] = url.pathname.split("/");
+  const image =
+    id === "import"
+      ? [...(converted?.images.values() ?? [])][Number(name)]
+      : previews.get(url.pathname.slice(1));
   return image
     ? new Response(Buffer.from(image.bytes), {
         headers: { "content-type": photoMimeType(image.format ?? "webp") },
@@ -118,6 +137,11 @@ export function photoHandlers(
   folder: () => string,
   clips: Clips,
 ): PhotoMethods {
+  const renderOf = (file: string, recipe: Recipe, format: PhotoOutputFormat) => ({
+    ...{ kind: "render" as const, file, recipe, format, fontFile: FONT_FILE },
+    settings: readSettings(),
+    siteFolder: folder(),
+  });
   return {
     async "photos.import"() {
       const files = await chooseOriginals(window(), true);
@@ -140,31 +164,49 @@ export function photoHandlers(
         filters: [{ name: "Images and videos", extensions: MEDIA_EXTENSIONS }],
       });
       if (choice.canceled) return ok(null);
-      const settings = readSettings();
-      const siteFolder = folder();
       try {
         const images = choice.filePaths.filter((file) => !isClip(file));
-        // Images get the photo rules: upright, at most 800 px, WebP, the rights and the mark.
-        const media = await importMedia(siteFolder, section, ownerId, images, async (file) => {
-          const image = await runJob({
-            kind: "render",
-            file,
-            recipe: DEFAULT_RECIPE,
-            format: "webp",
-            settings,
-            fontFile: FONT_FILE,
-            siteFolder,
-          });
+        checkImages(section, ownerId, images);
+        const rendered = new Map<string, Rendered>();
+        // Images get the photo rules: upright, at most 1000 px, WebP, the rights and the mark.
+        for (const file of images) {
+          const image = await runJob(renderOf(file, DEFAULT_RECIPE, "webp"));
           if (!image) throw new Error("Cancelled");
-          return image.bytes;
-        });
+          rendered.set(file, image);
+        }
+        converted = { section, ownerId, images: rendered };
+        version++;
         // An earlier import whose window went away without an answer.
         await clips.clear();
         const videos = choice.filePaths.filter(isClip);
-        return ok({ media, clips: videos.map((file) => clips.add(file, { ownerId })) });
+        return ok({
+          images: [...rendered].map(([file, { change }], at) => ({
+            name: path.basename(file),
+            url: `portfolio://preview/import/${at}?v=${version}`,
+            change: change!,
+          })),
+          clips: videos.map((file) => clips.add(file, { ownerId })),
+        });
       } catch (error) {
         return failure("invalid", error instanceof Error ? error.message : String(error));
       }
+    },
+    async "media.add"() {
+      if (!converted) return failure("source-missing", "Choose the images again");
+      const { section, ownerId, images } = converted;
+      const media = await importMedia(
+        folder(),
+        section,
+        ownerId,
+        [...images.keys()],
+        async (file) => images.get(file)!.bytes,
+      );
+      converted = null;
+      return ok(media);
+    },
+    async "media.discard"() {
+      converted = null;
+      return ok(null);
     },
     async "photos.openSaved"(photoKey) {
       const saved = readStore().originals[photoKey];
@@ -205,22 +247,15 @@ export function photoHandlers(
     async "photos.render"(sourceId, recipe, format) {
       if (!isPhotoOutputFormat(format))
         return failure("invalid", "Choose a supported output format");
-      const settings = readSettings();
-      const siteFolder = folder();
-      return preview(
-        sourceId,
-        "render",
-        (file) => ({
-          kind: "render",
-          file,
-          recipe,
-          format,
-          settings,
-          fontFile: FONT_FILE,
-          siteFolder,
-        }),
-        recipe,
-      );
+      return preview(sourceId, "render", (file) => renderOf(file, recipe, format), recipe);
+    },
+    async "photos.change"(sourceId, recipe, format) {
+      const file = sources.get(sourceId);
+      if (!file) return failure("source-missing", "Import the original again");
+      if (!isPhotoOutputFormat(format))
+        return failure("invalid", "Choose a supported output format");
+      const image = await runJob(renderOf(file, recipe, format));
+      return image ? ok(image.change!) : failure("cancelled", "Cancelled");
     },
     async "photos.appearance"() {
       const siteFolder = folder();

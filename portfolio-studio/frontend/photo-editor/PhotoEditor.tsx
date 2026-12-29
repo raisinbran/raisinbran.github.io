@@ -1,6 +1,7 @@
 // Coordinates persistent drafts, proxy previews and the final published render in one view; kept whole because the toolbar, viewport and publish form share one editing state.
 import {
   ActionIcon,
+  Box,
   Button,
   Checkbox,
   Group,
@@ -28,7 +29,9 @@ import type {
   Result,
 } from "../../backend/api/api";
 import { isDirty, loadView, useEditor } from "../app/editor";
+import { FactsTable } from "../app/FactsTable";
 import { call, runShowingErrors } from "../app/portfolio";
+import { imageRows } from "../../shared/image-facts";
 import {
   DEFAULT_VIEWPORT,
   GRID_MODES,
@@ -103,8 +106,6 @@ function IconTool(props: {
     </Tooltip>
   );
 }
-
-const kilobytes = (bytes: number) => `${Math.round(bytes / 1024)} KB`;
 
 interface PhotoEditorProps {
   /** Each Edit Image click passes a new object, so clicking the same photo again reopens it. */
@@ -641,10 +642,15 @@ export function PhotoEditor({ editImage, onAdded }: PhotoEditorProps) {
                   alt=""
                   style={{ maxWidth: 400, maxHeight: 400, alignSelf: "flex-start" }}
                 />
-                <Text size="sm">
-                  Published preview (.{outputFormat}): {rendered.image.width} ×{" "}
-                  {rendered.image.height} px, {kilobytes(rendered.image.bytes)}
-                </Text>
+                {rendered.image.change && (
+                  <Box maw={560}>
+                    <FactsTable
+                      from="Original"
+                      columns={["Website image"]}
+                      rows={imageRows(rendered.image.change)}
+                    />
+                  </Box>
+                )}
               </>
             )}
             {!editing.photoKey && (
@@ -706,10 +712,6 @@ export function PhotoEditor({ editImage, onAdded }: PhotoEditorProps) {
                   {nameProblem
                     ? "(enter a valid name)"
                     : publishedFilename(name.trim(), outputFormat)}
-                </Text>
-                <Text size="sm" c="dimmed">
-                  The photo is converted to .{outputFormat}, up to 1000 px on its longest side, with
-                  a watermark and rights metadata. The private original is unchanged.
                 </Text>
                 <Textarea
                   label="Description"
