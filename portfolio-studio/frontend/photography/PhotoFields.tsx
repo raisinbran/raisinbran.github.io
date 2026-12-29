@@ -13,6 +13,7 @@ import {
 import { useState } from "react";
 import type { Catalogs, PortfolioView } from "../../backend/api/api";
 import { editCatalogs, isDirty, useEditor } from "../app/editor";
+import { Field } from "../app/Choices";
 import { publishedImageDescription } from "./published-image";
 
 type Photography = Catalogs["photography"];
@@ -129,12 +130,7 @@ export function PhotoFields({
           Catalog name: {photo.file}
         </Text>
         <Group gap="xs">
-          <Button
-            size="xs"
-            variant="default"
-            disabled={dirty}
-            onClick={() => setRenaming(!renaming)}
-          >
+          <Button variant="default" disabled={dirty} onClick={() => setRenaming(!renaming)}>
             Rename
           </Button>
           <Button variant="default" disabled={dirty} onClick={onEditImage}>
@@ -187,25 +183,40 @@ export function PhotoFields({
         value={photo.tags}
         onChange={(tags) => setTags(photo.file, tags)}
       />
-      <Select
-        label="Display priority"
-        data={PRIORITIES}
-        value={photo.displayPriority}
-        allowDeselect={false}
-        onChange={(value) => value && edit({ displayPriority: value as Photo["displayPriority"] })}
-      />
-      <Switch
-        label="Active"
-        description="Shows in the gallery"
-        checked={photo.visible}
-        onChange={(event) => edit({ visible: event.currentTarget.checked })}
-      />
-      <Switch
-        label="Lock position"
-        description="Keeps the photo's catalog position during arrangement. On the site, its row and column still depend on the window width."
-        checked={!!photo.locked}
-        onChange={(event) => edit({ locked: event.currentTarget.checked || undefined })}
-      />
+      <Group gap="xl">
+        <Field label="Display priority">
+          {(id) => (
+            <Select
+              id={id}
+              w={170}
+              data={PRIORITIES}
+              value={photo.displayPriority}
+              allowDeselect={false}
+              onChange={(value) =>
+                value && edit({ displayPriority: value as Photo["displayPriority"] })
+              }
+            />
+          )}
+        </Field>
+        <Field label="Active" hint="Shows in the gallery; its file stays public either way.">
+          {(id) => (
+            <Switch
+              id={id}
+              checked={photo.visible}
+              onChange={(event) => edit({ visible: event.currentTarget.checked })}
+            />
+          )}
+        </Field>
+        <Field label="Lock position" hint="Keeps its place in the order when photos are arranged.">
+          {(id) => (
+            <Switch
+              id={id}
+              checked={!!photo.locked}
+              onChange={(event) => edit({ locked: event.currentTarget.checked || undefined })}
+            />
+          )}
+        </Field>
+      </Group>
       <Group mt="md">
         <Button
           color="red"

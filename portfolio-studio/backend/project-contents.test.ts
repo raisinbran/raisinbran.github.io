@@ -51,8 +51,15 @@ it("drops a text and a photo into another project, and both pages follow", async
     await page.mouse.down();
     await page.mouse.move(start[0] + 20, start[1], { steps: 3 });
     await page.mouse.move(...(await inside(industrial)), { steps: 5 });
-    // Holding still opens the project, so the items can go to an exact spot.
-    await page.getByRole("heading", { name: "Industrial Design" }).waitFor();
+    // Holding there opens the project, so the items can go to an exact spot. The test keeps nudging,
+    // because another window's start can send this one the real pointer's place.
+    const opened = page.getByRole("heading", { name: "Industrial Design" });
+    const [x, y] = await inside(industrial);
+    for (let nudge = 0; nudge < 50 && !(await opened.isVisible()); nudge++) {
+      await page.mouse.move(x + (nudge % 2), y);
+      await page.waitForTimeout(200);
+    }
+    expect(await opened.isVisible()).toBe(true);
     const there = await labels();
     await page.mouse.move(...(await inside(tiles.nth(1))), { steps: 5 });
     await page.mouse.up();
