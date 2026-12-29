@@ -21,12 +21,14 @@ import { BookmarkEditor } from "./BookmarkEditor";
 import { MediaEditor } from "./MediaEditor";
 import {
   addMedia,
+  filesOf,
   grouped,
   mediaKeys,
   moveProject,
   newProject,
   replaceSource,
   shiftProject,
+  type Item,
   type Media,
   type Place,
   type Project,
@@ -161,10 +163,12 @@ function ProjectEditor({ project, onPlace, onEdit, onRemove }: ProjectEditorProp
   const [importError, setImportError] = useState<string | null>(null);
   const [picking, setPicking] = useState<"add" | "replace" | null>(null);
   const edit = (values: Partial<Project>) => onEdit((current) => ({ ...current, ...values }));
-  const editMedia = (change: (media: Media[]) => Media[]) =>
+  const editMedia = (change: (items: Item[]) => Item[]) =>
     onEdit((current) => ({ ...current, media: change(current.media) }));
   const editSelected = (change: (item: Media) => Media) =>
-    editMedia((items) => items.map((item, at) => (at === selected ? change(item) : item)));
+    editMedia((items) =>
+      items.map((item, at) => (at === selected && item.kind !== "text" ? change(item) : item)),
+    );
   const describe = (src: string) => describeSource(useEditor.getState().catalogs, src);
   const keys = mediaKeys(project.media);
   const media = project.media[selected];
@@ -245,7 +249,7 @@ function ProjectEditor({ project, onPlace, onEdit, onRemove }: ProjectEditorProp
         page={PLACE_PAGE[project.place]}
         opened={picking !== null}
         single={picking === "replace"}
-        taken={picking === "add" ? project.media.map((item) => item.src) : []}
+        taken={picking === "add" ? filesOf(project.media).map(String) : []}
         onClose={() => setPicking(null)}
         onPick={(sources) => {
           if (picking === "replace")
@@ -256,6 +260,7 @@ function ProjectEditor({ project, onPlace, onEdit, onRemove }: ProjectEditorProp
       {importError && <Text c="red">{importError}</Text>}
       <ItemList
         items={project.media.map((item, at) => {
+          if (item.kind === "text") return { key: keys[at], label: "Text" };
           const image = item.kind === "video" ? item.poster : item.src;
           return {
             key: keys[at],
@@ -274,7 +279,7 @@ function ProjectEditor({ project, onPlace, onEdit, onRemove }: ProjectEditorProp
           setSelected(to);
         }}
       />
-      {media && (
+      {media && media.kind !== "text" && (
         <MediaEditor
           media={media}
           onReplace={() => setPicking("replace")}

@@ -203,6 +203,10 @@ body.engineering-option-a {
   margin-top: 24px;
 }
 
+.project-gallery + .project-prose {
+  margin-top: 22px;
+}
+
 .project-row {
   display: flex;
   width: 100%;

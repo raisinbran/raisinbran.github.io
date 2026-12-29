@@ -80,6 +80,7 @@ export function usesByFile(content: Content): Map<string, Use[]> {
       carriesAlt: false,
     });
     for (const media of project.media) {
+      if (media.kind === "text") continue;
       add(media.src, { page, kind: media.kind, where: project.title, carriesAlt: true });
       if (media.poster)
         add(media.poster, { page, kind: "poster", where: project.title, carriesAlt: false });
@@ -153,7 +154,8 @@ function describedUses(catalogs: Catalogs, src: string): string[] {
   for (const photo of catalogs.photography.photos)
     if (photoSrc(photo) === src) texts.push(photo.alt);
   for (const project of byPage(catalogs))
-    for (const media of project.media) if (media.src === src) texts.push(media.alt);
+    for (const media of project.media)
+      if (media.kind !== "text" && media.src === src) texts.push(media.alt);
   for (const block of catalogs.home.blocks)
     if (block.type === "image" && block.src === src) texts.push(block.alt);
   return texts;
@@ -182,7 +184,9 @@ export function setAlt(catalogs: Catalogs, src: string, alt: string): Catalogs {
       ...catalogs.projects,
       projects: catalogs.projects.projects.map((project) => ({
         ...project,
-        media: project.media.map((media) => (media.src === src ? { ...media, alt } : media)),
+        media: project.media.map((media) =>
+          media.kind !== "text" && media.src === src ? { ...media, alt } : media,
+        ),
       })),
     },
     home: {
@@ -343,11 +347,15 @@ export function repointUses(catalogs: Catalogs, from: string, to: string): Catal
         ...(project.bookmark?.image
           ? { bookmark: { ...project.bookmark, image: swap(project.bookmark.image) } }
           : {}),
-        media: project.media.map((media) => ({
-          ...media,
-          src: swap(media.src),
-          ...(media.poster ? { poster: swap(media.poster) } : {}),
-        })),
+        media: project.media.map((media) =>
+          media.kind === "text"
+            ? media
+            : {
+                ...media,
+                src: swap(media.src),
+                ...(media.poster ? { poster: swap(media.poster) } : {}),
+              },
+        ),
       })),
     },
     home: {

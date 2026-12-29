@@ -24,7 +24,7 @@ The optional `data/media-library.json` records which pages (Photography, Enginee
 
 The three catalogs in `data/` hold the website's content. `data/projects-catalog.json` holds the projects of both project pages, each with a `place`: `main` is the Engineering page and `archive` the Design page. Every save regenerates four files from them: `js/photography-catalog.js` and the marked regions of `index.html`, `engineeringdesign.html` and `creativedesign.html`. A save skips each file whose bytes would not change, so saving without edits changes nothing. A save refuses to write when any of these files changed after the app loaded it, because saving stale data after a pull would undo the pulled work. The owner then presses Reload.
 
-Engineering project text is HTML. A save passes each body that differs from the saved catalog through sanitize-html, which keeps only the tags the rich text editor makes, so a script or event handler from the renderer never reaches the site. Unedited bodies are left alone, because sanitizing rewrites markup such as entities and inline styles, and a save without edits must change nothing. The first edit to a body therefore also tidies it: inline styles, classes and layout `div`s go, and entities such as `&rtrif;` become characters.
+Engineering project text is HTML. A save passes each body that differs from the saved catalog through sanitize-html, which keeps only the tags the rich text editor makes, so a script or event handler from the renderer never reaches the site. A text that some saved project already has counts as unedited, so moving one changes nothing in it. Unedited bodies are left alone, because sanitizing rewrites markup such as entities and inline styles, and a save without edits must change nothing. The first edit to a body therefore also tidies it: inline styles, classes and layout `div`s go, and entities such as `&rtrif;` become characters.
 
 The photography page and the home page show the visible photos in catalog order, so the order in the app is the order on the site. A lock (`locked`) lives only in the catalog; the generated script leaves it out.
 
@@ -39,6 +39,8 @@ To add a block type, change `HomeBlock` in `backend/catalogs/schema.ts`, `homeBl
 ## The project editor
 
 `frontend/projects/ProjectsView.tsx` lists every project under the page that shows it and edits the selected one; `frontend/projects/media.ts` holds the changes it makes. A project has the same fields in either place. Moving one changes `place`, repoints the Home cards that link to it and moves its files' page assignment in the Library.
+
+A project's texts, photos and videos are one list on the page. The catalog keeps a text that comes first in `bodyHtml` and any other as a `text` item in `media`, so a project without later texts has the same data and page as before. `frontend/projects/contents.ts` joins the two and holds every move between projects and Photography. A photo in Photography keeps the `caption` and `credit` it had in its project, which the generated script leaves out.
 
 ## Unsaved edits and undo
 

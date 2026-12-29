@@ -17,6 +17,9 @@ export const Photo = z
     /** Only on a photo without a gallery image; the site uses it for that photo's shape. */
     aspectRatio: z.number().positive().optional(),
     tags: z.array(z.string()),
+    /** Kept from the project the photo came from, for a move back; never written to the site. */
+    caption: z.string().optional(),
+    credit: z.string().optional(),
     /** Keeps its index during arrangement; never written to the site. */
     locked: z.literal(true).optional(),
     /** A file name in `photography/thumbnails/`, or a site path under `images/`. */
@@ -78,6 +81,9 @@ const ProjectMedia = z
   })
   .strict();
 
+/** A text among a project's media, as HTML. A text before all media is the project's `bodyHtml` instead. */
+const ProjectText = z.object({ kind: z.literal("text"), html: z.string() }).strict();
+
 const Project = z
   .object({
     id: z.string().regex(/^[A-Za-z][A-Za-z0-9_-]*$/, "must be a page anchor"),
@@ -106,7 +112,7 @@ const Project = z
     /** CSS background-size of the cover, such as "145% auto". */
     coverSize: z.string().optional(),
     headerMinHeight: z.string().optional(),
-    media: z.array(ProjectMedia),
+    media: z.array(z.discriminatedUnion("kind", [ProjectMedia, ProjectText])),
     expanded: z.boolean(),
     hero: z.boolean(),
   })

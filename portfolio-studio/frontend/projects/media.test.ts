@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { Catalogs } from "../../backend/api/api";
 import { deriveLibrary } from "../../shared/library";
-import { addMedia, mediaKeys, moveProject, newProject, replaceSource, shiftProject } from "./media";
+import {
+  addMedia,
+  mediaKeys,
+  moveProject,
+  newProject,
+  replaceSource,
+  shiftProject,
+  type Media,
+} from "./media";
 
 const describeFile = (src: string) => `about ${src}`;
 const bolt = newProject("collapseBolt", "Bolt", "main");
@@ -17,11 +25,10 @@ describe("addMedia", () => {
 
     expect(added.cover).toBe("b.webp");
     expect(added.media.map((item) => item.kind)).toEqual(["video", "image"]);
-    expect(added.media.map((item) => item.id)).toEqual([
-      "collapseBolt-media-01",
-      "collapseBolt-media-02",
+    expect(added.media).toMatchObject([
+      { id: "collapseBolt-media-01" },
+      { id: "collapseBolt-media-02", alt: "about b.webp" },
     ]);
-    expect(added.media[1].alt).toBe("about b.webp");
   });
 
   it("keeps a cover the project already has", () => {
@@ -34,7 +41,7 @@ describe("replaceSource", () => {
     const [video] = addMedia(bolt, ["a.mp4"], describeFile).media;
 
     const replaced = replaceSource(
-      { ...video, caption: "Kept", poster: "p.jpg", variant: "crop" },
+      { ...(video as Media), caption: "Kept", poster: "p.jpg", variant: "crop" },
       "b.webp",
       "B",
     );

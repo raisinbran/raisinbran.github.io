@@ -78,7 +78,9 @@ describe("savePortfolio", () => {
     {
       name: "archive caption",
       edit: (catalogs: Catalogs) =>
-        (catalogs.projects.projects[7].media[2].caption = "Deering Library, Evanston"),
+        Object.assign(catalogs.projects.projects[7].media[2], {
+          caption: "Deering Library, Evanston",
+        }),
       changes: {
         "data/projects-catalog.json": [
           '"caption": "Deering Library"',
@@ -125,6 +127,24 @@ describe("savePortfolio", () => {
     expect(page).toContain('<div class="project-prose"><p>Clip<a>It</a></p></div>');
     expect(page).not.toContain("alert");
     expect(read("data/projects-catalog.json")).not.toContain("alert");
+  });
+
+  // A text can stand between photos or move to another project, and only new text is cleaned.
+  it("writes a text between two galleries, cleaned unless it was already on the site", async () => {
+    const view = await loadPortfolio(folder);
+    const [first, second] = view.catalogs.projects.projects;
+    const body = first.bodyHtml;
+    second.media.splice(1, 0, { kind: "text", html: body });
+    second.media.push({ kind: "text", html: "<p>New<script>alert(1)</script></p>" });
+    first.bodyHtml = "";
+
+    expect((await savePortfolio(folder, view.revision, view.catalogs)).ok).toBe(true);
+
+    const page = read("engineeringdesign.html");
+    expect(page).toContain(
+      `</figure></div><div class="project-prose">${body}</div><div class="project-gallery" data-justified-gallery><figure`,
+    );
+    expect(page).toContain('</figure></div><div class="project-prose"><p>New</p></div></div>');
   });
 
   // A save after a pull in GitHub Desktop must not overwrite the pulled changes.

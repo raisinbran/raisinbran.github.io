@@ -310,7 +310,7 @@ describe("published photo management", () => {
       expect(renamed.ok).toBe(true);
       const { catalogs } = await loadPortfolio(folder);
       const sources = catalogs.projects.projects.flatMap((project) =>
-        project.media.map((media) => media.src),
+        project.media.map((media) => media.kind !== "text" && media.src),
       );
       expect(sources).toContain("photography/thumbnails/DSCF4154_fix.webp");
       expect(sources).not.toContain("photography/thumbnails/DSCF4154_crop.webp");

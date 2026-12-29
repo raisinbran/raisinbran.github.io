@@ -1,9 +1,18 @@
 import type { Catalogs } from "../../backend/api/api";
-import { isVideo, PLACE_PAGE, repairLibrary, usesByFile } from "../../shared/library";
+import {
+  isVideo,
+  PLACE_PAGE,
+  repairLibrary,
+  usesByFile,
+  type Page as LibraryPage,
+} from "../../shared/library";
 import { moveItem } from "../app/ItemList";
 
 export type Project = Catalogs["projects"]["projects"][number];
-export type Media = Project["media"][number];
+/** A photo, a video or a text of a project. */
+export type Item = Project["media"][number];
+export type TextItem = Extract<Item, { kind: "text" }>;
+export type Media = Exclude<Item, TextItem>;
 export type Place = Project["place"];
 
 /** The website file each place's projects are on, as Home cards link to it. */
@@ -25,8 +34,8 @@ export function newProject(id: string, title: string, place: Place): Project {
 }
 
 // Image ids never reach the page; they only need to be unique, such as "collapseArt-media-08".
-function newMediaId(project: Project): string {
-  const taken = project.media.map((media) => media.id);
+export function newMediaId(project: Project): string {
+  const taken = project.media.map((item) => (item.kind === "text" ? undefined : item.id));
   let id = "";
   for (let n = project.media.length + 1; !id || taken.includes(id); n++)
     id = `${project.id}-media-${String(n).padStart(2, "0")}`;
@@ -69,10 +78,11 @@ export function replaceSource(item: Media, src: string, alt: string): Media {
   return { ...item, src, alt, kind, poster: undefined, variant: undefined };
 }
 
-/** One key per row: the path, numbered because a project may use a file twice. */
-export function mediaKeys(media: Pick<Media, "src">[]): string[] {
+/** One key per item: the path or "text", numbered because a project may have a file or a text twice. */
+export function mediaKeys(items: ({ src: string } | TextItem)[]): string[] {
   const seen = new Map<string, number>();
-  return media.map(({ src }) => {
+  return items.map((item) => {
+    const src = "src" in item ? item.src : "text";
     const count = seen.get(src) ?? 0;
     seen.set(src, count + 1);
     return `${src}#${count}`;
@@ -118,17 +128,25 @@ export function moveProject(catalogs: Catalogs, from: number, to: number, place:
   );
   const next = { ...moved, home: { ...moved.home, blocks } };
 
-  const files = new Set([
-    project.cover,
-    project.bookmark?.image,
-    ...project.media.flatMap((m) => [m.src, m.poster]),
-  ]);
-  const oldPage = PLACE_PAGE[project.place];
-  const uses = usesByFile(next);
-  const items = next.library.items.map((item) =>
-    !files.has(item.src) || uses.get(item.src)?.some((use) => use.page === oldPage)
+  const files = [project.cover, project.bookmark?.image, ...filesOf(project.media)];
+  return leavePage(next, files, PLACE_PAGE[project.place]);
+}
+
+/** Every file that the items use. */
+export const filesOf = (items: Item[]): (string | undefined)[] =>
+  items.flatMap((item) => (item.kind === "text" ? [] : [item.src, item.poster]));
+
+/** Takes files that moved off `page` from that page in the Library, unless something there still uses them. */
+export function leavePage(
+  catalogs: Catalogs,
+  files: (string | undefined)[],
+  page: LibraryPage,
+): Catalogs {
+  const uses = usesByFile(catalogs);
+  const items = catalogs.library.items.map((item) =>
+    !files.includes(item.src) || uses.get(item.src)?.some((use) => use.page === page)
       ? item
-      : { ...item, pages: item.pages.filter((page) => page !== oldPage) },
+      : { ...item, pages: item.pages.filter((each) => each !== page) },
   );
-  return { ...next, library: repairLibrary({ ...next.library, items }, next) };
+  return { ...catalogs, library: repairLibrary({ ...catalogs.library, items }, catalogs) };
 }
