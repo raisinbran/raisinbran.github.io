@@ -122,10 +122,28 @@ function photoPriority(fig){
     video.addEventListener("pause",update);
     update();
     video.after(button);
+    if("sound" in video.dataset)addSoundButton(video,button,caption);
+  }
+  // Only a video whose sound was kept gets this. It starts silent, as browsers require of autoplay.
+  function addSoundButton(video,toggle,caption){
+    const button=document.createElement("button");
+    button.type="button";button.className="media-sound";
+    const update=()=>{
+      button.toggleAttribute("data-muted",video.muted);
+      button.setAttribute("aria-label",(video.muted?"Turn sound on":"Turn sound off")+(caption?": "+caption:""));
+    };
+    button.addEventListener("click",()=>{
+      const on=video.muted;
+      if(on)for(const other of mount.querySelectorAll("video"))other.muted=true;
+      video.muted=!on;
+    });
+    video.addEventListener("volumechange",update);
+    update();
+    toggle.after(button);
   }
   function updateVideos(project){
     for(const video of project.querySelectorAll("video")){
-      if(!project.open){video.pause();continue}
+      if(!project.open){video.pause();video.muted=true;continue}
       video.preload="metadata";
       if(!pausedByVisitor.has(video))play(video);
     }

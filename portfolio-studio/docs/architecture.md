@@ -52,11 +52,17 @@ A crop is measured inside the safe rectangle: the largest rectangle with the ori
 
 Adding a photo writes its image, `data/media-catalog.json` and the photography script in one save. Add and Edit Image need saved edits, because that save checks the files against the loaded revision, as every save does.
 
+## Videos
+
+`backend/video/clips.ts` converts chosen videos one after another, in a queue of their own: image jobs replace each other, so opening a photo would stop a video. Each clip gets a folder under `clips/` in the user data folder, holding both versions with and without sound, so ticking Keep sound needs no new work. `frontend/projects/ClipWindow.tsx` asks for the progress and plays the versions by the clip's id; it never sees a path. Choosing a version copies that one file into `video/<project>/`. Choosing, Cancel and closing the app delete the clip's folder, and the app stops ffmpeg before it quits.
+
+A media item with `sound` gets `data-sound` on the page, and `js/projects.js` then adds the sound button. An item without it generates the same page as before.
+
 ## Security
 
 The renderer runs in the OS sandbox with context isolation and no Node, and the app denies navigation and new windows. The sandbox stays on everywhere, because the app edits the owner's files. On Linux, running from source needs the one-time setup in `testing.md`.
 
-The renderer sees images only through the read-only `portfolio:` protocol, which serves image files from the website's image folders and nothing else.
+The renderer sees images only through the read-only `portfolio:` protocol, which serves image files from the website's image folders, and the versions of the videos being imported, by id.
 
 ## Private data
 

@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { importMedia } from "./media";
+import { importClip, importMedia, videoBytes } from "./media";
 
 let site: string;
 let source: string;
@@ -61,15 +61,6 @@ describe("importMedia", () => {
     ]);
   });
 
-  it("copies a video unchanged", async () => {
-    const file = original("clip.MP4", "video bytes");
-
-    const [added] = await importMedia(site, "engineering", "collapseBolt", [file], encode(""));
-
-    expect(added).toEqual({ kind: "video", src: "video/collapseBolt/clip.mp4" });
-    expect(read(added.src)).toBe("video bytes");
-  });
-
   it("refuses an unknown type and an unsafe id", async () => {
     const pdf = original("doc.pdf", "p");
     const image = original("a.jpg", "x");
@@ -85,5 +76,33 @@ describe("importMedia", () => {
     await expect(importMedia(site, "engineering", "../up", [image], encode(""))).rejects.toThrow(
       /not a valid/,
     );
+  });
+});
+
+describe("importClip", () => {
+  // The chosen version lies in a temporary folder under a name of Studio's own, so the page's path
+  // must come from the file the owner picked.
+  it("copies the version under the chosen file's name, and never over another", async () => {
+    const chosen = original("version.mp4", "small");
+    const other = original("other.mp4", "different");
+
+    const src = await importClip(site, "collapseBolt", "/phone/IMG #1.MOV", chosen);
+
+    expect(src).toBe("video/collapseBolt/IMG _1.mp4");
+    expect(read(src)).toBe("small");
+    expect(await importClip(site, "collapseBolt", "/phone/IMG #1.MOV", chosen)).toBe(src);
+    expect(await importClip(site, "collapseBolt", "/phone/IMG #1.MOV", other)).toBe(
+      "video/collapseBolt/IMG _1-2.mp4",
+    );
+    await expect(importClip(site, "../up", "a.mov", chosen)).rejects.toThrow(/not a valid/);
+  });
+});
+
+describe("videoBytes", () => {
+  it("counts each video once, and nothing that is missing or outside video/", async () => {
+    const src = await importClip(site, "collapseBolt", "a.mov", original("a.mp4", "12345"));
+    writeFileSync(path.join(site, "secret.txt"), "not a video");
+
+    expect(await videoBytes(site, [src, src, "video/gone.mp4", "video/../secret.txt"])).toBe(5);
   });
 });
