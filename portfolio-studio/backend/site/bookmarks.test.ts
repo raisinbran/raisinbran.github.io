@@ -304,6 +304,7 @@ describe("project bookmarks on the Home page", () => {
         const left = (selector: string) =>
           page.locator(selector).evaluate((element) => element.getBoundingClientRect().left);
         expect(await left(".site-section-description")).toBe(await left(".bookmarks--page"));
+        expect(await left(".footer-2026-identity")).toBe(await left(".bookmarks--page"));
         await expect.poll(() => room(row), { timeout: 10_000 }).toBeGreaterThan(1);
 
         await row.locator("a.bookmark:not(.bookmark--logo)").nth(1).click();
