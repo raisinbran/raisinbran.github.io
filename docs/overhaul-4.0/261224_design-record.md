@@ -2,7 +2,7 @@
 
 The fourth major overhaul of this website, with changes to Portfolio Studio where the site depends on them. This record holds the design decisions, the reasoning behind them, and what is still undecided. It is updated until the overhaul is complete.
 
-Last updated: 2026-12-29, about 2:15 PM Pacific. All times below are Pacific. The [overhaul plan](261224_overhaul-plan.md) gives the build order. Where the two differ, this record is newer.
+Last updated: 2026-12-29, about 2:25 PM Pacific. All times below are Pacific. The [overhaul plan](261224_overhaul-plan.md) gives the build order. Where the two differ, this record is newer.
 
 ## How to read and update this
 
@@ -54,7 +54,7 @@ The owner approved building on Dec 25.
 | Portfolio Studio can move projects between the main page and the archive, as an ongoing activity. | Which projects are current will keep changing. |
 | Photography is part of that page, not a page of its own. This replaces the Dec 24 choice to keep it separate, which the plan still shows. | No reason stated. |
 | Older work is grouped as "Archival Work", one slim bookmark per project. The name must be editable in Studio. "Before 2017" is not used. | Chosen over a grid of cards. "Before 2017" was never asked for. |
-| "Archival Work" stands on a dark strip over its bookmarks, with white text (Dec 29). The tone, `#1f2a30`, was chosen while building, not by the owner. | It "should be a darker bg". |
+| "Archival Work" is a small label on the page's light background, with no strip of its own, on computers, tablets and phones (Dec 29). This replaces the dark strip asked for earlier that day. | The dark one "calls too much attention to it". |
 | Engineering, Photography and Archival Work have a slightly wider gap between them. | To show they are separate groups. |
 | The Photography bookmark sits left of Archival Work. Its title has no arrow (Dec 29). | No reason stated. |
 | Nothing blank and no placeholder is on the live site (Dec 29). A check stops a pull request in which an Active project has no title, picture or content, or still has placeholder text. | The owner's rule. New projects are Active by default, so an empty one could be published by accident. |
@@ -356,3 +356,4 @@ Read while comparing the project area and long-project navigation:
 | 2026-12-29 | Added the dark Archival Work strip and the rule for rows in Studio. Opened the phone version again, and the picture and cards at launch. |
 | 2026-12-29 | Decided: the phone keeps its list, shorter and apart from the page; the launch does not wait for newer projects; nothing blank on the live site. Added the comparison of phone and computer. |
 | 2026-12-29 | Decided: no large name above the row on computers and tablets. Opened the phone layout again, with two new drawings and measured edges. |
+| 2026-12-29 | The dark Archival Work strip is withdrawn, and the light label is back. |
