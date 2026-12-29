@@ -25,7 +25,7 @@ async function render(file: string, keep?: HiddenKind[], format: PhotoOutputForm
     settings: {
       rights: { author: "Owner", copyright: "(c) Owner", usageTerms: "Ask" },
       watermark: { text: "Owner" },
-      protect: { images: ["corner", "copyright", "ai"] },
+      protect: { images: ["corner", "copyright", "ai"], videos: [] },
     },
     fontFile: path.resolve(import.meta.dirname, "../../assets/fonts/LiberationSans-Bold.ttf"),
     siteFolder: repositoryDir,

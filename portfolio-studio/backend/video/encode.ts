@@ -1,19 +1,32 @@
+// Over 400 lines, because everything that starts ffmpeg stays together.
 import { spawn } from "node:child_process";
 import { link, mkdtemp, rm, stat } from "node:fs/promises";
 import path from "node:path";
-import { HIDDEN_KINDS } from "../../shared/hidden";
-import type { HiddenKind } from "../api/api";
+import { PROTECTIONS } from "../../shared/protections";
+import { DEFAULT_FRAME_RATE, DEFAULT_VIDEO_SIZE } from "../../shared/sizes";
+import type { Corner, HiddenKind, Protection } from "../api/api";
+import type { VideoMarks } from "../imaging/video-marks";
+import { cornerInXmp, marksInXmp, rightsInXmp } from "../imaging/xmp";
+import { readXmp } from "./xmp-box";
 
-/** The one setting every clip gets (plan section 3.1, decision 13, not yet confirmed). */
+/** For the smaller version, whose size and frame rate the owner chooses. */
 export const VIDEO_SETTINGS = {
-  longSide: 1280,
-  fps: 30,
+  longSide: DEFAULT_VIDEO_SIZE,
+  fps: DEFAULT_FRAME_RATE,
   crf: 23,
   preset: "slow",
-  maxRate: "2500k",
-  bufferSize: "5000k",
+  /** In kbit/s at 1280 × 720 and 30 fps. A larger or faster video may use more in proportion. */
+  maxRate: 2500,
   audioRate: "128k",
 } as const;
+
+/** For a video that keeps its size but needs a new conversion, close to the look of its source. */
+const FULL_SIZE = { crf: 18, preset: "medium" } as const;
+
+export interface Size {
+  width: number;
+  height: number;
+}
 
 export interface VideoInfo {
   /** In seconds; 0 when the file does not say. */
@@ -21,6 +34,8 @@ export interface VideoInfo {
   codec: string;
   pixelFormat: string;
   hdr: boolean;
+  /** Whether its colors are stored as HD video does. */
+  hd: boolean;
   /** As shown, so a clip filmed upright is taller than wide. */
   width: number;
   height: number;
@@ -32,21 +47,32 @@ export interface VideoInfo {
   /** Such as "aac, stereo, 128 kb/s", or null without a sound track. */
   audio: string | null;
   /** What the file says besides its picture and sound. */
-  hidden: HiddenKind[];
+  hidden: string[];
   /** The part of that which can be copied to another file. */
   tags: VideoTag[];
+  /** What Studio put on the file earlier, and any copyright or notice from elsewhere. */
+  protections: Protection[];
+  /** Where Studio drew the corner watermark. */
+  corner?: Corner;
   /** False for no sound track and for a silent one, so Keep sound has nothing to keep. */
   hasSound: boolean;
 }
 
 export interface VideoTag {
-  kind: HiddenKind;
+  kind: HiddenKind | "rights";
   name: string;
   value: string;
 }
 
 export interface EncodeOptions {
   keepSound?: boolean;
+  /** Laid over every frame. Only a new conversion can hold them. */
+  marks?: VideoMarks;
+  /** Of the smaller version; null keeps the source's own. */
+  longSide?: number | null;
+  fps?: number | null;
+  /** Keeps the size, the frame rate and more of the detail. */
+  fullSize?: boolean;
   signal?: AbortSignal;
   /** Called with 0 to 1 while ffmpeg works. */
   onProgress?: (fraction: number) => void;
@@ -98,6 +124,8 @@ export async function probeVideo(
   const description = video.slice(video.indexOf(" Video: ") + 8).replace(/\([^()]*\/ 0x\w+\)/, "");
   const [codec, pixelFormat] = description.split(/, (?![^()]*\))/);
   const [, width, height] = /, (\d+)x(\d+)/.exec(description) ?? [];
+  if (!width) throw unreadable();
+  const older = /smpte170m|bt470|bt601/.test(description);
   // "displaymatrix" before ffmpeg 8, "Display Matrix" since.
   const turned = /display ?matrix: rotation of -?(90|270)\.00/i.test(log);
   const time = /Duration: (\d+):(\d+):(\d+(?:\.\d+)?)/.exec(log);
@@ -120,6 +148,7 @@ export async function probeVideo(
     codec: codec.split(" ")[0],
     pixelFormat: pixelFormat?.split("(")[0] ?? "",
     hdr: /smpte2084|arib-std-b67/.test(video),
+    hd: /bt709/.test(description) || (!older && Math.max(Number(width), Number(height)) >= 1280),
     width: Number(turned ? height : width),
     height: Number(turned ? width : height),
     fps: Number(/, ([\d.]+) fps/.exec(description)?.[1]) || null,
@@ -134,7 +163,7 @@ export async function probeVideo(
           .filter(Boolean)
           .join(", ")
       : null,
-    ...hiddenData(log),
+    ...hiddenData(log, await readXmp(file)),
     hasSound,
   };
 }
@@ -143,7 +172,8 @@ export async function probeVideo(
 const TECHNICAL_TAGS =
   /^(major_brand|minor_version|compatible_brands|encoder|handler_name|vendor_id|duration)$/i;
 
-function kindOf(tag: string): HiddenKind | null {
+function kindOf(tag: string): VideoTag["kind"] | null {
+  if (/(^|\.)(copyright|artist|author|license|terms_of_use)(-|$)/i.test(tag)) return "rights";
   if (/location|gps/i.test(tag)) return "place";
   if (/^date$|creation_?(time|date)/i.test(tag)) return "date";
   if (/make|model|software|camera|lens/i.test(tag)) return "camera";
@@ -151,8 +181,11 @@ function kindOf(tag: string): HiddenKind | null {
 }
 
 /** Tags of the whole file can be copied. Those of one track, such as a timecode, cannot. */
-function hiddenData(log: string): Pick<VideoInfo, "hidden" | "tags"> {
-  const kinds = new Set<HiddenKind>();
+function hiddenData(
+  log: string,
+  xmp: string,
+): Pick<VideoInfo, "hidden" | "tags" | "protections" | "corner"> {
+  const kinds = new Set<string>();
   const tags: VideoTag[] = [];
   let inTags = false;
   let wholeFile = true;
@@ -179,8 +212,14 @@ function hiddenData(log: string): Pick<VideoInfo, "hidden" | "tags"> {
     }
   }
   const names = new Set(tags.map(({ name }) => name));
+  const found = [...marksInXmp(xmp), ...rightsInXmp(xmp)];
+  if (found.some((each) => each === "copyright" || each === "ai")) kinds.add("rights");
+  if (tags.some(({ name }) => /copyright/i.test(name))) found.push("copyright");
+  if (tags.some(({ name }) => /terms_of_use/i.test(name))) found.push("ai");
   return {
-    hidden: HIDDEN_KINDS.filter((kind) => kinds.has(kind)),
+    hidden: ["place", "date", "camera", "rights", "other"].filter((kind) => kinds.has(kind)),
+    protections: PROTECTIONS.filter((each) => found.includes(each)),
+    corner: cornerInXmp(xmp),
     // ffmpeg lists some tags twice, the second time with a language, such as "location-eng".
     tags: tags.filter(
       ({ name }) =>
@@ -195,9 +234,49 @@ export function canKeepOriginal(info: VideoInfo): boolean {
 }
 
 /** The long side is capped without enlarging, and both sides stay even as 4:2:0 requires. */
-const SCALE =
-  `scale=w='if(gte(iw,ih),trunc(min(${VIDEO_SETTINGS.longSide},iw)/2)*2,-2)'` +
-  `:h='if(gte(iw,ih),-2,trunc(min(${VIDEO_SETTINGS.longSide},ih)/2)*2)'`;
+export function sizeWithin({ width, height }: Size, longSide: number): Size {
+  const long = Math.floor(Math.min(longSide, Math.max(width, height)) / 2) * 2;
+  const other = (short: number, whole: number) =>
+    Math.max(2, Math.round((long * short) / whole / 2) * 2);
+  return width >= height
+    ? { width: long, height: other(height, width) }
+    : { width: other(width, height), height: long };
+}
+
+const scaleTo = ({ width, height }: Size) => `scale=${width}:${height}`;
+
+/** ffmpeg's inputs and filters for a picture of this size with these marks over it. */
+function pictureArgs(size: Size, marks?: VideoMarks): { inputs: string[]; args: string[] } {
+  if (!marks?.corner && !marks?.tint)
+    return { inputs: [], args: ["-map", "0:V:0", "-vf", scaleTo(size)] };
+  const { corner, tint } = marks;
+  const inputs: string[] = [];
+  // The number that ffmpeg gives the file, after the video itself.
+  const add = (file: string) => inputs.push(...input(file)) / input(file).length;
+  const steps = [`[0:V:0]${scaleTo(size)},format=yuv420p[picture]`];
+  if (tint) {
+    // The tint goes into the two color planes alone, so no brightness changes.
+    const half = scaleTo({ width: size.width / 2, height: size.height / 2 });
+    steps.push(
+      "[picture]extractplanes=y+u+v[y][u][v]",
+      `[${add(tint.u)}:v]${half},format=gray[tu]`,
+      `[${add(tint.v)}:v]${half},format=gray[tv]`,
+      "[u][tu]blend=all_mode=grainmerge[um]",
+      "[v][tv]blend=all_mode=grainmerge[vm]",
+      "[y][um][vm]mergeplanes=0x001020:yuv420p[picture]",
+    );
+  }
+  if (corner) {
+    // Marks are drawn for at most `MARKS_LONG_SIDE`, and grow with a larger picture.
+    const grow = size.width / marks.width;
+    const [left, top] = [corner.left, corner.top].map((value) => Math.round(value * grow));
+    steps.push(
+      `[${add(corner.file)}:v]scale=iw*${grow}:ih*${grow}[corner]`,
+      `[picture][corner]overlay=${left}:${top}:format=yuv420[picture]`,
+    );
+  }
+  return { inputs, args: ["-filter_complex", steps.join(";"), "-map", "[picture]"] };
+}
 
 /**
  * Writes the smaller copy to `output`, which must be a new `.mp4`. Location and other hidden data
@@ -212,14 +291,59 @@ export async function optimizeVideo(
   const info = await usable(ffmpeg, source, options.signal);
   const sound = options.keepSound && info.hasSound;
   const s = VIDEO_SETTINGS;
-  await write(ffmpeg, source, output, info, options, [
-    ...["-map", "0:V:0", "-vf", SCALE, "-fpsmax", String(s.fps)],
-    ...["-c:v", "libx264", "-profile:v", "high", "-pix_fmt", "yuv420p"],
-    ...["-preset", s.preset, "-crf", String(s.crf)],
-    ...["-maxrate", s.maxRate, "-bufsize", s.bufferSize],
-    ...(sound ? ["-map", "0:a:0", "-c:a", "aac", "-b:a", s.audioRate, "-ac", "2"] : []),
-    ...["-movflags", "+faststart", "-f", "mp4"],
-  ]);
+  const { fullSize, marks, longSide = s.longSide, fps = s.fps } = options;
+  const { preset, crf } = fullSize ? FULL_SIZE : s;
+  const size = sizeWithin(info, fullSize ? Infinity : (longSide ?? Infinity));
+  const rate = Math.min(fps ?? Infinity, info.fps ?? DEFAULT_FRAME_RATE);
+  const more = Math.max(1, (size.width * size.height) / (1280 * 720)) * Math.max(1, rate / 30);
+  const maxRate = Math.round(s.maxRate * more);
+  const picture = pictureArgs(size, marks);
+  const audio = fullSize && info.audioCodec === "aac" ? ["copy"] : ["aac", "-b:a", s.audioRate];
+  await write(
+    ...([ffmpeg, source, output, info, options] as const),
+    [
+      ...picture.args,
+      ...["-c:v", "libx264", "-profile:v", "high", "-pix_fmt", "yuv420p"],
+      ...["-preset", preset, "-crf", String(crf)],
+      ...(fullSize
+        ? []
+        : [
+            ...(fps ? ["-fpsmax", String(fps)] : []),
+            ...["-maxrate", `${maxRate}k`, "-bufsize", `${2 * maxRate}k`],
+          ]),
+      ...(sound ? ["-map", "0:a:0", "-c:a", ...audio] : []),
+      ...(sound && audio[0] === "aac" ? ["-ac", "2"] : []),
+      ...["-movflags", "+faststart", "-f", "mp4"],
+    ],
+    picture.inputs,
+  );
+}
+
+/** The marks need no more detail than this, and drawing them takes long on a larger picture. */
+const MARKS_LONG_SIDE = 1920;
+const SAMPLES = 5;
+
+/** Writes a few frames from all over the video as raw red, green and blue, and says their size. */
+export async function sampleFrames(
+  ffmpeg: string,
+  source: string,
+  output: string,
+  info: Size & Pick<VideoInfo, "duration">,
+  signal?: AbortSignal,
+): Promise<Size> {
+  const size = sizeWithin(info, MARKS_LONG_SIDE);
+  const spread = info.duration ? `,fps=${(SAMPLES / info.duration).toFixed(6)}` : "";
+  const { code } = await run(
+    ffmpeg,
+    [
+      ...["-n", ...input(source), "-map", "0:V:0", "-vf", scaleTo(size) + spread],
+      ...["-frames:v", String(SAMPLES), "-pix_fmt", "rgb24", "-f", "rawvideo", `file:${output}`],
+    ],
+    signal,
+  );
+  signal?.throwIfAborted();
+  if (code !== 0) throw new Error(`${path.basename(source)} could not be converted`);
+  return size;
 }
 
 /**
@@ -245,6 +369,8 @@ export async function stripVideo(
   ]);
 }
 
+const isOwn = ({ name }: VideoTag) => name === "copyright" || name === "artist";
+
 /** Copies a finished file to `output`, adding `tags`. The two need the same extension. */
 export async function tagVideo(
   ffmpeg: string,
@@ -257,18 +383,20 @@ export async function tagVideo(
   await write(ffmpeg, source, output, { duration: 0 }, { signal }, [
     ...["-map", "0", "-c", "copy"],
     ...tags.flatMap(({ name, value }) => ["-metadata", `${name}=${value}`]),
-    // An MP4 takes only a few names without this, and drops the rest without a word.
-    ...(mp4 ? ["-movflags", "+faststart+use_metadata_tags", "-f", "mp4"] : ["-f", "webm"]),
+    // An MP4 takes only a few names without this, and drops the rest without a word. With it, fewer
+    // programs find the ones it does take.
+    ...(mp4
+      ? ["-movflags", tags.every(isOwn) ? "+faststart" : "+faststart+use_metadata_tags"]
+      : []),
+    ...["-f", mp4 ? "mp4" : "webm"],
   ]);
 }
 
-/** The kinds of hidden data in a file, without the slower look at its sound. */
-export async function videoHidden(
-  ffmpeg: string,
-  file: string,
-  signal?: AbortSignal,
-): Promise<HiddenKind[]> {
-  return hiddenData((await run(ffmpeg, input(file), signal)).log).hidden;
+/** What a file says besides its picture and sound, without the slower look at its sound. */
+export async function videoNotes(ffmpeg: string, file: string, signal?: AbortSignal) {
+  const { log } = await run(ffmpeg, input(file), signal);
+  const { hidden, protections, corner } = hiddenData(log, await readXmp(file));
+  return { hidden, protections, corner };
 }
 
 /** Writes one frame, for a clip the window cannot play. */
@@ -276,11 +404,13 @@ export async function stillImage(
   ffmpeg: string,
   source: string,
   output: string,
+  size: Size,
   signal?: AbortSignal,
 ): Promise<void> {
+  const scale = scaleTo(sizeWithin(size, VIDEO_SETTINGS.longSide));
   const { code } = await run(
     ffmpeg,
-    ["-n", ...input(source), "-map", "0:V:0", "-vf", SCALE, "-frames:v", "1", `file:${output}`],
+    ["-n", ...input(source), "-map", "0:V:0", "-vf", scale, "-frames:v", "1", `file:${output}`],
     signal,
   );
   if (code !== 0) throw new Error(`${path.basename(source)} could not be converted`);
@@ -307,6 +437,7 @@ async function write(
   info: Pick<VideoInfo, "duration">,
   { signal, onProgress }: EncodeOptions,
   args: string[],
+  moreInputs: string[] = [],
 ): Promise<void> {
   const taken = () => new Error(`${path.basename(output)} already exists`);
   if (await stat(output).catch(() => null)) throw taken();
@@ -320,6 +451,7 @@ async function write(
       [
         ...["-n", "-progress", "pipe:1", "-nostats"],
         ...input(source),
+        ...moreInputs,
         ...["-map_metadata", "-1", "-map_chapters", "-1"],
         ...args,
         `file:${temporary}`,

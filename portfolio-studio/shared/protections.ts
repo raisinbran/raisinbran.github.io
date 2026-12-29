@@ -18,6 +18,9 @@ export const PROTECTION_HINTS: Record<Protection, string> = {
 
 export const PROTECTIONS = Object.keys(PROTECTION_LABELS) as Protection[];
 
+/** Those in the picture itself, which only a conversion can add. */
+export const VISIBLE_MARKS: Protection[] = ["corner", "tiled"];
+
 export const CORNER_LABELS: Record<Corner, string> = {
   "bottom-right": "Bottom right",
   "bottom-left": "Bottom left",
@@ -44,5 +47,5 @@ export function protectionList(found: Protection[]): string {
 /** Why a protection that was asked for is not on the finished image. */
 export const MISSING_REASONS: Partial<Record<Protection, string>> = {
   corner: "too small to fit",
-  tiled: "too dark or too bright to hold it",
+  tiled: "the picture cannot hold it",
 };

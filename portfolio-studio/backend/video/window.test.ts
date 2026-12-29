@@ -28,7 +28,8 @@ let root: string;
 const inside = (...names: string[]) => path.join(root, ...names);
 beforeEach(() => {
   root = mkdtempSync(path.join(os.tmpdir(), "portfolio-studio-import-"));
-  for (const entry of ["data", "js", "index.html", "engineeringdesign.html", "creativedesign.html"])
+  const pages = ["index.html", "engineeringdesign.html", "creativedesign.html"];
+  for (const entry of ["assets", "data", "js", ...pages])
     cpSync(path.join(repositoryDir, entry), inside("site", entry), { recursive: true });
   mkdirSync(inside("user"));
   writeFileSync(inside("user/settings.json"), JSON.stringify({ folder: inside("site") }));
@@ -73,7 +74,7 @@ it("plays both versions, and puts only the chosen one in the website folder", as
   try {
     await window.getByText("1 of 3").waitFor();
     const keepSound = window.getByLabel("Keep sound");
-    await keepSound.waitFor({ timeout: 40_000 });
+    await keepSound.waitFor({ timeout: 90_000 });
     expect(existsSync(inside("site/video"))).toBe(false);
     await expect
       .poll(
@@ -95,18 +96,34 @@ it("plays both versions, and puts only the chosen one in the website folder", as
     expect(await keepSound.isChecked()).toBe(false);
     await keepSound.check();
     expect((await row("Sound"))[3]).toMatch(/^AAC, stereo/);
-    expect((await row("Hidden data")).slice(1)).toEqual(["Place, camera", "None", "None"]);
+    expect((await row("Hidden data")).slice(1)).toEqual(["Place, camera", "Rights", "Rights"]);
     await window.getByLabel("Camera", { exact: true }).check();
     await expect
       .poll(async () => (await row("Hidden data")).slice(1), SLOW)
-      .toEqual(["Place, camera", "Camera", "Camera"]);
+      .toEqual(["Place, camera", "Camera, rights", "Camera, rights"]);
+    // The smaller size and rate are only where it starts.
+    await window.getByRole("combobox", { name: "Resolution" }).selectOption("Original size");
+    await expect
+      .poll(async () => (await row("Resolution")).slice(3), { timeout: 90_000 })
+      .toEqual(["1920 × 1080"]);
+    await window.getByRole("combobox", { name: "Resolution" }).selectOption("Up to 1280 px (rec)");
+    await expect.poll(async () => (await row("Resolution")).slice(3), SLOW).toEqual(["1280 × 720"]);
+    // Moving a visible mark needs a conversion, during which the players make room for its progress.
+    await window.getByLabel("Watermark corner").selectOption("Top left");
+    await window.getByRole("progressbar").waitFor(SLOW);
+    await expect
+      .poll(async () => (await row("Protections")).slice(2), { timeout: 90_000 })
+      .toEqual(Array(2).fill("Corner and tiled watermark, copyright, AI notice"));
+    expect((await row("Hidden data"))[3]).toBe("Camera, rights");
+    await window.getByText("Converted again for the watermark").waitFor();
+    await window.locator("video").nth(1).waitFor();
     await window.getByRole("button", { name: "Use smaller" }).click();
 
     await window.getByText("damaged.mp4 could not be read as a video").waitFor();
     await window.getByRole("button", { name: "Close" }).click();
 
     await window.getByText("3 of 3").waitFor();
-    await keepSound.waitFor({ timeout: 40_000 });
+    await keepSound.waitFor({ timeout: 90_000 });
     expect(await keepSound.isDisabled()).toBe(true);
     await window.getByRole("button", { name: "Cancel" }).click();
     await window.waitFor({ state: "detached" });
@@ -122,13 +139,15 @@ it("plays both versions, and puts only the chosen one in the website folder", as
   expect(added[0].src).toMatch(/^video\/\w+\/bridge test\.mp4$/);
   expect(readdirSync(path.dirname(inside("site", added[0].src)))).toEqual(["bridge test.mp4"]);
   expect(await probeVideo(FFMPEG, inside("site", added[0].src))).toMatchObject({
-    ...{ hasSound: true, hidden: ["camera"] },
+    ...{ hasSound: true, hidden: ["camera", "rights"] },
+    protections: ["corner", "tiled", "copyright", "ai"],
+    corner: "top-left",
   });
   expect(readFileSync(inside("site/engineeringdesign.html"), "utf8")).toContain(
     `data-sound><source src="${added[0].src}"`,
   );
   expect(existsSync(inside("user/clips"))).toBe(false);
-}, 120_000);
+}, 240_000);
 
 it("stops converting and deletes its files when Studio closes", async () => {
   const { studio, page } = await importInStudio([
@@ -141,7 +160,7 @@ it("stops converting and deletes its files when Studio closes", async () => {
 
   expect(existsSync(inside("user/clips"))).toBe(false);
   expect(existsSync(inside("site/video"))).toBe(false);
-}, 90_000);
+}, 180_000);
 
 // The Library plays the file it is about to replace, which Windows would refuse to move.
 it("optimizes a video of the site in its place, once edits are saved", async () => {
@@ -170,7 +189,7 @@ it("optimizes a video of the site in its place, once edits are saved", async () 
 
     await optimize.click();
     const keepSound = page.getByLabel("Keep sound");
-    await keepSound.waitFor({ timeout: 40_000 });
+    await keepSound.waitFor({ timeout: 90_000 });
     expect(await keepSound.isChecked()).toBe(false);
     await keepSound.check();
     await page.getByRole("button", { name: "Use smaller" }).click();
@@ -178,7 +197,7 @@ it("optimizes a video of the site in its place, once edits are saved", async () 
     await expect.poll(loaded, { timeout: 10_000 }).toBe(1280);
 
     await optimize.click();
-    await keepSound.waitFor({ timeout: 40_000 });
+    await keepSound.waitFor({ timeout: 90_000 });
     expect(await keepSound.isChecked()).toBe(true);
     await page.getByRole("button", { name: "Cancel" }).click();
   } finally {
@@ -188,12 +207,11 @@ it("optimizes a video of the site in its place, once edits are saved", async () 
   expect(statSync(inside("trashed.mp4")).size).toBe(size);
   expect(statSync(inside("site", src)).size).toBeLessThan(size);
   expect(catalogMedia().filter((item) => item.sound)).toMatchObject([{ src }]);
-}, 120_000);
+}, 240_000);
 
 // An image used to go straight into the website folder, resized and stripped without a word.
 it("shows what importing changes in an image before anything enters the website folder", async () => {
   const photo = path.join(repositoryDir, "images/PCJPB/IMG_0355_edit.jpg");
-  cpSync(path.join(repositoryDir, "assets"), inside("site/assets"), { recursive: true });
   const clip = makeTestClip(inside("clip.mp4"));
   const { studio, page } = await importInStudio([clip, photo]);
   try {
@@ -210,6 +228,8 @@ it("shows what importing changes in an image before anything enters the website 
     ]);
     expect(existsSync(inside("site/images"))).toBe(false);
 
+    // At 600 px there is no smaller size to choose.
+    expect(await window.getByRole("combobox", { name: "Resolution" }).isDisabled()).toBe(true);
     // The warning must reach someone who uses only the keyboard.
     await window.getByLabel("Other", { exact: true }).check();
     await expect.poll(async () => (await row("Website image"))[4], SLOW).toBe("Rights, other");
@@ -236,14 +256,13 @@ it("shows what importing changes in an image before anything enters the website 
   const added = catalogMedia().filter((item) => /IMG_0355_edit\.webp$/.test(item.src));
   expect(added).toHaveLength(1);
   expect(existsSync(inside("site", added[0].src))).toBe(true);
-}, 90_000);
+}, 180_000);
 
 // Add publishes the render the editor holds. Measuring the other drafts must not take it away.
 it("shows the changes in the Photo Editor and Add all drafts, and still adds one photo", async () => {
   const photos = ["IMG_0355_edit.jpg", "IMG_1242_edit.jpg"].map((name) =>
     path.join(repositoryDir, "images/PCJPB", name),
   );
-  cpSync(path.join(repositoryDir, "assets"), inside("site/assets"), { recursive: true });
   mkdirSync(inside("site/images"));
   const { studio, page } = await openStudio();
   try {
@@ -294,4 +313,4 @@ it("shows the changes in the Photo Editor and Add all drafts, and still adds one
   const [added] = Object.values<{ recipe: Recipe }>(stored.originals);
   expect(added.recipe).toMatchObject({ corner: "top-left", protect: ["tiled", "copyright", "ai"] });
   expect(stored.drafts).toMatchObject([{ recipe: { corner: "bottom-left" } }]);
-}, 90_000);
+}, 180_000);

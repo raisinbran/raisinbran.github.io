@@ -1,5 +1,5 @@
 // Over 200 lines because the color math of the tiled watermark belongs in one place.
-import sharp, { type OutputInfo } from "sharp";
+import sharp, { type OutputInfo, type Sharp } from "sharp";
 import { drawText } from "./marks";
 
 /**
@@ -21,6 +21,7 @@ const ANGLE = -19;
 /** The text's size as a share of the long side. */
 export const TILE_SIZE = 0.024;
 const MIN_SIZE = 22;
+const TINT_LONG_SIDE = 2000;
 
 // Shares of red, green and blue in the brightness seen, for linear light, and in the stored one.
 const SEEN = [0.2126, 0.7152, 0.0722];
@@ -89,8 +90,9 @@ export async function tilePattern(
   height: number,
   text: string,
   fontFile: string,
+  textSize = TILE_SIZE,
 ): Promise<Plane> {
-  const size = Math.max(MIN_SIZE, Math.round(Math.max(width, height) * TILE_SIZE));
+  const size = Math.max(MIN_SIZE, Math.round(Math.max(width, height) * textSize));
   const letters = await drawText(text, size, fontFile);
   const pad = 2;
   const tile = await sharp(letters.data, {
@@ -201,18 +203,29 @@ export function tintFor(
 
   const direction = [plane(), plane(), plane()] as [Plane, Plane, Plane];
   let amount = plane();
-  for (let index = 0; index < pixels; index++) {
-    const color = base.map((values) => values[index]) as Color;
-    const tint = tintDirection(color);
-    const visibility = tintVisibility(color, tint);
-    const hidden = (Math.sqrt(Math.max(0, detail[index])) * visibility * 0.32) ** 2;
-    const wanted = (STRENGTH.target / visibility) * (1 + hidden) ** 0.35;
-    // A large step in a dim channel is no longer in balance with the other two.
-    const balanced = Math.min(
-      ...tint.map((value, channel) => (0.3 * color[channel] + 5) / Math.max(Math.abs(value), 0.05)),
-    );
-    amount[index] = Math.min(balanced, STRENGTH.most, Math.max(STRENGTH.least, wanted));
-    tint.forEach((value, channel) => (direction[channel][index] = value));
+  // The blurred photo hardly changes from one pixel to the next, so one in four stands for all.
+  for (let y = 0; y < height; y += 2) {
+    for (let x = 0; x < width; x += 2) {
+      const index = y * width + x;
+      const color = base.map((values) => values[index]) as Color;
+      const tint = tintDirection(color);
+      const visibility = tintVisibility(color, tint);
+      const hidden = (Math.sqrt(Math.max(0, detail[index])) * visibility * 0.32) ** 2;
+      const wanted = (STRENGTH.target / visibility) * (1 + hidden) ** 0.35;
+      // A large step in a dim channel is no longer in balance with the other two.
+      const balanced = Math.min(
+        ...tint.map(
+          (value, channel) => (0.3 * color[channel] + 5) / Math.max(Math.abs(value), 0.05),
+        ),
+      );
+      const strength = Math.min(balanced, STRENGTH.most, Math.max(STRENGTH.least, wanted));
+      for (let row = index; row <= index + width && row < pixels; row += width) {
+        for (let at = row; at <= row + 1 && at < row - x + width; at++) {
+          amount[at] = strength;
+          for (let channel = 0; channel < 3; channel++) direction[channel][at] = tint[channel];
+        }
+      }
+    }
   }
   amount = soften(amount, 6);
 
@@ -245,18 +258,74 @@ export function addTint(data: Buffer, channels: number, tint: [Plane, Plane, Pla
   return marked;
 }
 
-/** Whether the finished file still shows the tint, which black, white and compression can erase. */
-export async function tintHeld(
+/**
+ * The tint of an image of any size. It is worked out on at most `TINT_LONG_SIDE` pixels and spread
+ * over a larger image, because its planes would not fit in memory for a whole camera original.
+ */
+export async function tintOf(
+  image: { data: Buffer; info: OutputInfo },
+  text: string,
+  font: string,
+) {
+  const { width, height, channels } = image.info;
+  const shrunk = (source: Sharp) =>
+    source
+      .resize(TINT_LONG_SIDE, TINT_LONG_SIDE, { fit: "inside", withoutEnlargement: true })
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+  const { data, info } =
+    Math.max(width, height) > TINT_LONG_SIDE
+      ? await shrunk(sharp(image.data, { raw: { width, height, channels } }))
+      : image;
+  const tint = tintFor(data, info, await tilePattern(info.width, info.height, text, font));
+  return {
+    add: () =>
+      info.width === width ? addTint(data, channels, tint) : spreadTint(image, tint, info),
+    /** Whether the finished file still shows it, which black, white and compression can prevent. */
+    held: async (file: Buffer) => {
+      const after = await shrunk(sharp(file).removeAlpha());
+      return tintStays(data, info.width, channels, tint, after.data, after.info.channels);
+    },
+  };
+}
+
+/** Adds the tint of a smaller copy, `from`, to the whole image. */
+function spreadTint(
+  { data, info: { width, height, channels } }: { data: Buffer; info: OutputInfo },
+  tint: [Plane, Plane, Plane],
+  from: OutputInfo,
+): Buffer {
+  const marked = Buffer.from(data);
+  for (let y = 0; y < height; y++) {
+    const v = Math.max(0, Math.min(from.height - 1.001, ((y + 0.5) * from.height) / height - 0.5));
+    const row = Math.floor(v);
+    for (let x = 0; x < width; x++) {
+      const u = Math.max(0, Math.min(from.width - 1.001, ((x + 0.5) * from.width) / width - 0.5));
+      const left = Math.floor(u);
+      const at = row * from.width + left;
+      const [right, down] = [u - left, v - row];
+      for (let channel = 0; channel < 3; channel++) {
+        const plane = tint[channel];
+        const upper = plane[at] * (1 - right) + plane[at + 1] * right;
+        const lower = plane[at + from.width] * (1 - right) + plane[at + from.width + 1] * right;
+        const index = (y * width + x) * channels + channel;
+        const value = data[index] + upper * (1 - down) + lower * down;
+        marked[index] = Math.max(0, Math.min(255, Math.round(value)));
+      }
+    }
+  }
+  return marked;
+}
+
+/** Whether `after` still shows the tint that was added to `before`. */
+export function tintStays(
   before: Buffer,
   width: number,
   channels: number,
   tint: [Plane, Plane, Plane],
-  file: Buffer,
-): Promise<boolean> {
-  const { data, info } = await sharp(file)
-    .removeAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
+  after: Buffer,
+  afterChannels: number,
+): boolean {
   const across = Math.ceil(width / BLOCK);
   const blocks = Array.from({ length: across * Math.ceil(tint[0].length / width / BLOCK) }, () => ({
     together: 0,
@@ -269,7 +338,7 @@ export async function tintHeld(
     for (let channel = 0; channel < 3; channel++) {
       const added = tint[channel][index];
       block.together +=
-        added * (data[index * info.channels + channel] - before[index * channels + channel]);
+        added * (after[index * afterChannels + channel] - before[index * channels + channel]);
       block.own += added * added;
     }
     block.count++;

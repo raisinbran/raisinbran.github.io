@@ -10,7 +10,14 @@ import {
   Tooltip,
 } from "@mantine/core";
 import { useEffect, useRef, useState } from "react";
-import type { ClipHandle, ClipReady, ClipVersion, HiddenKind } from "../../backend/api/api";
+import type { ClipHandle, ClipChoices, ClipReady, ClipVersion } from "../../backend/api/api";
+import { VISIBLE_MARKS } from "../../shared/protections";
+import {
+  DEFAULT_FRAME_RATE,
+  DEFAULT_VIDEO_SIZE,
+  FRAME_RATES,
+  VIDEO_SIZES,
+} from "../../shared/sizes";
 import {
   CLIP_LIMITS,
   clipFile,
@@ -23,6 +30,8 @@ import { Choice, Choices } from "../app/Choices";
 import { FactsTable } from "../app/FactsTable";
 import { call, runShowingErrors } from "../app/portfolio";
 import { KeepHidden } from "./KeepHidden";
+import { Limit } from "./Limit";
+import { Protect } from "./Protect";
 
 interface ClipWindowProps {
   clips: ClipHandle[];
@@ -86,12 +95,14 @@ function ClipChoice({
   onDone,
 }: ClipChoiceProps) {
   const [ready, setReady] = useState<ClipReady | null>(null);
-  const [progress, setProgress] = useState(0);
+  /** Null while there is something to show. */
+  const [progress, setProgress] = useState<number | null>(0);
   const [error, setError] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [keepSound, setKeepSound] = useState(hasKeptSound);
-  const [keep, setKeep] = useState<HiddenKind[]>([]);
+  const [choices, setChoices] = useState<ClipChoices>({});
   const [busy, setBusy] = useState(false);
+  const [closing, setClosing] = useState(false);
 
   useEffect(() => {
     let timer: number | undefined;
@@ -101,7 +112,10 @@ function ClipChoice({
         async () => {
           const status = await call(window.portfolio["clips.status"](clip.id));
           if (stopped) return;
-          if (status.state === "ready") return setReady(status);
+          if (status.state === "ready") {
+            setProgress(null);
+            return setReady(status);
+          }
           if (status.state === "failed") throw new Error(status.message);
           setProgress(status.progress);
           timer = window.setTimeout(() => void poll(), POLL_MS);
@@ -126,20 +140,31 @@ function ClipChoice({
     setBusy(false);
   }
 
+  // Also stops a conversion that a change started.
   const cancel = () =>
     act(async () => {
+      setClosing(true);
       await call(window.portfolio["clips.cancel"](clip.id));
       onDone();
     });
-  const keepHidden = (kinds: HiddenKind[]) =>
+  const choose = (choice: ClipChoices) =>
     act(async () => {
+      const next = { ...choices, ...choice };
       // The box answers at once; the table follows when the files are written.
-      setKeep(kinds);
+      setChoices(next);
+      const timer = window.setInterval(() => {
+        void window.portfolio["clips.status"](clip.id).then((result) => {
+          if (result.ok && result.value.state === "working") setProgress(result.value.progress);
+        });
+      }, POLL_MS);
       try {
-        setReady(await call(window.portfolio["clips.keep"](clip.id, kinds)));
+        setReady(await call(window.portfolio["clips.change"](clip.id, next)));
       } catch (error) {
-        setKeep(keep);
+        setChoices(choices);
         throw error;
+      } finally {
+        window.clearInterval(timer);
+        setProgress(null);
       }
     });
   const use = (version: ClipVersion) =>
@@ -160,13 +185,13 @@ function ClipChoice({
           {position}
         </Text>
       </Group>
-      {failed ? null : ready ? (
+      {failed ? null : ready && progress === null ? (
         <Players clip={clip} ready={ready} keepSound={keepSound} />
       ) : (
-        <Stack gap={4} justify="center" mih={511}>
-          <Progress value={progress * 100} aria-label="Making the smaller version" />
+        <Stack gap={4} justify="center" mih={ready ? 233 : 511}>
+          <Progress value={(progress ?? 0) * 100} aria-label="Converting" />
           <Text size="sm" c="dimmed" ta="center">
-            {Math.round(progress * 100)}%
+            {Math.round((progress ?? 0) * 100)}%
           </Text>
         </Stack>
       )}
@@ -182,15 +207,39 @@ function ClipChoice({
         />
       )}
       {ready && (
-        <KeepHidden
-          file={ready.chosen}
-          keep={keep}
-          busy={busy}
-          onChange={(kinds) => void keepHidden(kinds)}
-        />
-      )}
-      {ready && (
-        <Group justify="space-between">
+        <Stack gap="xs">
+          <Choices label="Smaller version">
+            <Limit
+              {...{ label: "Resolution", what: "size", unit: "px", busy }}
+              values={VIDEO_SIZES}
+              standard={DEFAULT_VIDEO_SIZE}
+              own={Math.max(ready.chosen.width, ready.chosen.height)}
+              value={choices.longSide}
+              onChange={(longSide) => void choose({ longSide })}
+            />
+            <Limit
+              {...{ label: "Frame rate", what: "frame rate", unit: "fps", busy }}
+              values={FRAME_RATES}
+              standard={DEFAULT_FRAME_RATE}
+              own={ready.chosen.fps}
+              value={choices.fps}
+              onChange={(fps) => void choose({ fps })}
+            />
+          </Choices>
+          <Protect
+            file={{ protect: ready.protect, protections: ready.smaller.silent.protections }}
+            protect={choices.protect ?? ready.protect}
+            corner={ready.chosen.corner ?? choices.corner}
+            already={ready.chosen.protections.filter((each) => VISIBLE_MARKS.includes(each))}
+            busy={busy}
+            onChange={(choice) => void choose(choice)}
+          />
+          <KeepHidden
+            file={ready.chosen}
+            keep={choices.keep ?? []}
+            busy={busy}
+            onChange={(keep) => void choose({ keep })}
+          />
           <Choices label="Sound" rec="off">
             <Choice
               label="Keep sound"
@@ -205,11 +254,15 @@ function ClipChoice({
               {Math.round(ready.chosen.duration)} seconds, over {CLIP_LIMITS.seconds}
             </Text>
           )}
-        </Group>
+        </Stack>
       )}
       {error && <Text c="red">{error}</Text>}
       <Group justify="flex-end">
-        <Button variant="default" disabled={busy} onClick={() => void cancel()}>
+        <Button
+          variant="default"
+          disabled={closing || (busy && progress === null)}
+          onClick={() => void cancel()}
+        >
           {failed ? "Close" : "Cancel"}
         </Button>
         {!failed &&
@@ -254,7 +307,8 @@ export const FRAME = {
 /** Both versions side by side. The smaller one follows the original, to compare the same moment. */
 function Players({ clip, ready, keepSound }: PlayersProps) {
   const smaller = useRef<HTMLVideoElement>(null);
-  const url = (name: string) => `portfolio://clip/${clip.id}/${name}`;
+  const marked = !!ready.original && ready.protect.some((each) => VISIBLE_MARKS.includes(each));
+  const url = (name: string) => `portfolio://clip/${clip.id}/${name}?${ready.pictures}`;
   const follow = (act: (video: HTMLVideoElement) => void) => () => {
     if (smaller.current) act(smaller.current);
   };
@@ -288,6 +342,11 @@ function Players({ clip, ready, keepSound }: PlayersProps) {
               <Text size="sm" fw={500}>
                 {label}
               </Text>
+              {version === "original" && marked && (
+                <Text size="sm" c="dimmed">
+                  Converted again for the watermark
+                </Text>
+              )}
               {large && (
                 <Text size="sm" c="orange">
                   Over {megabytes(CLIP_LIMITS.largeBytes).replace(".0", "")}

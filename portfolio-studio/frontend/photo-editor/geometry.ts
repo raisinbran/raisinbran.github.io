@@ -284,11 +284,12 @@ const sameRecipe = (a: Recipe, b: Recipe) =>
   String(a.keep ?? []) === String(b.keep ?? []) &&
   // Missing means "as in Settings", which is not the same as none.
   String(a.protect) === String(b.protect) &&
-  (a.corner ?? DEFAULT_CORNER) === (b.corner ?? DEFAULT_CORNER);
+  (a.corner ?? DEFAULT_CORNER) === (b.corner ?? DEFAULT_CORNER) &&
+  a.longSide === b.longSide;
 
 export const isEdited = (recipe: Recipe) =>
   !sameRecipe(
-    { ...recipe, keep: undefined, protect: undefined, corner: undefined },
+    { ...recipe, keep: undefined, protect: undefined, corner: undefined, longSide: undefined },
     DEFAULT_RECIPE,
   );
 
@@ -356,6 +357,7 @@ export const reset = (history: History): History =>
     keep: history.present.keep,
     protect: history.present.protect,
     corner: history.present.corner,
+    longSide: history.present.longSide,
   });
 
 // ---------------------------------------------------------------- angle

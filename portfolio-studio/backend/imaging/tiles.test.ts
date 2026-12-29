@@ -5,7 +5,7 @@ import sharp from "sharp";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import type { Protection } from "../api/api";
 import { renderJob } from "./render";
-import { addTint, blur, tilePattern, tintFor } from "./tiles";
+import { addTint, blur, tilePattern, tintFor, tintOf } from "./tiles";
 
 const repositoryDir = path.resolve(import.meta.dirname, "../../..");
 const fontFile = path.resolve(import.meta.dirname, "../../assets/fonts/LiberationSans-Bold.ttf");
@@ -19,14 +19,14 @@ afterAll(() => rmSync(folder, { recursive: true, force: true }));
 const pixels = (image: Buffer | string) =>
   sharp(image).removeAlpha().raw().toBuffer({ resolveWithObject: true });
 
-async function render(file: string, protect: Protection[]) {
+async function render(file: string, protect: Protection[], longSide?: null) {
   const { bytes, change } = await renderJob({
     ...{ kind: "render", file, fontFile, siteFolder: repositoryDir },
-    recipe: { rotation: 0, straighten: 0, protect },
+    recipe: { rotation: 0, straighten: 0, protect, longSide },
     settings: {
       rights: { author: "Owner", copyright: "(c) Owner", usageTerms: "No AI training" },
       watermark: { text: "Test Author" },
-      protect: { images: ["corner", "tiled", "copyright", "ai"] },
+      protect: { images: ["corner", "tiled", "copyright", "ai"], videos: [] },
     },
   });
   return { ...(await pixels(Buffer.from(bytes))), bytes, change: change! };
@@ -118,6 +118,26 @@ it(
       expect(xmpAsString.includes("PROHIBITED-AIMLTRAINING")).toBe(each === "ai");
       expect(xmpAsString.includes("No AI training")).toBe(each === "ai");
     }
+  },
+  TIMEOUT_MS,
+);
+
+// The owner can keep a photo's own size, which is far more than the tint is worked out on.
+it(
+  "tints a photo that keeps its size",
+  async () => {
+    const large = path.join(folder, "large.jpg");
+    const small = await pixels(photo("DSCF2527_crop.jpg.webp"));
+    const width = 2200;
+    await sharp(small.data, { raw: small.info }).resize({ width }).jpeg().toFile(large);
+    const { change, info } = await render(large, ["tiled"], null);
+    expect(info.width).toBe(width);
+    expect(change.protections).toEqual(["tiled"]);
+
+    const image = await pixels(large);
+    const marked = await (await tintOf(image, "Test Author", fontFile)).add();
+    const seen = (shares: number[]) => difference(image.data, marked, width, shares, 3);
+    expect(seen([0.299, 0.587, 0.114])).toBeLessThan(seen([0, 0, 1]) / 25);
   },
   TIMEOUT_MS,
 );

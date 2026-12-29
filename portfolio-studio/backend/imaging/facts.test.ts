@@ -45,7 +45,7 @@ describe("imageFacts", () => {
       settings: {
         rights: { author: "A", copyright: "C", usageTerms: "U" },
         watermark: { text: "A" },
-        protect: { images: ["corner", "copyright", "ai"] },
+        protect: { images: ["corner", "copyright", "ai"], videos: [] },
       },
       fontFile: path.resolve(import.meta.dirname, "../../assets/fonts/LiberationSans-Bold.ttf"),
       siteFolder: repositoryDir,

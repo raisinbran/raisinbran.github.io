@@ -42,7 +42,7 @@ const FILTERS = [
 ];
 const DEFAULT_RECIPE: Recipe = { rotation: 0, straighten: 0 };
 // Electron's asar archive is invisible to native code, so fontconfig reads the unpacked copy.
-const FONT_FILE = path
+export const FONT_FILE = path
   .join(__dirname, "../../assets/fonts/LiberationSans-Bold.ttf")
   .replace(`app.asar${path.sep}`, `app.asar.unpacked${path.sep}`);
 
@@ -55,6 +55,7 @@ const RecipeSchema = z.object({
   keep: z.array(z.enum(HIDDEN_KINDS)).optional(),
   protect: z.array(z.enum(PROTECTIONS)).optional(),
   corner: z.enum(CORNERS).optional(),
+  longSide: z.number().int().positive().nullable().optional(),
 }) satisfies z.ZodType<Recipe>;
 const Original = z.object({ file: z.string(), recipe: RecipeSchema });
 // Drafts are keyed by the original's path; saved originals by photo key.

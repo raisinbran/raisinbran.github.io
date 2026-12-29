@@ -40,8 +40,7 @@ test("the setting does not change unnoticed", () => {
     fps: 30,
     crf: 23,
     preset: "slow",
-    maxRate: "2500k",
-    bufferSize: "5000k",
+    maxRate: 2500,
     audioRate: "128k",
   });
 });
@@ -60,6 +59,16 @@ test("optimizing limits size and rate and drops sound and location", async () =>
   expect((await readFile(file("small.mp4"))).includes(PLACE)).toBe(false);
   expect(progress.at(-1)).toBeGreaterThan(0.9);
   expect(await readFile(file("tone.mov"))).toEqual(before);
+});
+
+test("the owner's size and rate are followed, and nothing is enlarged", async () => {
+  const small = async (name: string, longSide: number | null, fps: number | null) => {
+    await optimizeVideo(ffmpeg, file("tone.mov"), file(name), { longSide, fps });
+    return describe(name);
+  };
+  expect(await small("own.mp4", null, null)).toMatch(/1920x1080.* 60 fps/);
+  expect(await small("less.mp4", 960, 24)).toMatch(/960x540.* 24 fps/);
+  expect(await small("more.mp4", 2560, 120)).toMatch(/1920x1080.* 60 fps/);
 });
 
 test("Keep sound keeps one AAC track and still no location", async () => {

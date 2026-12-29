@@ -1,4 +1,5 @@
 import type { ClipReady, ClipVersion, VideoFacts } from "../backend/api/api";
+import { protectionList } from "./protections";
 
 const MB = 1024 * 1024;
 
@@ -85,6 +86,7 @@ const FACTS: [label: string, (file: VideoFacts) => string][] = [
   ["Color", color],
   ["Sound", sound],
   ["Hidden data", ({ hidden }) => sentence(hidden.join(", ")) || "None"],
+  ["Protections", ({ protections }) => protectionList(protections)],
 ];
 
 export interface FactRow {
@@ -103,7 +105,8 @@ export function clipRows(clip: ClipReady, versions: ClipVersion[], keepSound: bo
   const files = versions.map((version) => clipFile(clip, version, keepSound));
   return FACTS.map(([label, read]) => ({
     label,
-    from: read(clip.chosen),
+    // Only a mark that Studio drew can be told from the picture, so none found is not "None".
+    from: label === "Protections" && !clip.chosen.protections.length ? "" : read(clip.chosen),
     to: files.map((file) => file && read(file)),
   })).filter(
     ({ label, from, to }) => label !== "Color" || to.some((value) => value && value !== from),

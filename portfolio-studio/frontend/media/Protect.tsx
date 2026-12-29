@@ -11,12 +11,16 @@ import {
 } from "../../shared/protections";
 import { Choice, Choices, Hint, recommended } from "../app/Choices";
 
+const ALREADY = "Nonfunctional: this video already has the mark in its picture.";
+
 interface ProtectProps {
   /** What the finished file was asked to have, and what it has. */
   file: { protect: Protection[]; protections: Protection[] };
   /** What the owner wants now, which the file may not follow yet. */
   protect: Protection[];
   corner?: Corner;
+  /** Visible marks that Studio drew on the chosen file earlier. */
+  already?: Protection[];
   busy?: boolean;
   onChange: (choice: Pick<FileChoices, "protect" | "corner">) => void;
 }
@@ -25,11 +29,19 @@ interface ProtectProps {
  * One switch for each protection of this one file, which starts as Settings has it, and the corner
  * for the corner watermark.
  */
-export function Protect({ file, protect, corner = DEFAULT_CORNER, busy, onChange }: ProtectProps) {
+export function Protect({
+  file,
+  protect,
+  corner = DEFAULT_CORNER,
+  already = [],
+  busy,
+  onChange,
+}: ProtectProps) {
   return (
     <Choices label="Protect with" rec="on">
       {PROTECTIONS.map((each) => {
-        const on = protect.includes(each);
+        const there = already.includes(each);
+        const on = there || protect.includes(each);
         const missing = file.protect.includes(each) && !file.protections.includes(each);
         const reason = on && missing && MISSING_REASONS[each];
         return (
@@ -37,6 +49,7 @@ export function Protect({ file, protect, corner = DEFAULT_CORNER, busy, onChange
             key={each}
             label={PROTECTION_LABELS[each]}
             checked={on}
+            problem={there && ALREADY}
             busy={busy}
             onChange={(checked) =>
               onChange({
@@ -48,7 +61,10 @@ export function Protect({ file, protect, corner = DEFAULT_CORNER, busy, onChange
           >
             <Hint kind="info" about={PROTECTION_LABELS[each]} text={PROTECTION_HINTS[each]} />
             {each === "corner" && (
-              <Tooltip label="Nonfunctional: the corner watermark is off." disabled={on}>
+              <Tooltip
+                label={there ? ALREADY : "Nonfunctional: the corner watermark is off."}
+                disabled={on && !there}
+              >
                 <Box>
                   <NativeSelect
                     size="xs"
@@ -59,7 +75,7 @@ export function Protect({ file, protect, corner = DEFAULT_CORNER, busy, onChange
                       label: recommended(CORNER_LABELS[value], value === DEFAULT_CORNER),
                     }))}
                     value={corner}
-                    disabled={!on}
+                    disabled={!on || there}
                     onChange={(event) =>
                       !busy && onChange({ corner: event.currentTarget.value as Corner })
                     }
