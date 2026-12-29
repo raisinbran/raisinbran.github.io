@@ -177,7 +177,7 @@
   }
 }
 
-/* A list on phones and short screens: one row for each bookmark, the picture beside its title. */
+/* A list on phones and short screens: one row for each bookmark, the picture across it. */
 @media (max-width: 720px), (max-height: 500px) {
   .bookmarks {
     flex-direction: column;
@@ -210,22 +210,20 @@
     display: flex;
     flex: none;
     align-items: center;
-    min-height: 64px;
+    min-height: 72px;
   }
 
-  .bookmark img {
-    position: static;
-    flex: none;
-    width: 72px;
-    height: 64px;
-  }
-
+  /* The title stays inside the even part of the shade, so it reads on any picture. */
   .bookmark-text {
-    position: static;
+    position: relative;
+    inset: auto;
+    flex: 1;
+    align-self: stretch;
+    justify-content: center;
     writing-mode: horizontal-tb;
     transform: none;
-    padding: 8px 12px;
-    background: none;
+    padding: 8px 24% 8px 14px;
+    background: linear-gradient(90deg, rgba(10, 18, 23, .68), rgba(10, 18, 23, .62) 76%, rgba(10, 18, 23, .12));
   }
 }
 
@@ -396,7 +394,10 @@
 
   .has-bookmarks .bookmark[aria-current] {
     margin: 0;
-    min-height: 72px;
+  }
+
+  .has-bookmarks .bookmark[aria-current] .bookmark-text {
+    font-weight: 600;
   }
 }
 
@@ -602,16 +603,15 @@
   }
 
   .has-bookmarks .bookmark-bar .bookmark {
-    min-height: 44px;
+    min-height: 52px;
   }
 
-  .bookmark-bar .bookmark img {
-    width: 56px;
-    height: 44px;
+  .has-bookmarks .bookmark-bar .bookmark[aria-current] {
+    min-height: 60px;
   }
 
   .bookmark-bar .bookmark-text {
-    padding: 4px 12px;
+    padding: 4px 24% 4px 14px;
     font-size: 15px;
   }
 }

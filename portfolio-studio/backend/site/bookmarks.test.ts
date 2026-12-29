@@ -139,6 +139,45 @@ describe("project bookmarks on the Home page", () => {
     60_000,
   );
 
+  // The title lies on the picture, so a long one must make its button taller, not run out of it.
+  it("puts the picture across each phone button, with room for a long title", async () => {
+    const browser = await openHome();
+    try {
+      const page = await browser.firstWindow();
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
+      const spill = (container: string) =>
+        page.locator(`${container} .bookmark:not(.bookmark--logo)`).evaluateAll((buttons) =>
+          buttons.map((button) => {
+            const edge = button.getBoundingClientRect();
+            const picture = button.querySelector("img")!.getBoundingClientRect();
+            const range = document.createRange();
+            range.selectNodeContents(button.querySelector(".bookmark-text")!);
+            const title = range.getBoundingClientRect();
+            return [
+              Math.round(edge.width - picture.width),
+              Math.round(edge.height - picture.height),
+              Math.max(0, edge.top - title.top, title.bottom - edge.bottom),
+              // The shade is even over the first 76% of the button.
+              Math.max(0, title.right - edge.left - 0.76 * edge.width - 1),
+            ];
+          }),
+        );
+      await page.locator(".bookmarks .bookmark-text").evaluateAll((titles) => {
+        for (const title of titles)
+          title.innerHTML =
+            "Positive Train Control and Signal Systems X<small>San Francisco</small>";
+      });
+      expect(new Set((await spill(".bookmarks--page")).flat())).toEqual(new Set([0]));
+
+      await page.locator(".bookmarks--page a.bookmark:not(.bookmark--logo)").nth(1).click();
+      await page.locator(".bookmark-bar button").click();
+      expect(new Set((await spill(".bookmark-bar")).flat())).toEqual(new Set([0]));
+    } finally {
+      await browser.close();
+    }
+  }, 60_000);
+
   // A tablet's bookmarks are narrow, and a title that sticks out of one is cut off.
   it.each([
     { width: 721, height: 501 },
