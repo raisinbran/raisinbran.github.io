@@ -120,14 +120,12 @@
   margin-left: 12px;
 }
 
-/* A dark strip, so the group stands apart from the light bar. */
+/* A quiet label with no strip of its own, so it draws no attention away from the bookmarks. */
 .bookmarks-archive-title {
-  padding: 2px 6px;
   font-size: 12px;
-  line-height: 18px;
+  line-height: 16px;
   text-align: center;
-  color: #fff;
-  background: #1f2a30;
+  color: #56656d;
 }
 
 .bookmarks-archive-row {
@@ -198,7 +196,6 @@
   }
 
   .bookmarks-archive-title {
-    padding: 3px 12px;
     text-align: left;
   }
 
@@ -752,5 +749,9 @@
 
   .bookmark-bar .bookmark small {
     display: block;
+  }
+
+  .bookmark-bar .bookmarks-archive-title {
+    color: #dfe6ea;
   }
 }
