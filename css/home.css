@@ -429,6 +429,12 @@
   display: none;
 }
 
+/* A project is short until its photos are laid out. With less than a screen below the bar, a choice
+   could not scroll it to its place, and the page then moved with the footer. */
+.has-open-project .bookmark-projects {
+  min-height: 100vh;
+}
+
 /* As on a computer, the name on top of the page is the largest heading. */
 @media (max-width: 720px) {
   .bookmark-projects .project-body > h2 {

@@ -57,7 +57,8 @@ function projectMarkup(project: Project): string {
     `<span class="project-header-text">${escapeText(project.title)}</span>`,
     `<span class="project-chevron-wrap" aria-hidden="true"><span class="project-chevron"></span></span>`,
     `</summary>`,
-    `<div class="project-body"><h2>${escapeText(project.heading)}</h2>` +
+    `<div class="project-body">` +
+      (project.heading ? `<h2>${escapeText(project.heading)}</h2>` : "") +
       (project.context ? `<p class="lead">${escapeText(project.context)}</p>` : "") +
       `<hr class="project-title-divider">` +
       (project.bodyHtml ? `<div class="project-prose">${project.bodyHtml}</div>` : "") +
