@@ -92,6 +92,8 @@ describe("project bookmarks on the Home page", () => {
         // As on a computer, there is no navigation bar: its logo is beside the name.
         expect(await page.locator(".site-nav-2026").isVisible()).toBe(false);
         expect(await page.locator(".home-logo").isVisible()).toBe(true);
+        const name = page.getByRole("heading", { level: 1 });
+        expect((await name.boundingBox())!.height).toBeGreaterThan(20);
 
         const second = row.locator("a.bookmark:not(.bookmark--logo)").nth(1);
         const title = await second.locator(".bookmark-text").textContent();
@@ -295,6 +297,13 @@ describe("project bookmarks on the Home page", () => {
           );
         expect(await page.locator(".site-nav-2026").isVisible()).toBe(false);
         expect(await row.locator(".bookmark--logo").isVisible()).toBe(true);
+        // The logo bookmark shows the name, so the heading is there for screen readers only.
+        const name = page.getByRole("heading", { level: 1 });
+        expect(await name.textContent()).toBe("Brandon J. Chen");
+        expect((await name.boundingBox())!.height).toBeLessThanOrEqual(1);
+        const left = (selector: string) =>
+          page.locator(selector).evaluate((element) => element.getBoundingClientRect().left);
+        expect(await left(".site-section-description")).toBe(await left(".bookmarks--page"));
         await expect.poll(() => room(row), { timeout: 10_000 }).toBeGreaterThan(1);
 
         await row.locator("a.bookmark:not(.bookmark--logo)").nth(1).click();
