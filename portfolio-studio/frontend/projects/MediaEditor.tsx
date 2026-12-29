@@ -1,5 +1,6 @@
 import { Button, Group, SegmentedControl, Select, Stack, TextInput } from "@mantine/core";
 import { setAlt } from "../../shared/library";
+import { Field } from "../app/Choices";
 import { CropBox } from "../app/CropBox";
 import { editCatalogs } from "../app/editor";
 import { siteImage } from "../app/portfolio";
@@ -55,43 +56,60 @@ export function MediaEditor({ media, onChange, onReplace }: MediaEditorProps) {
         )}
       </Stack>
       <Stack gap="xs" flex={1} miw={250}>
-        <Group align="flex-end" gap="xs">
-          <SegmentedControl
-            data={[
-              { value: "image", label: "Image" },
-              { value: "video", label: "Video" },
-            ]}
-            value={media.kind}
-            // Images have no poster.
-            onChange={(kind) =>
-              onChange(kind === "image" ? { kind: "image", poster: undefined } : { kind: "video" })
-            }
-          />
-          <Select
-            w={140}
-            label="Crop mode"
-            data={[
-              { value: "natural", label: "Natural shape" },
-              { value: "square", label: "Square" },
-            ]}
-            value={media.cropMode ?? "natural"}
-            allowDeselect={false}
-            // The gallery reads the shape from displayRatio, so square sets 1 and natural clears it.
-            onChange={(value) =>
-              value === "square"
-                ? onChange({ cropMode: "square", displayRatio: 1 })
-                : onChange({ cropMode: "natural", displayRatio: null })
-            }
-          />
-          <Select
-            w={140}
-            label="Prominence"
-            description="Space in the gallery"
-            data={PROMINENCES}
-            value={media.prominence ?? "normal"}
-            allowDeselect={false}
-            onChange={(value) => value && onChange({ prominence: value as Media["prominence"] })}
-          />
+        <Group gap="md">
+          <Field label="Type">
+            {(id) => (
+              <SegmentedControl
+                id={id}
+                aria-label="Type"
+                data={[
+                  { value: "image", label: "Image" },
+                  { value: "video", label: "Video" },
+                ]}
+                value={media.kind}
+                // Images have no poster.
+                onChange={(kind) =>
+                  onChange(
+                    kind === "image" ? { kind: "image", poster: undefined } : { kind: "video" },
+                  )
+                }
+              />
+            )}
+          </Field>
+          <Field label="Crop mode">
+            {(id) => (
+              <Select
+                id={id}
+                w={140}
+                data={[
+                  { value: "natural", label: "Natural shape" },
+                  { value: "square", label: "Square" },
+                ]}
+                value={media.cropMode ?? "natural"}
+                allowDeselect={false}
+                // The gallery reads the shape from displayRatio, so square sets 1 and natural clears it.
+                onChange={(value) =>
+                  value === "square"
+                    ? onChange({ cropMode: "square", displayRatio: 1 })
+                    : onChange({ cropMode: "natural", displayRatio: null })
+                }
+              />
+            )}
+          </Field>
+          <Field label="Prominence" hint="How much space it gets in the gallery.">
+            {(id) => (
+              <Select
+                id={id}
+                w={140}
+                data={PROMINENCES}
+                value={media.prominence ?? "normal"}
+                allowDeselect={false}
+                onChange={(value) =>
+                  value && onChange({ prominence: value as Media["prominence"] })
+                }
+              />
+            )}
+          </Field>
         </Group>
         <Group align="flex-end" gap="xs">
           <TextInput

@@ -66,7 +66,7 @@ it("writes a bookmark's title and dragged picture to the Home page, and leaves t
 
     // Off takes the project off the row; the catalog keeps it.
     await page.getByRole("button", { name: "Details" }).click();
-    await page.getByRole("switch", { name: "Active" }).uncheck();
+    await page.getByText("Active", { exact: true }).click();
     await page.keyboard.press("Escape");
     await page.getByText("Inactive").waitFor();
     await page.getByRole("button", { name: "Save" }).click();
@@ -74,6 +74,9 @@ it("writes a bookmark's title and dragged picture to the Home page, and leaves t
       .poll(() => readFileSync(site("index.html"), "utf8"), { timeout: 10_000 })
       .not.toContain("Signals &amp; trains");
     expect(readFileSync(site("data/projects-catalog.json"), "utf8")).toContain("Signals & trains");
+    // The file is written before the window knows; closing in between asks about unsaved edits.
+    const save = page.getByRole("button", { name: "Save" });
+    await expect.poll(() => save.isDisabled(), { timeout: 10_000 }).toBe(true);
   } finally {
     await studio.close();
     rmSync(root, { recursive: true, force: true });
