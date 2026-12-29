@@ -47,6 +47,9 @@ if (brand) {
   home.setAttribute("aria-label", brand.getAttribute("aria-label"));
   home.append(brand.querySelector("img").cloneNode());
   bar.prepend(home);
+  const beside = home.cloneNode(true);
+  beside.className = "home-logo";
+  document.querySelector(".site-section-intro")?.prepend(beside);
 }
 // Right after the row, so on phones the line can take the row's place in the page.
 row.after(bar);
@@ -68,7 +71,8 @@ bar.addEventListener("focusout", event => {
   if (event.relatedTarget && !bar.contains(event.relatedTarget)) setOpen(false);
 });
 document.addEventListener("click", event => {
-  if (!bar.contains(event.target)) setOpen(false);
+  // The bar itself is only hit through the shade over the page.
+  if (!bar.contains(event.target) || event.target === bar) setOpen(false);
 });
 
 // An id with no project, such as "", is the home state: nothing open and a larger row.
@@ -168,7 +172,7 @@ function goHome(event) {
   scrollTo(0, 0);
   update();
 }
-for (const home of document.querySelectorAll(".nav-brand, .bookmark--logo, .bookmark-bar-logo")) home.addEventListener("click", goHome);
+for (const home of document.querySelectorAll(".nav-brand, .bookmark--logo, .bookmark-bar-logo, .home-logo")) home.addEventListener("click", goHome);
 addEventListener("popstate", fromAddress);
 select(addressId());
 sizePictures();

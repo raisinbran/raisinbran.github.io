@@ -183,7 +183,7 @@ function bookmarkRow(
             "photography.html",
             photo && photoSrc(photo),
             "50% 50%",
-            "Photography \u2192",
+            "Photography",
             "",
           ),
         ]
