@@ -144,16 +144,18 @@ describe("project bookmarks on the Home page", () => {
         const place = () => projects.evaluate((element) => element.getBoundingClientRect().top);
         expect(await row.isVisible()).toBe(true);
         expect(await line.isVisible()).toBe(false);
+        // As on a computer, there is no navigation bar: its logo is beside the name.
+        expect(await page.locator(".site-nav-2026").isVisible()).toBe(false);
+        expect(await page.locator(".home-logo").isVisible()).toBe(true);
 
         const second = row.locator("a.bookmark:not(.bookmark--logo)").nth(1);
         const title = await second.locator(".bookmark-text").textContent();
         await second.click();
         await expect.poll(() => row.isVisible()).toBe(false);
         expect(await line.textContent()).toBe(title);
-        // The logo is in the line, once, and the links of the bar it replaces are in the list.
+        // The logo is in the line, once, and the links of the old navigation bar are in the list.
         const logo = bar.locator(".bookmark-bar-logo");
         expect(await logo.isVisible()).toBe(true);
-        expect(await page.locator(".site-nav-2026").isVisible()).toBe(false);
         // The project starts right below the line, not under it.
         const lineEnd = await bar.evaluate((element) => element.getBoundingClientRect().bottom);
         expect((await place()) - lineEnd).toBeGreaterThanOrEqual(0);
@@ -170,6 +172,12 @@ describe("project bookmarks on the Home page", () => {
         await page.keyboard.press("Escape");
         expect(await list.isVisible()).toBe(false);
 
+        // A tap on the dimmed page closes the list and chooses nothing.
+        await line.click();
+        await page.mouse.click(width / 2, height - 2);
+        expect(await list.isVisible()).toBe(false);
+        expect(await line.textContent()).toBe(title);
+
         await line.click();
         await list.locator("a.bookmark:not(.bookmark--logo)").nth(2).click();
         await expect.poll(() => projects.locator("details[open]").count()).toBe(1);
@@ -181,7 +189,6 @@ describe("project bookmarks on the Home page", () => {
         await expect.poll(() => line.textContent()).toBe(title);
         await page.evaluate(() => history.back());
         await expect.poll(() => row.isVisible()).toBe(true);
-        expect(await page.locator(".site-nav-2026").isVisible()).toBe(true);
 
         await second.click();
         await logo.click();
@@ -193,6 +200,122 @@ describe("project bookmarks on the Home page", () => {
     },
     60_000,
   );
+
+  // The title lies on the picture, so a long one must make its button taller, not run out of it.
+  it("puts the picture across each phone button, with room for a long title", async () => {
+    const browser = await openHome();
+    try {
+      const page = await browser.firstWindow();
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
+      const spill = (container: string) =>
+        page.locator(`${container} .bookmark:not(.bookmark--logo)`).evaluateAll((buttons) =>
+          buttons.map((button) => {
+            const edge = button.getBoundingClientRect();
+            const picture = button.querySelector("img")!.getBoundingClientRect();
+            const text = button.querySelector(".bookmark-text")!;
+            // The even part of the shade.
+            const shade = text.getBoundingClientRect();
+            const range = document.createRange();
+            range.selectNodeContents(text);
+            const title = range.getBoundingClientRect();
+            return [
+              Math.round(edge.width - picture.width),
+              Math.round(edge.height - picture.height),
+              Math.max(0, edge.top - title.top, title.bottom - edge.bottom),
+              Math.max(0, title.right - shade.right, shade.right - edge.right),
+            ];
+          }),
+        );
+      await page.locator(".bookmarks .bookmark-text").evaluateAll((titles) => {
+        for (const title of titles)
+          title.innerHTML =
+            "Positive Train Control and Signal Systems X<small>San Francisco</small>";
+      });
+      expect(new Set((await spill(".bookmarks--page")).flat())).toEqual(new Set([0]));
+
+      await page.locator(".bookmarks--page a.bookmark:not(.bookmark--logo)").nth(1).click();
+      await page.locator(".bookmark-bar button").click();
+      expect(new Set((await spill(".bookmark-bar")).flat())).toEqual(new Set([0]));
+    } finally {
+      await browser.close();
+    }
+  }, 60_000);
+
+  // The list has to stay short, and still have room between its bookmarks.
+  it.each([320, 360, 390, 430])(
+    "keeps every title on one line, in one size, on a %i px wide phone",
+    async (width) => {
+      const browser = await openHome();
+      try {
+        const page = await browser.firstWindow();
+        await page.setViewportSize({ width, height: 800 });
+        await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
+        const measure = (container: string) =>
+          page.locator(`${container} .bookmark:not(.bookmark--logo)`).evaluateAll((buttons) => {
+            const boxes = buttons.map((button) => button.getBoundingClientRect());
+            return {
+              lines: buttons.map((button) => {
+                const range = document.createRange();
+                range.selectNodeContents(button.querySelector(".bookmark-text")!.firstChild!);
+                return range.getClientRects().length;
+              }),
+              sizes: new Set(
+                buttons.map(
+                  (button) => getComputedStyle(button.querySelector(".bookmark-text")!).fontSize,
+                ),
+              ).size,
+              gap: Math.min(...boxes.slice(1).map((box, at) => box.top - boxes[at].bottom)),
+            };
+          });
+        const check = async (container: string) => {
+          const { lines, sizes, gap } = await measure(container);
+          expect(new Set(lines)).toEqual(new Set([1]));
+          expect(sizes).toBe(1);
+          expect(gap).toBeGreaterThanOrEqual(6);
+        };
+        await check(".bookmarks--page");
+        await page.locator(".bookmarks--page a.bookmark:not(.bookmark--logo)").nth(1).click();
+        await page.locator(".bookmark-bar button").click();
+        await check(".bookmark-bar");
+      } finally {
+        await browser.close();
+      }
+    },
+    60_000,
+  );
+
+  // On a computer the last row runs the full width; on a phone it used to stop short of it.
+  it("ends a project's photos in a full row on a phone", async () => {
+    const browser = await openHome();
+    try {
+      const page = await browser.firstWindow();
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
+      const projects = page.locator(".bookmarks--page a.bookmark[href^='engineeringdesign']");
+      for (let at = 0; at < (await projects.count()); at++) {
+        await page.evaluate(() => (location.hash = ""));
+        await page.locator(".bookmark-bar-logo").evaluate((logo) => (logo as HTMLElement).click());
+        await projects.nth(at).click();
+        // The gallery is laid out again as its pictures load.
+        await expect
+          .poll(
+            () =>
+              page.locator("details[open] .project-row").evaluateAll((rows) => {
+                const row = rows[rows.length - 1];
+                return Math.round(
+                  row.getBoundingClientRect().right -
+                    row.lastElementChild!.getBoundingClientRect().right,
+                );
+              }),
+            { timeout: 10_000 },
+          )
+          .toBeLessThanOrEqual(1);
+      }
+    } finally {
+      await browser.close();
+    }
+  }, 60_000);
 
   // A tablet's bookmarks are narrow, and a title that sticks out of one is cut off.
   it.each([
