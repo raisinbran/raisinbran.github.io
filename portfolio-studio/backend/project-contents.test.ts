@@ -80,6 +80,8 @@ it("drops a text and a photo into another project, and both pages follow", async
     expect(engineering).not.toContain("Rail Safety Improvement Act");
     expect(design).toContain("Rail Safety Improvement Act");
   } finally {
+    // Closing the window would ask about unsaved edits and wait for an answer.
+    await studio.evaluate(({ app }) => app.exit()).catch(() => {});
     await studio.close();
     rmSync(root, { recursive: true, force: true });
   }
