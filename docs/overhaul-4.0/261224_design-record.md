@@ -2,7 +2,7 @@
 
 The fourth major overhaul of this website, with changes to Portfolio Studio where the site depends on them. This record holds the design decisions, the reasoning behind them, and what is still undecided. It is updated until the overhaul is complete.
 
-Last updated: 2026-12-28, about 7:50 PM Pacific. All times below are Pacific. The [overhaul plan](261224_overhaul-plan.md) gives the build order. Where the two differ, this record is newer.
+Last updated: 2026-12-29, about noon Pacific. All times below are Pacific. The [overhaul plan](261224_overhaul-plan.md) gives the build order. Where the two differ, this record is newer.
 
 ## How to read and update this
 
@@ -24,11 +24,11 @@ The owner approved building on Dec 25.
 | One projects catalog, one page template, one Projects section in Studio ([PR 96](https://github.com/raisinbran/raisinbran.github.io/pull/96), [PR 97](https://github.com/raisinbran/raisinbran.github.io/pull/97), [PR 99](https://github.com/raisinbran/raisinbran.github.io/pull/99)) | Merged |
 | Video step in Studio ([PR 98](https://github.com/raisinbran/raisinbran.github.io/pull/98)) | Merged |
 | Bookmark row, its behavior, loading bloom and logo bookmark ([PR 100](https://github.com/raisinbran/raisinbran.github.io/pull/100), [PR 101](https://github.com/raisinbran/raisinbran.github.io/pull/101), [PR 103](https://github.com/raisinbran/raisinbran.github.io/pull/103), [PR 104](https://github.com/raisinbran/raisinbran.github.io/pull/104)) | Merged into `feature/overhaul-4.0`, not on the live site |
-| Studio shows every change to a video or image, and lets the owner keep hidden data, choose protections and choose the size ([PR 109](https://github.com/raisinbran/raisinbran.github.io/pull/109), [PR 110](https://github.com/raisinbran/raisinbran.github.io/pull/110), [PR 111](https://github.com/raisinbran/raisinbran.github.io/pull/111), [PR 114](https://github.com/raisinbran/raisinbran.github.io/pull/114), [PR 115](https://github.com/raisinbran/raisinbran.github.io/pull/115), [PR 116](https://github.com/raisinbran/raisinbran.github.io/pull/116)) | Open, in that order. PR 109 is approved, the review of PR 110 asks for changes, and the rest are not reviewed |
+| Studio shows every change to a video or image, and lets the owner keep hidden data, choose protections and choose the size ([PR 109](https://github.com/raisinbran/raisinbran.github.io/pull/109), [PR 110](https://github.com/raisinbran/raisinbran.github.io/pull/110), [PR 111](https://github.com/raisinbran/raisinbran.github.io/pull/111), [PR 114](https://github.com/raisinbran/raisinbran.github.io/pull/114), [PR 115](https://github.com/raisinbran/raisinbran.github.io/pull/115), [PR 116](https://github.com/raisinbran/raisinbran.github.io/pull/116)) | Open, in that order. PR 109 is approved. The review of PR 110 asked for one change, which is made. The rest are not reviewed |
 | Watermarks on the six site videos ([PR 117](https://github.com/raisinbran/raisinbran.github.io/pull/117)) | Open. No review yet |
-| Phone list, tablet logo and the open bookmark after scrolling ([PR 112](https://github.com/raisinbran/raisinbran.github.io/pull/112)), and the shortened row growing on hover ([PR 113](https://github.com/raisinbran/raisinbran.github.io/pull/113)) | Open against the feature branch. PR 112 is not reviewed, and PR 113 was approved before its latest changes |
+| Phone list with a picture across each button, tablet logo and the open bookmark after scrolling ([PR 112](https://github.com/raisinbran/raisinbran.github.io/pull/112)), and the shortened row growing on hover ([PR 113](https://github.com/raisinbran/raisinbran.github.io/pull/113)) | Open against the feature branch. PR 112 is not reviewed, and PR 113 was approved before its latest changes |
 | Bookmark editing and dragged crops in Studio ([PR 118](https://github.com/raisinbran/raisinbran.github.io/pull/118)) | Open against the feature branch. No review yet |
-| Moving content between projects in Studio | Not built. Two new ways are drawn, and the owner has not chosen |
+| Moving content between projects in Studio ([PR 120](https://github.com/raisinbran/raisinbran.github.io/pull/120), [PR 121](https://github.com/raisinbran/raisinbran.github.io/pull/121)), and the gallery for adding files ([PR 122](https://github.com/raisinbran/raisinbran.github.io/pull/122)) | Open on top of PR 118, in that order. No review yet |
 | Photography inside the main page | Not built. Waiting for its layout to settle |
 
 ## Decided
@@ -74,6 +74,7 @@ The owner approved building on Dec 25.
 | The open bookmark's extra height stays modest (Dec 25). | The difference had become "a bit too much". |
 | It must still stand out clearly after scrolling (Dec 28). Built as the same proportions as before scrolling: an eighth taller than the others, with a stronger shadow. On touch screens the closed photos are grey too. | After scrolling it was "barely distinguishable" and had "shrunk too much". |
 | Bookmark titles are centered. | Some looked off center. |
+| Titles are white on a dark shade, everywhere (Dec 29). | Chosen after both ways were [measured](#title-colors-measured) and drawn. |
 | Photos resize with their bookmark on hover and click. When the whole bar changes height (on scroll, after choosing a project, or on returning home), they keep one zoom, centered, and smaller frames crop from the center. | No reason stated. |
 | On the home row, hovering may zoom the photo, by exactly as much as its bookmark scales up (Dec 26). Built in the draft bookmark changes, at 2% on the home row. That size was chosen while building, not by the owner. | No reason stated. |
 | The small title strip is an optional subtitle, edited in Studio. It shows no years. Caltrain's says "Caltrain" if anything. | No reason stated. |
@@ -114,6 +115,7 @@ Sizes in the approved drawing, 1440 px wide: the logo bookmark is 82 px wide wit
 | Titles appear in the light's color and turn white over 0.2 seconds. | **Suggested**, and chosen over 0.15: at 0.15 the orange reads more like a thin edge than text cooling from the light. |
 | A plain shimmer band is not used. | It looked goofy. The wish was for light like sun on a glossy print or on water. |
 | On a phone, one line names the current project. Tapping it opens the list over the page without pushing content down. | The list should not take permanent space. |
+| Each button of the phone list has the project's picture across it, under the dark shade (Dec 29). This replaces the plain dark blue-gray. | **Suggested** with the white titles: it matches the row on a computer. |
 | On a phone, the logo sits in that line and leads home. On a tablet, 721 px wide or more, it is a bookmark in the row, as on a computer. | Chosen on Dec 28 from pictures of both ways. **Suggested** reason: it matches the computer layout and leaves more room for the work. |
 
 #### Loading light effects, kept for reuse
@@ -197,6 +199,21 @@ No new repository named `design` should be created, because that would break the
 | Layout: block list on the left, the selected block's options on the right, and a small live preview. | Chosen from options shown. |
 | The editor reuses existing Studio patterns where they help, and departs from them where needed. | It should not bend too far to the current interface. |
 
+### Moving content in Portfolio Studio
+
+| Decision | Reason |
+|---|---|
+| Every project is a small bookmark on top of the screen, all in view at once, with Photography among them. Below is only the open project's text, photos and videos (Dec 29). | Chosen from drawings. The scrolling that one long list and a board both needed was "kinda a turnoff". |
+| Text, photos and videos move by dropping them on another bookmark. Dragging a bookmark moves the whole project, to the archive too. | Blocks should be "easily movable/draggable/transferrable". |
+| Photos and videos are added from a separate gallery of the files already in Studio, which also imports new ones. | The way the owner knows it from other apps. |
+
+Chosen while building, not by the owner:
+
+- Holding items over a bookmark for half a second opens that project, so that they can go to an exact spot. "Move to…" does the same without dragging.
+- A project's own fields open in a panel at the right with Details, and one item's fields with Edit….
+- A text can stand anywhere among the photos, and then splits them into two galleries on the page.
+- A photo needs a tag to move to Photography. Texts and videos cannot go there. Its caption is kept for a move back.
+
 ### Rules for Studio's screens
 
 | Decision | Reason |
@@ -230,9 +247,6 @@ No new repository named `design` should be created, because that would break the
 | Are the photos at home in color? | Drawn in color, since nothing is selected. No answer yet. |
 | Should the large name heading above the row stay? | The draft keeps it, so the name appears twice. |
 | Does a dark open bookmark blend into dark content below? | Raised. Height and shadow have been adjusted since. A thin light outline was proposed, and a white border was then rejected. |
-| What fills the buttons of the phone list? | Not decided. The dark blue-gray `#24333c` was chosen while building, not by the owner. Three looks are drawn. **Suggested:** the project's picture across each button, to match the row on a computer. |
-| Are bookmark titles white on a dark shade, or dark on a light one? | Not decided. Both were [measured](#title-colors-measured). **Suggested:** white on dark. |
-| How do photos, videos, text and whole projects move between projects, the archive and Photography in Studio? | Wanted: blocks that are easy to drag anywhere, with a larger change to the app allowed. One long list and a board were drawn first. The scrolling that both need was "kinda a turnoff", and adding photos can happen in a separate gallery of imported files. Two ways are drawn now. Both show every project at once, only the open project's content, and that gallery. In one the bookmarks are in rows on top, in the other in a column at the side. **Suggested:** on top. |
 | How does the Photography background get its colors? | It should follow the photos, perhaps as a moving average, and Spotify's album colors were raised as a model. **Suggested:** pick strong colors the way Android's Palette tool does, in the darker variant. It can work in the visitor's browser without Studio. |
 | When does the new main page go live? | **Suggested:** when at least two newer projects have content that may be shown. **Judgment.** |
 | How can Studio releases that include ffmpeg be published? | [PR 98](https://github.com/raisinbran/raisinbran.github.io/pull/98) stops version tags from publishing a release until ffmpeg's complete source can go with it. **Suggested:** have the automated build make a small ffmpeg with only what is needed. |
@@ -241,7 +255,7 @@ No new repository named `design` should be created, because that would break the
 
 ### Title colors, measured
 
-Measured on Dec 28 on the real page, with the project's picture across each phone button and the same shade strength both ways. Contrast is taken at the weakest 1% of the area behind each title. 4.5 is the accessibility minimum.
+Measured on Dec 28 on the real page, before the choice of white on dark, with the project's picture across each phone button and the same shade strength both ways. Contrast is taken at the weakest 1% of the area behind each title. 4.5 is the accessibility minimum.
 
 | | White on dark | Dark on light |
 |---|---|---|
@@ -292,3 +306,4 @@ Read while comparing the project area and long-project navigation:
 | 2026-12-28 | Added what Studio does to files, the watermark numbers, rules for Studio's screens, and the open bookmark after scrolling. Two new open questions: the phone list's fill and moving content. |
 | 2026-12-28 | Added switches, "(rec)", Active, one picture per project and the closed and open preview. Added the measured title colors as an open question, and replaced the drawings for moving content. |
 | 2026-12-28 | Updated the review state of the open Studio and bookmark changes. |
+| 2026-12-29 | Decided: white titles with the picture across each phone button, and the bookmarks-on-top screen for moving content. Both are built. |
