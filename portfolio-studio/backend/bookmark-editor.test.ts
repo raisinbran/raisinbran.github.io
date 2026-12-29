@@ -33,7 +33,8 @@ it("writes a bookmark's title and dragged picture to the Home page, and leaves t
     await bookmark.getByLabel("Bookmark title").fill("Signals & trains");
 
     const crop = bookmark.getByRole("slider", { name: "Bookmark crop" });
-    await crop.scrollIntoViewIfNeeded();
+    // Also waits until the drawer has stopped sliding in; a drag before that lands beside it and closes it.
+    await crop.hover();
     await crop.locator("img").first().waitFor();
     const box = (await crop.boundingBox())!;
     await page.mouse.move(box.x + 20, box.y + 100);
