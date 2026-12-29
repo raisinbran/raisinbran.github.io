@@ -2,7 +2,7 @@
 
 The fourth major overhaul of this website, with changes to Portfolio Studio where the site depends on them. This record holds the design decisions, the reasoning behind them, and what is still undecided. It is updated until the overhaul is complete.
 
-Last updated: 2026-12-29, about 1:20 PM Pacific. All times below are Pacific. The [overhaul plan](261224_overhaul-plan.md) gives the build order. Where the two differ, this record is newer.
+Last updated: 2026-12-29, about 2:15 PM Pacific. All times below are Pacific. The [overhaul plan](261224_overhaul-plan.md) gives the build order. Where the two differ, this record is newer.
 
 ## How to read and update this
 
@@ -95,6 +95,7 @@ The design was approved as final on Dec 26.
 | Home, which is the first load at the root address or a click on the logo, has no project open and every bookmark extra tall and equal. | No reason stated. |
 | The logo bookmark never widens or shows the active shadow. It is as tall as the row's resting height. | No reason stated. |
 | The logo and name are both centered, and the name sits on the same line and margins as the other titles. | Mixed alignment looked like a mistake. |
+| On a computer or tablet there is no large name above the row (Dec 29). The line "At the intersection of engineering and design..." stays and starts where the row does. Phones keep the name. | The name was there twice, in the heading and on the logo bookmark. |
 
 Sizes in the approved drawing, 1440 px wide: the logo bookmark is 82 px wide with 10 px side margins, the name is 15 px bold on two lines, the grape logo is 56 px wide and balanced by visual weight, the fill is `#e9eef1` with a 1.5 px `#bdc8cf` inner border. The row is 420 px tall at home, and 232 px with a project open (262 px for the open one).
 
@@ -118,7 +119,7 @@ Sizes in the approved drawing, 1440 px wide: the logo bookmark is 82 px wide wit
 | Titles appear in the light's color and turn white over 0.2 seconds. | **Suggested**, and chosen over 0.15: at 0.15 the orange reads more like a thin edge than text cooling from the light. |
 | A plain shimmer band is not used. | It looked goofy. The wish was for light like sun on a glossy print or on water. |
 | On a phone, one line names the current project. Tapping it opens the list over the page without pushing content down. | The list should not take permanent space. |
-| The phone keeps its list of one bookmark per row, with the picture across it and room between them (Dec 29). Every title is on one line in a smaller size, which makes the list shorter. | Chosen over three other layouts. Losing the pictures "is a downgrade", and so is squeezing the bookmarks together. |
+| The phone keeps the pictures in its bookmarks and room between them (Dec 29). The list of one bookmark per row, first kept that day, is being replaced: see the open question on the phone layout. | Losing the pictures "is a downgrade", and so is squeezing the bookmarks together. |
 | The open phone menu must not blend into the white project page (Dec 29). Built as a dark panel, `#33454f`, over a dimmed page. The tone was chosen while building, not by the owner. | It "completely blends into the opened bookmark/project". |
 | The phone follows every decision made for the computer, unless a reason is written here (Dec 29). See [phone and computer compared](#phone-and-computer-compared). | The owner should not have to find each difference. |
 | Each button of the phone list has the project's picture across it, under the dark shade (Dec 29). This replaces the plain dark blue-gray. | **Suggested** with the white titles: it matches the row on a computer. |
@@ -285,12 +286,13 @@ Chosen while building, not by the owner:
 | Question | State |
 |---|---|
 | Do the large picture and the three cards under the bookmarks stay at launch? | **Suggested**, and built in PR 123: no. They are left from the current home page, and the bookmarks lead to the same work. The old pages stay at their addresses. |
+| Which layout does the phone get? | The refined list is still "pretty sterile looking", and colors still blend (Dec 29). The computer's row is good because it is "reminiscent of book bookmarks or of video game character selection screens". Two layouts are drawn. One: seven tall bookmarks side by side, with Photography and Archival Work below, and the one under the finger widens. Two: one large picture of the chosen project over a row of ten small tall ones. In both, an open project shrinks the bookmarks to a strip on top, and the project loses its box. **Suggested:** the second. |
+| How do bookmarks stand out from any background? | Measured on Dec 29 at the weakest 5% of each outline, where 3 is the accessibility minimum. The phone list has 1.2 at home and 1.1 in its dark menu, because pale pictures fade into white and dark ones into the menu. **Suggested**, and drawn in both layouts: a thin dark edge inside every picture, on a light backing. That gives 17.9 at home and 12.5 in the menu, for every picture. |
 | How wide is the bookmark bar? | Leaning slightly wider than the page content, so it does not blend in. Narrower is not ruled out. **Suggested:** wider. |
 | Is there something better than sideways titles on slim bookmarks? | **Suggested:** keep them, and widen the one pointed at. |
 | Should bookmarks have a shape, such as a notched ribbon? | **Suggested:** keep them square. |
 | Do title strips stay on every group, "Archival Work" included? | Not decided. |
 | Are the photos at home in color? | Drawn in color, since nothing is selected. No answer yet. |
-| Should the large name heading above the row stay? | The draft keeps it, so the name appears twice. |
 | Does a dark open bookmark blend into dark content below? | Raised. Height and shadow have been adjusted since. A thin light outline was proposed, and a white border was then rejected. |
 | How does the Photography background get its colors? | It should follow the photos, perhaps as a moving average, and Spotify's album colors were raised as a model. **Suggested:** pick strong colors the way Android's Palette tool does, in the darker variant. It can work in the visitor's browser without Studio. |
 | How can Studio releases that include ffmpeg be published? | [PR 98](https://github.com/raisinbran/raisinbran.github.io/pull/98) stops version tags from publishing a release until ffmpeg's complete source can go with it. **Suggested:** have the automated build make a small ffmpeg with only what is needed. |
@@ -353,3 +355,4 @@ Read while comparing the project area and long-project navigation:
 | 2026-12-29 | Decided: white titles with the picture across each phone button, and the bookmarks-on-top screen for moving content. Both are built. |
 | 2026-12-29 | Added the dark Archival Work strip and the rule for rows in Studio. Opened the phone version again, and the picture and cards at launch. |
 | 2026-12-29 | Decided: the phone keeps its list, shorter and apart from the page; the launch does not wait for newer projects; nothing blank on the live site. Added the comparison of phone and computer. |
+| 2026-12-29 | Decided: no large name above the row on computers and tablets. Opened the phone layout again, with two new drawings and measured edges. |
