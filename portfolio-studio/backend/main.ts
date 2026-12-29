@@ -9,7 +9,7 @@ import { photoHandlers, previewResponse } from "./imaging/photos";
 import { METHODS } from "./ipc";
 import { readSettings, writeSettings } from "./settings";
 import { homePreview } from "./site/preview";
-import { resolveSiteImage } from "./storage/images";
+import { resolveSiteFile } from "./storage/images";
 import { loadPortfolio, savePortfolio } from "./storage/portfolio";
 import { openRememberedWindow } from "./window";
 
@@ -102,8 +102,10 @@ function serveImages(): void {
     const url = new URL(request.url);
     if (url.host === "preview") return previewResponse(url);
     const { folder } = readSettings();
-    const file = folder ? await resolveSiteImage(folder, request.url) : null;
-    return file ? net.fetch(pathToFileURL(file).href) : new Response("Not found", { status: 404 });
+    const file = folder ? await resolveSiteFile(folder, request.url) : null;
+    return file
+      ? net.fetch(pathToFileURL(file).href, { headers: request.headers })
+      : new Response("Not found", { status: 404 });
   });
 }
 
@@ -148,7 +150,7 @@ if (squirrelStartup) {
 } else {
   app.enableSandbox();
   protocol.registerSchemesAsPrivileged([
-    { scheme: "portfolio", privileges: { standard: true, secure: true } },
+    { scheme: "portfolio", privileges: { standard: true, secure: true, stream: true } },
   ]);
   app.on("web-contents-created", (_event, contents) => {
     contents.on("will-navigate", (navigation) => navigation.preventDefault());

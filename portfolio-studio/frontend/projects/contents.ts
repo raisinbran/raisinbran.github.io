@@ -58,7 +58,31 @@ export function insertItems(project: Project, items: Item[], at: number): Projec
   return next.cover || !photo ? next : { ...next, cover: photo.src };
 }
 
-const editProject = (catalogs: Catalogs, id: string, change: (project: Project) => Project) => ({
+/** Adds files at `at`, each with the description the Library has for it. */
+export const addFiles = (
+  project: Project,
+  sources: string[],
+  describe: (src: string) => string,
+  at: number,
+): Project =>
+  insertItems(
+    project,
+    sources.map((src) => ({
+      id: newMediaId(project),
+      kind: isVideo(src) ? "video" : "image",
+      src,
+      alt: describe(src),
+      caption: "",
+      credit: "",
+    })),
+    at,
+  );
+
+export const editProject = (
+  catalogs: Catalogs,
+  id: string,
+  change: (project: Project) => Project,
+) => ({
   ...catalogs,
   projects: {
     ...catalogs.projects,

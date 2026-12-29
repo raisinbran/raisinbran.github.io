@@ -14,6 +14,8 @@ interface LibraryPickerProps {
   single?: boolean;
   /** Home features images only. */
   images?: boolean;
+  /** A button beside Cancel for files that are not in the app yet. */
+  importing?: { label: string; onClick: () => void };
   onClose: () => void;
   onPick: (sources: string[]) => void;
 }
@@ -25,6 +27,7 @@ export function LibraryPicker({
   taken,
   single,
   images,
+  importing,
   onClose,
   onPick,
 }: LibraryPickerProps) {
@@ -95,6 +98,18 @@ export function LibraryPicker({
           )}
         </Stack>
         <Group justify="flex-end">
+          {importing && (
+            <Button
+              variant="default"
+              mr="auto"
+              onClick={() => {
+                close();
+                importing.onClick();
+              }}
+            >
+              {importing.label}
+            </Button>
+          )}
           <Button variant="default" onClick={close}>
             Cancel
           </Button>

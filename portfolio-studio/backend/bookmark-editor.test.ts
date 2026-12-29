@@ -28,7 +28,7 @@ it("writes a bookmark's title and dragged picture to the Home page, and leaves t
   });
   try {
     const page = await studio.firstWindow();
-    await page.getByText("Projects", { exact: true }).click();
+    await page.getByRole("button", { name: "Details" }).click();
     const bookmark = page.getByRole("group", { name: "Bookmark" });
     await bookmark.getByLabel("Bookmark title").fill("Signals & trains");
 
@@ -55,6 +55,7 @@ it("writes a bookmark's title and dragged picture to the Home page, and leaves t
     expect(await title.inputValue()).toHaveLength(50);
     await title.fill("Signals & trains");
 
+    await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Save" }).click();
     await page.getByText("Saved. To publish").waitFor({ timeout: 10_000 });
     expect(readFileSync(site("index.html"), "utf8")).toContain(
@@ -63,7 +64,9 @@ it("writes a bookmark's title and dragged picture to the Home page, and leaves t
     expect(readFileSync(site("engineeringdesign.html"), "utf8")).toBe(engineering);
 
     // Off takes the project off the row; the catalog keeps it.
+    await page.getByRole("button", { name: "Details" }).click();
     await page.getByRole("switch", { name: "Active" }).uncheck();
+    await page.keyboard.press("Escape");
     await page.getByText("Inactive").waitFor();
     await page.getByRole("button", { name: "Save" }).click();
     await expect

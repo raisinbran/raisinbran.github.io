@@ -1,303 +1,455 @@
-import {
-  Button,
-  Group,
-  SegmentedControl,
-  Stack,
-  Switch,
-  Text,
-  TextInput,
-  Title,
-} from "@mantine/core";
+// Over 400 lines: every way to move something needs the same list, selection and open project.
+import { Button, Group, Stack, Text, TextInput, Title } from "@mantine/core";
 import { useEffect, useState } from "react";
-import { describeSource, PLACE_PAGE } from "../../shared/library";
-import { editCatalogs, useEditor } from "../app/editor";
-import { EditorColumns } from "../app/EditorColumns";
-import { ItemList, ReorderButtons, moveItem, newId, removeItem } from "../app/ItemList";
-import { siteImage } from "../app/portfolio";
-import { RichText } from "../app/RichText";
-import { LibraryPicker } from "../media/LibraryPicker";
-import { bookmarkPicture } from "./bookmark";
-import { BookmarkEditor } from "./BookmarkEditor";
-import { MediaEditor } from "./MediaEditor";
+import type { Catalogs, PortfolioView } from "../../backend/api/api";
 import {
-  addMedia,
+  describeSource,
+  joinPhotography,
+  leavePhotography,
+  photographyProblem,
+  photoSrc,
+  PLACE_PAGE,
+} from "../../shared/library";
+import { editCatalogs, editInOneStep, useEditor } from "../app/editor";
+import { newId } from "../app/ItemList";
+import { ToolButton } from "../app/ToolButton";
+import { LibraryPicker } from "../media/LibraryPicker";
+import { TagsWindow } from "../media/TagsWindow";
+import { movePhotos } from "../photography/arrangement";
+import { ArrangementMenu } from "../photography/ArrangementMenu";
+import {
+  addFiles,
+  contentsOf,
+  editProject,
+  insertItems,
+  landing,
+  moveContents,
+  moveFromPhotography,
+  moveToPhotography,
+  removeContents,
+  toPhotographyProblem,
+  withContents,
+  type Measured,
+} from "./contents";
+import { ContentsGrid, photoTile, tileOf } from "./ContentsGrid";
+import { DetailsDrawer, NEW_TEXT } from "./DetailsDrawer";
+import { useDrag, type Dragged, type Spot } from "./drag";
+import { DragLabel } from "./DragLabel";
+import {
+  dropProject,
   filesOf,
   grouped,
   mediaKeys,
   moveProject,
   newProject,
-  replaceSource,
   shiftProject,
   type Item,
-  type Media,
   type Place,
   type Project,
 } from "./media";
-
-const PLACE_HEADINGS: Record<Place, string> = {
-  main: "Main · Engineering page",
-  archive: "Archive · Design page",
-};
-
-/** The picture that stands for a project in the list, as on its bookmark. */
-function pictureOf(project: Project): string | undefined {
-  const { image } = bookmarkPicture(project);
-  return image && siteImage(image);
-}
+import { MoveTo } from "./MoveTo";
+import { NewProject } from "./NewProject";
+import { PHOTOGRAPHY, Shelf } from "./Shelf";
 
 interface ProjectsViewProps {
-  projects: Project[];
-  /** Tells the app which page Preview opens. */
-  onPlace: (place: Place) => void;
+  catalogs: Catalogs;
+  /** The open project's id, or `PHOTOGRAPHY`. */
+  open: string;
+  onOpen: (id: string) => void;
+  onEditImage: (photoKey: string) => void;
+  onOpenPhotoEditor: () => void;
+  onPhotoSaved: (view: PortfolioView, warning?: string) => void;
 }
 
-/** One list of every project, grouped by the page that shows it, and the selected one's editor. */
-export function ProjectsView({ projects, onPlace }: ProjectsViewProps) {
-  const [selected, setSelected] = useState(0);
-  const [title, setTitle] = useState("");
-  const list = grouped(projects);
-  const project = list[selected];
-  const change = (next: (all: Project[]) => Project[]) =>
-    editCatalogs((catalogs) => ({
-      ...catalogs,
-      projects: { ...catalogs.projects, projects: next(grouped(catalogs.projects.projects)) },
-    }));
+/** Photos on their way to Photography, which needs tags first: from a project, or from the Library. */
+type Joining = { sources: string[]; from?: { id: string; indexes: number[] }; at: number };
 
-  // Reported from the selection itself, which undo, removal and reopening change too.
-  const place = project?.place;
+/** Every project's bookmark, and below them what the open one holds. */
+export function ProjectsView(props: ProjectsViewProps) {
+  const { catalogs, onOpen, onEditImage, onOpenPhotoEditor, onPhotoSaved } = props;
+  const list = grouped(catalogs.projects.projects);
+  const { photos } = catalogs.photography;
+  // A removed project, or one that undo took back, leaves the first one open.
+  const project = list.find((each) => each.id === props.open);
+  const gallery = !project && (props.open === PHOTOGRAPHY || list.length === 0);
+  const current = project ?? (gallery ? undefined : list[0]);
+  const open = current?.id ?? PHOTOGRAPHY;
+
+  const [selection, setSelection] = useState<{ in: string; indexes: number[] }>();
+  const [search, setSearch] = useState("");
+  const [drawer, setDrawer] = useState<"details" | "edit" | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [naming, setNaming] = useState<Place | null>(null);
+  const [joining, setJoining] = useState<Joining | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const items = current ? contentsOf(current) : [];
+  const count = current ? items.length : photos.length;
+  // Undo can shorten the list under the selection.
+  const selected = selection?.in === open ? selection.indexes.filter((index) => index < count) : [];
+  const select = (indexes: number[], id = open) => setSelection({ in: id, indexes });
+  // Undoing a move leaves other items at the selected places. An open drawer keeps its item.
   useEffect(() => {
-    if (place) onPlace(place);
-  }, [place, onPlace]);
+    if (drawer) return;
+    return useEditor.temporal.subscribe((now, before) => {
+      if (now.futureStates.length > before.futureStates.length) setSelection(undefined);
+    });
+  }, [drawer]);
+  const ordered = selected.toSorted((a, b) => a - b);
 
-  function move(from: number, to: number, place: Place) {
-    editCatalogs((catalogs) => moveProject(catalogs, from, to, place));
-    setSelected(to);
+  const query = gallery ? search.trim().toLowerCase() : "";
+  const keys = mediaKeys(items);
+  const tiles = current
+    ? items.map((item, index) => tileOf(item, keys[index], index))
+    : photos.map(photoTile).filter((_, index) => {
+        const { alt, file, tags } = photos[index];
+        return `${alt} ${file} ${tags.join(" ")}`.toLowerCase().includes(query);
+      });
+
+  function show(id: string) {
+    setSearch("");
+    setError(null);
+    onOpen(id);
   }
 
-  function addProject() {
-    const id = newId(
-      title,
-      projects.map((item) => item.id),
-    );
-    // A new project joins the group of the selected one, at its end.
-    const place = project?.place ?? "main";
-    const end = list.filter((item) => item.place === "main" || place === "archive").length;
-    const added = newProject(id, title.trim(), place);
-    change((all) => [...all.slice(0, end), added, ...all.slice(end)]);
-    setSelected(end);
-    setTitle("");
+  const itemsOf = (id: string): Item[] => {
+    const from = list.find((each) => each.id === id);
+    return from ? contentsOf(from) : [];
+  };
+  const picked = (id: string, indexes: number[]) =>
+    itemsOf(id).filter((_, at) => indexes.includes(at));
+
+  /** Moves items of `from` to `to`, before its item at `at`, or to its end. */
+  function moveItems(from: string, indexes: number[], to: string, at?: number) {
+    const end = to === PHOTOGRAPHY ? photos.length : itemsOf(to).length;
+    const spot = at ?? end;
+    if (to === PHOTOGRAPHY && from !== PHOTOGRAPHY) {
+      const sources = filesOf(picked(from, indexes)).filter((src) => src !== undefined);
+      return setJoining({ sources, from: { id: from, indexes }, at: spot });
+    }
+    const files = photos.filter((_, index) => indexes.includes(index)).map((photo) => photo.file);
+    editInOneStep((now) => {
+      if (from !== PHOTOGRAPHY) return moveContents(now, from, indexes, to, spot);
+      if (to !== PHOTOGRAPHY) return moveFromPhotography(now, files, to, spot);
+      return editPhotos(now, (all) => movePhotos(all, indexes, spot));
+    });
+    if (to !== open) return select([]);
+    if (from === PHOTOGRAPHY && to === PHOTOGRAPHY) {
+      // Locked photos stay, so the moved ones are found by name.
+      const next = movePhotos(photos, indexes, spot);
+      return select(next.flatMap(({ file }, index) => (files.includes(file) ? [index] : [])));
+    }
+    const first = from === to ? landing(indexes, spot) : spot;
+    select(indexes.map((_, step) => first + step));
   }
 
-  return (
-    <EditorColumns
-      sidebarWidth={340}
-      sidebar={
-        <Stack gap="xs" pr="xs">
-          <Group gap="xs" wrap="nowrap">
-            <TextInput
-              flex={1}
-              placeholder="New project title"
-              value={title}
-              onChange={(event) => setTitle(event.currentTarget.value)}
-            />
-            <Button variant="default" disabled={!title.trim()} onClick={addProject}>
-              Add
-            </Button>
-            <ReorderButtons
-              noun="project"
-              canMove={(direction) => shiftProject(list, selected, direction) !== null}
-              onMove={(direction) => {
-                const next = shiftProject(list, selected, direction);
-                if (next) move(selected, next.to, next.place);
-              }}
-            />
-          </Group>
-          <ItemList
-            items={list.map((item, at) => ({
-              key: item.id,
-              label: item.title,
-              image: pictureOf(item),
-              badges: item.visible ? [] : [{ label: "Inactive", color: "gray" }],
-              heading: list[at - 1]?.place === item.place ? undefined : PLACE_HEADINGS[item.place],
-            }))}
-            selected={selected}
-            onSelect={setSelected}
-            // A dragged row joins the group of the row it is dropped on.
-            onMove={(from, to) => move(from, to, list[to].place)}
-          />
-        </Stack>
-      }
-      details={
-        project && (
-          <ProjectEditor
-            key={project.id}
-            project={project}
-            onPlace={(place) => {
-              const mains = list.filter((item) => item.place === "main").length;
-              // The project moves to the edge of the other group nearest its old one.
-              move(selected, place === "archive" ? mains - 1 : mains, place);
-            }}
-            onEdit={(edit) =>
-              change((all) => all.map((item, at) => (at === selected ? edit(item) : item)))
-            }
-            onRemove={() => {
-              change((all) => removeItem(all, selected));
-              setSelected(Math.max(0, selected - 1));
-            }}
-          />
-        )
-      }
-    />
-  );
-}
+  function join(measured: Measured, tags: string[]) {
+    const { sources, from, at } = joining!;
+    editInOneStep((now) => {
+      const joined = from
+        ? moveToPhotography(now, from.id, from.indexes, measured, tags)
+        : sources.reduce((next, src) => joinPhotography(next, src, measured[src], tags), now);
+      // New photos join at the end; from there they go to where they were dropped.
+      const before = now.photography.photos.length;
+      const added = sources.map((_, step) => before + step);
+      return editPhotos(joined, (all) => movePhotos(all, added, at));
+    });
+    select([]);
+  }
 
-interface ProjectEditorProps {
-  project: Project;
-  onPlace: (place: Place) => void;
-  onEdit: (change: (project: Project) => Project) => void;
-  onRemove: () => void;
-}
+  /** Why a drop is refused; items only. */
+  const refusal = (what: Dragged, to: string) =>
+    what.kind === "items" && what.from !== PHOTOGRAPHY && to === PHOTOGRAPHY
+      ? toPhotographyProblem(catalogs, picked(what.from, what.indexes))
+      : null;
 
-function ProjectEditor({ project, onPlace, onEdit, onRemove }: ProjectEditorProps) {
-  const [selected, setSelected] = useState(0);
-  const [importError, setImportError] = useState<string | null>(null);
-  const [picking, setPicking] = useState<"add" | "replace" | null>(null);
-  const edit = (values: Partial<Project>) => onEdit((current) => ({ ...current, ...values }));
-  const editMedia = (change: (items: Item[]) => Item[]) =>
-    onEdit((current) => ({ ...current, media: change(current.media) }));
-  const editSelected = (change: (item: Media) => Media) =>
-    editMedia((items) =>
-      items.map((item, at) => (at === selected && item.kind !== "text" ? change(item) : item)),
-    );
-  const describe = (src: string) => describeSource(useEditor.getState().catalogs, src);
-  const keys = mediaKeys(project.media);
-  const media = project.media[selected];
+  /** The spot when a drop there does something, and null otherwise. */
+  function accepted(what: Dragged, spot: Spot | null): Spot | null {
+    if (!spot) return null;
+    if (what.kind === "project") {
+      if (spot.on === "contents") return null;
+      return spot.on === "bookmark" && [what.id, PHOTOGRAPHY].includes(spot.id) ? null : spot;
+    }
+    if (spot.on === "group") return null;
+    const to = spot.on === "bookmark" ? spot.id : open;
+    if (spot.on === "bookmark" && to === what.from) return null;
+    // A place among search results is not a place in the whole gallery.
+    if (spot.on === "contents" && query) return null;
+    return refusal(what, to) ? null : spot;
+  }
+
+  const { drag, start } = useDrag({
+    onHold: (id) => id !== open && show(id),
+    onCancel: (what) => {
+      if (what.kind === "items" && what.from !== open) show(what.from);
+    },
+    onDrop: (what, dropped) => {
+      const spot = accepted(what, dropped);
+      if (what.kind === "items") {
+        if (spot?.on === "bookmark") moveItems(what.from, what.indexes, spot.id);
+        else if (spot?.on === "contents") moveItems(what.from, what.indexes, open, spot.at);
+        else if (what.from !== open) show(what.from);
+        return;
+      }
+      const from = list.findIndex((each) => each.id === what.id);
+      if (spot?.on === "bookmark") {
+        const target = list.findIndex((each) => each.id === spot.id);
+        const at = target + (spot.after ? 1 : 0);
+        editInOneStep((now) => dropProject(now, from, at, list[target].place));
+      } else if (spot?.on === "group")
+        // Only an empty group is a spot of its own, so the project is alone there.
+        editInOneStep((now) =>
+          dropProject(now, from, spot.place === "main" ? 0 : list.length, spot.place),
+        );
+    },
+  });
+  const spot = drag && accepted(drag.what, drag.spot);
+  const target = drag?.spot?.on === "bookmark" ? drag.spot.id : drag?.spot ? open : null;
+
+  function pressItem(event: Parameters<typeof start>[0], index: number) {
+    start(event, () => {
+      // Dragging a tile outside the selection drags that tile alone.
+      const dragged = selected.includes(index) ? ordered : [index];
+      if (!selected.includes(index)) select([index]);
+      return {
+        kind: "items",
+        from: open,
+        indexes: gallery ? dragged.filter((at) => !photos[at].locked) : dragged,
+      };
+    });
+  }
+
+  const editOpen = (change: (project: Project) => Project) =>
+    editCatalogs((now) => editProject(now, open, change));
+
+  /** New items go after the selected ones, or to the end. */
+  const insertAt = ordered.length ? ordered.at(-1)! + 1 : count;
 
   function add(sources: string[]) {
-    onEdit((current) => addMedia(current, sources, describe));
-    setSelected(project.media.length);
+    if (gallery) return setJoining({ sources, at: insertAt });
+    editInOneStep((now) =>
+      editProject(now, open, (each) =>
+        addFiles(each, sources, (src) => describeSource(now, src), insertAt),
+      ),
+    );
+    select(sources.map((_, step) => insertAt + step));
   }
 
   async function importFiles() {
-    const result = await window.portfolio["media.import"](PLACE_PAGE[project.place], project.id);
-    if (!result.ok) return setImportError(result.error.message);
-    setImportError(null);
+    const result = await window.portfolio["media.import"](PLACE_PAGE[current!.place], open);
+    if (!result.ok) return setError(result.error.message);
+    setError(null);
     if (result.value?.length) add(result.value.map((item) => item.src));
   }
 
+  function addText() {
+    editOpen((each) => insertItems(each, [{ kind: "text", html: NEW_TEXT }], insertAt));
+    select([insertAt]);
+    setDrawer("edit");
+  }
+
+  function remove() {
+    if (!selected.length) return;
+    editInOneStep((now) =>
+      gallery
+        ? ordered.reduce((next, index) => leavePhotography(next, photoSrc(photos[index])), now)
+        : removeContents(now, open, selected),
+    );
+    select([]);
+  }
+
+  function shift(direction: -1 | 1) {
+    if (query || !ordered.length) return;
+    const at = direction < 0 ? ordered[0] - 1 : ordered.at(-1)! + 2;
+    if (at >= 0 && at <= count) moveItems(open, ordered, open, at);
+  }
+
+  function shiftBookmark(id: string, direction: -1 | 1) {
+    const from = list.findIndex((each) => each.id === id);
+    const next = shiftProject(list, from, direction);
+    if (next) editInOneStep((now) => moveProject(now, from, next.to, next.place));
+  }
+
+  const nothing = selected.length ? null : "Nothing is selected";
+  const locked = gallery && selected.some((index) => photos[index].locked);
+
   return (
-    <Stack flex={1}>
-      <Text size="sm" c="dimmed">
-        Page anchor: #{project.id}
-      </Text>
-      <Group align="flex-end">
-        <Stack gap={4}>
-          <Text size="sm" fw={500}>
-            Place
-          </Text>
-          <SegmentedControl
-            data={[
-              { value: "main", label: "Main" },
-              { value: "archive", label: "Archive" },
-            ]}
-            value={project.place}
-            onChange={(place) => onPlace(place as Place)}
-          />
-        </Stack>
-        <Switch
-          label="Active"
-          description="Shows on the site; its files stay public either way"
-          checked={project.visible}
-          onChange={(event) => edit({ visible: event.currentTarget.checked })}
-        />
-      </Group>
-      <Group align="flex-end">
-        <TextInput
-          w={320}
-          label="Title"
-          value={project.title}
-          onChange={(event) => edit({ title: event.currentTarget.value })}
-        />
-        <TextInput
-          w={320}
-          label="Heading"
-          value={project.heading}
-          onChange={(event) => edit({ heading: event.currentTarget.value })}
-        />
-        <TextInput
-          w={320}
-          label="Context"
-          description="The line under the heading, such as the employer"
-          value={project.context}
-          onChange={(event) => edit({ context: event.currentTarget.value })}
-        />
-      </Group>
-      <BookmarkEditor project={project} onEdit={onEdit} />
-      <RichText label="Body" value={project.bodyHtml} onChange={(bodyHtml) => edit({ bodyHtml })} />
-      <Group justify="space-between">
-        <Title order={5}>Media</Title>
-        <Group gap="xs">
-          <Button variant="default" onClick={() => setPicking("add")}>
-            Add from library
-          </Button>
-          <Button variant="default" onClick={() => void importFiles()}>
-            Import files
-          </Button>
-        </Group>
-      </Group>
-      <LibraryPicker
-        page={PLACE_PAGE[project.place]}
-        opened={picking !== null}
-        single={picking === "replace"}
-        taken={picking === "add" ? filesOf(project.media).map(String) : []}
-        onClose={() => setPicking(null)}
-        onPick={(sources) => {
-          if (picking === "replace")
-            editSelected((item) => replaceSource(item, sources[0], describe(sources[0])));
-          else add(sources);
-        }}
+    <Stack gap="xs" style={{ height: "calc(100dvh - 90px)", minHeight: 300 }}>
+      <Shelf
+        projects={list}
+        photo={photos.find((photo) => photo.visible) && photoSrc(photos.find((p) => p.visible)!)}
+        open={open}
+        spot={spot}
+        ordering={drag?.what.kind === "project"}
+        onOpen={show}
+        onAdd={setNaming}
+        onShift={shiftBookmark}
+        onPress={(event, id) => start(event, () => ({ kind: "project", id }))}
       />
-      {importError && <Text c="red">{importError}</Text>}
-      <ItemList
-        items={project.media.map((item, at) => {
-          if (item.kind === "text") return { key: keys[at], label: "Text" };
-          const image = item.kind === "video" ? item.poster : item.src;
-          return {
-            key: keys[at],
-            label: item.caption || item.src || "New media item",
-            image: image && siteImage(image),
-            badges:
-              item.kind === "image" && !item.alt.trim()
-                ? [{ label: "No description", color: "yellow" }]
-                : [],
-          };
-        })}
+      <Group gap="xs" justify="flex-end" role="toolbar" aria-label="Contents">
+        <Title order={4} lineClamp={1} maw="100%">
+          {current ? current.title : "Photography"}
+        </Title>
+        <Text size="sm" c="dimmed" flex={1} miw={80}>
+          {selected.length > 0 && `${selected.length} selected`}
+        </Text>
+        {gallery ? (
+          <>
+            <TextInput
+              w={170}
+              placeholder="Search photos"
+              aria-label="Search descriptions, tags and file names"
+              value={search}
+              onChange={(event) => {
+                select([]);
+                setSearch(event.currentTarget.value);
+              }}
+            />
+            <ArrangementMenu disabled={!!query || photos.length < 2} />
+          </>
+        ) : (
+          <Button variant="default" onClick={() => setDrawer("details")}>
+            Details
+          </Button>
+        )}
+        <ToolButton
+          problem={selected.length > 1 ? "Select one item to edit" : nothing}
+          onClick={() => setDrawer("edit")}
+        >
+          Edit…
+        </ToolButton>
+        <ToolButton problem={nothing} onClick={remove}>
+          Remove
+        </ToolButton>
+        <MoveTo
+          projects={list}
+          open={open}
+          problem={locked ? "A locked photo is selected" : nothing}
+          photographyProblem={
+            gallery ? null : toPhotographyProblem(catalogs, picked(open, selected))
+          }
+          onMove={(to) => moveItems(open, ordered, to)}
+        />
+        <ToolButton problem={gallery ? "Photography shows photos only" : null} onClick={addText}>
+          Add text
+        </ToolButton>
+        <Button onClick={() => setAdding(true)}>Add…</Button>
+      </Group>
+      {error && <Text c="red">{error}</Text>}
+      <ContentsGrid
+        label={current ? current.title : "Photography"}
+        tiles={tiles}
+        count={count}
         selected={selected}
-        onSelect={setSelected}
-        onMove={(from, to) => {
-          editMedia((items) => moveItem(items, from, to));
-          setSelected(to);
-        }}
+        dragging={drag?.what.kind === "items" && drag.what.from === open}
+        spot={spot?.on === "contents" ? spot.at : null}
+        onSelect={select}
+        onPress={pressItem}
+        onEdit={() => setDrawer("edit")}
+        onRemove={remove}
+        onShift={shift}
       />
-      {media && media.kind !== "text" && (
-        <MediaEditor
-          media={media}
-          onReplace={() => setPicking("replace")}
-          onChange={(values) => editSelected((item) => ({ ...item, ...values }))}
-          onRemove={() => {
-            editMedia((items) => removeItem(items, selected));
-            setSelected(Math.max(0, selected - 1));
-          }}
+      {drag && (
+        <DragLabel
+          drag={drag}
+          catalogs={catalogs}
+          problem={target ? refusal(drag.what, target) : null}
         />
       )}
-      <Group>
-        <Button color="red" variant="light" onClick={onRemove}>
-          Remove project
-        </Button>
-        <Text size="sm" c="dimmed">
-          Removing never deletes the files.
-        </Text>
-      </Group>
+      <DetailsDrawer
+        shown={drawer}
+        project={current}
+        item={items[ordered[0]]}
+        photo={gallery ? photos[ordered[0]] : undefined}
+        photoTags={catalogs.photography.photoTags}
+        onClose={() => {
+          setDrawer(null);
+          // An emptied text would leave a gap on the page that the owner cannot see.
+          if (current && drawer === "edit" && isBlank(items[ordered[0]])) remove();
+        }}
+        onPlace={(place) => {
+          const from = list.indexOf(current!);
+          const mains = list.filter((each) => each.place === "main").length;
+          // The project moves to the edge of the other group nearest its old one.
+          editInOneStep((now) => dropProject(now, from, mains, place));
+        }}
+        onEditProject={editOpen}
+        onEditItem={(change) =>
+          editOpen((each) =>
+            withContents(
+              each,
+              contentsOf(each).map((item, at) => (at === ordered[0] ? change(item) : item)),
+            ),
+          )
+        }
+        onRemoveProject={() => {
+          setDrawer(null);
+          const at = list.indexOf(current!);
+          show((list[at + 1] ?? list[at - 1])?.id ?? PHOTOGRAPHY);
+          editInOneStep((now) => ({
+            ...now,
+            projects: {
+              ...now.projects,
+              projects: now.projects.projects.filter((each) => each.id !== open),
+            },
+          }));
+        }}
+        onEditImage={onEditImage}
+        onPhotoSaved={(view, deleted, warning) => {
+          if (deleted) {
+            setDrawer(null);
+            select([]);
+          }
+          onPhotoSaved(view, warning);
+        }}
+      />
+      <LibraryPicker
+        page={current && PLACE_PAGE[current.place]}
+        images={gallery}
+        opened={adding}
+        taken={
+          gallery
+            ? catalogs.library.items
+                .map(({ src }) => src)
+                .filter((src) => photographyProblem(catalogs, src))
+            : filesOf(items).filter((src) => src !== undefined)
+        }
+        importing={
+          gallery
+            ? { label: "Open Photo Editor", onClick: onOpenPhotoEditor }
+            : { label: "Import from computer…", onClick: () => void importFiles() }
+        }
+        onClose={() => setAdding(false)}
+        onPick={add}
+      />
+      <TagsWindow sources={joining?.sources ?? []} onClose={() => setJoining(null)} onAdd={join} />
+      <NewProject
+        place={naming}
+        onClose={() => setNaming(null)}
+        onAdd={(title, place) => {
+          const id = newId(
+            title,
+            list.map((each) => each.id),
+          );
+          editInOneStep((now) => ({
+            ...now,
+            projects: {
+              ...now.projects,
+              projects: grouped([...now.projects.projects, newProject(id, title, place)]),
+            },
+          }));
+          show(id);
+        }}
+      />
     </Stack>
   );
 }
+
+type Photos = Catalogs["photography"]["photos"];
+const editPhotos = (now: Catalogs, change: (photos: Photos) => Photos): Catalogs => ({
+  ...now,
+  photography: { ...now.photography, photos: change(now.photography.photos) },
+});
+
+const isBlank = (item?: Item) =>
+  item?.kind === "text" && !item.html.replace(/<[^>]*>|&nbsp;/g, "").trim();

@@ -6,8 +6,6 @@ import {
   Group,
   Image,
   List,
-  Modal,
-  MultiSelect,
   NavLink,
   SegmentedControl,
   Stack,
@@ -35,6 +33,7 @@ import {
 import { EditorColumns } from "../app/EditorColumns";
 import { editCatalogs } from "../app/editor";
 import { siteImage } from "../app/portfolio";
+import { TagsWindow } from "./TagsWindow";
 
 const PAGES = Object.entries(PAGE_LABELS) as [Page, string][];
 type Filter = "all" | Page | "unassigned";
@@ -130,8 +129,6 @@ function Detail({ catalogs, item }: { catalogs: Catalogs; item: LibraryItem }) {
   const inUse = pagesInUse(catalogs, item.src);
   const description = descriptionOf(catalogs, item);
   const [tagging, setTagging] = useState(false);
-  const [tags, setTags] = useState<string[]>([]);
-  const [joinError, setJoinError] = useState<string | null>(null);
   // Project images may go without; the Projects list marks them "No description".
   const needsDescription = inUse.some((page) => page !== "engineering" && page !== "archive");
   return (
@@ -242,36 +239,13 @@ function Detail({ catalogs, item }: { catalogs: Catalogs; item: LibraryItem }) {
           </Box>
         </Tooltip>
       </Group>
-      <Modal opened={tagging} onClose={() => setTagging(false)} title="Add to Photography" centered>
-        <Stack>
-          <MultiSelect
-            label="Tags"
-            description="At least one; the gallery filters by tag"
-            data={catalogs.photography.photoTags}
-            value={tags}
-            onChange={setTags}
-          />
-          {joinError && <Text c="red">{joinError}</Text>}
-          <Group justify="flex-end">
-            <Button variant="default" onClick={() => setTagging(false)}>
-              Cancel
-            </Button>
-            <Button
-              disabled={tags.length === 0}
-              onClick={async () => {
-                const measured = await window.portfolio["photos.measure"](item.src);
-                if (!measured.ok) return setJoinError(measured.error.message);
-                setJoinError(null);
-                editCatalogs((current) => joinPhotography(current, item.src, measured.value, tags));
-                setTagging(false);
-                setTags([]);
-              }}
-            >
-              Add
-            </Button>
-          </Group>
-        </Stack>
-      </Modal>
+      <TagsWindow
+        sources={tagging ? [item.src] : []}
+        onClose={() => setTagging(false)}
+        onAdd={(measured, tags) =>
+          editCatalogs((current) => joinPhotography(current, item.src, measured[item.src], tags))
+        }
+      />
     </Stack>
   );
 }

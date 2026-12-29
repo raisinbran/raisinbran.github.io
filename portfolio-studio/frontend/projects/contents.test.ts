@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Catalogs } from "../../backend/api/api";
 import { deriveLibrary } from "../../shared/library";
 import {
+  addFiles,
   contentsOf,
   insertItems,
   landing,
@@ -13,19 +14,20 @@ import {
   toPhotographyProblem,
   withContents,
 } from "./contents";
-import { addMedia, newProject, type Project } from "./media";
+import { newProject, type Project } from "./media";
 
 const about = (src: string) => `about ${src}`;
 const text = (html: string) => ({ kind: "text" as const, html });
 const bolt: Project = {
-  ...addMedia(
+  ...addFiles(
     newProject("bolt", "Bolt", "main"),
     ["images/a/1.webp", "images/a/2.webp", "v.mp4"],
     about,
+    0,
   ),
   bodyHtml: "<p>Bolt</p>",
 };
-const art = addMedia(newProject("art", "Art", "archive"), ["images/b/3.webp"], about);
+const art = addFiles(newProject("art", "Art", "archive"), ["images/b/3.webp"], about, 0);
 const content = {
   photography: { schemaVersion: 1 as const, photoTags: ["Night"], photos: [] },
   projects: { schemaVersion: 1 as const, projects: [bolt, art] },

@@ -21,6 +21,8 @@ const extensions = [
 interface RichTextProps {
   label: string;
   value: string;
+  /** Starts with everything selected, so that typing replaces it. */
+  selected?: boolean;
   onChange: (html: string) => void;
 }
 
@@ -28,12 +30,15 @@ interface RichTextProps {
  * Edits HTML with TipTap, which keeps its own undo history while it has focus.
  * `onChange` runs only for the owner's edits, so opening a project never rewrites its body.
  */
-export function RichText({ label, value, onChange }: RichTextProps) {
+export function RichText({ label, value, selected, onChange }: RichTextProps) {
   const [href, setHref] = useState("");
   const shown = useRef(value);
   const editor = useEditor({
     extensions,
     content: value,
+    autofocus: selected && "all",
+    // A drawer focuses the element with this attribute when it opens.
+    editorProps: { attributes: selected ? { "data-autofocus": "" } : {} },
     onUpdate: ({ editor }) => {
       shown.current = editor.getHTML();
       onChange(shown.current);

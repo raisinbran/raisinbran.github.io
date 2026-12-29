@@ -19,10 +19,9 @@ interface MediaEditorProps {
   media: Media;
   onChange: (values: Partial<Media>) => void;
   onReplace: () => void;
-  onRemove: () => void;
 }
 
-export function MediaEditor({ media, onChange, onReplace, onRemove }: MediaEditorProps) {
+export function MediaEditor({ media, onChange, onReplace }: MediaEditorProps) {
   const video = media.kind === "video";
   const still = video ? media.poster : media.src;
   return (
@@ -36,6 +35,14 @@ export function MediaEditor({ media, onChange, onReplace, onRemove }: MediaEdito
             position={media.position ?? "50% 50%"}
             box={MEDIA_BOX}
             onChange={(position) => onChange({ position })}
+          />
+        ) : video && !still ? (
+          <video
+            src={siteImage(media.src)}
+            controls
+            muted
+            preload="metadata"
+            style={{ maxWidth: "100%", maxHeight: MEDIA_BOX.height }}
           />
         ) : (
           still && (
@@ -129,11 +136,6 @@ export function MediaEditor({ media, onChange, onReplace, onRemove }: MediaEdito
             value={media.credit}
             onChange={(event) => onChange({ credit: event.currentTarget.value })}
           />
-        </Group>
-        <Group>
-          <Button color="red" variant="light" onClick={onRemove}>
-            Remove from project
-          </Button>
         </Group>
       </Stack>
     </Group>

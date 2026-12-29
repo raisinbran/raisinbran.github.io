@@ -70,7 +70,10 @@ describe("app", () => {
         require: typeof (window as { require?: unknown }).require,
       }));
       const opened = await page.evaluate(() => window.portfolio["portfolio.load"]());
+      await page.getByRole("button", { name: "Photography", exact: true }).click();
+      await page.getByRole("option", { name: "Photo: mountains" }).first().dblclick();
       await page.getByLabel("Description", { exact: true }).fill("snowy mountains");
+      await page.keyboard.press("Escape");
       await page.getByRole("button", { name: "Save" }).click();
       await page
         .getByText("Saved. To publish, commit and push in GitHub Desktop.")

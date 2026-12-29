@@ -1,30 +1,24 @@
 import { DragDropProvider } from "@dnd-kit/react";
 import { isSortable, useSortable } from "@dnd-kit/react/sortable";
-import { ActionIcon, Badge, Group, Stack, Text, Tooltip } from "@mantine/core";
-import { Fragment } from "react";
+import { ActionIcon, Group, Stack, Text, Tooltip } from "@mantine/core";
 
 export interface Item {
   /** Unique within the list; also the drag id. */
   key: string;
   label: string;
   image?: string;
-  badges?: { label: string; color: string }[];
   /** A locked item cannot be dragged. */
   locked?: boolean;
-  /** Shown above the row, where a group of rows starts. */
-  heading?: string;
 }
 
 interface ItemListProps {
   items: Item[];
   selected: number;
-  /** False while the list is filtered, because drag positions would not be positions in the whole list. */
-  reorderable?: boolean;
   onSelect: (index: number) => void;
   onMove: (from: number, to: number) => void;
 }
 
-export function ItemList({ items, selected, reorderable = true, onSelect, onMove }: ItemListProps) {
+export function ItemList({ items, selected, onSelect, onMove }: ItemListProps) {
   return (
     <DragDropProvider
       onDragEnd={(event) => {
@@ -35,20 +29,14 @@ export function ItemList({ items, selected, reorderable = true, onSelect, onMove
     >
       <Stack gap={0}>
         {items.map((item, index) => (
-          <Fragment key={item.key}>
-            {item.heading && (
-              <Text size="xs" fw={700} c="dimmed" tt="uppercase" mt="xs">
-                {item.heading}
-              </Text>
-            )}
-            <Row
-              item={item}
-              index={index}
-              draggable={reorderable && !item.locked}
-              selected={index === selected}
-              onSelect={() => onSelect(index)}
-            />
-          </Fragment>
+          <Row
+            key={item.key}
+            item={item}
+            index={index}
+            draggable={!item.locked}
+            selected={index === selected}
+            onSelect={() => onSelect(index)}
+          />
         ))}
       </Stack>
     </DragDropProvider>
@@ -89,11 +77,6 @@ function Row({ item, index, draggable, selected, onSelect }: RowProps) {
       <Text size="sm" lineClamp={1} flex={1}>
         {item.label}
       </Text>
-      {item.badges?.map((badge) => (
-        <Badge key={badge.label} color={badge.color}>
-          {badge.label}
-        </Badge>
-      ))}
     </Group>
   );
 }

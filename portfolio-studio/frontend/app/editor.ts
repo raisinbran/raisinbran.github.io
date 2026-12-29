@@ -44,6 +44,13 @@ export function editCatalogs(change: (catalogs: Catalogs) => Catalogs): void {
   useEditor.setState(({ catalogs }) => ({ catalogs: catalogs && change(catalogs) }));
 }
 
+/** An edit that undo takes back alone, such as a move, however soon it follows another. */
+export function editInOneStep(change: (catalogs: Catalogs) => Catalogs): void {
+  lastEdit = 0;
+  editCatalogs(change);
+  lastEdit = 0;
+}
+
 // Undo and redo bypass handleSet, so the next edit must start a new undo step.
 export function undo(): void {
   lastEdit = 0;
