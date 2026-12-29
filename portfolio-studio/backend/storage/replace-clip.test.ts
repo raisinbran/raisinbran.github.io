@@ -148,6 +148,27 @@ describe("replaceClip", () => {
     expect((await loadPortfolio(folder)).catalogs).toEqual(view.catalogs);
   });
 
+  // Such a file is the owner's own; only copies made by the replacement may be cleaned up.
+  it("leaves a file that is named like its own copy alone, whether it works or fails", async () => {
+    const { view, src } = await firstVideo();
+    const own = `${inSite(src)}.old`;
+    writeFileSync(own, "the owner's own copy");
+    const refuse = async () => {
+      throw new Error("no Trash");
+    };
+
+    const failed = await replaceClip(folder, view.revision, src, version("mp4"), false, refuse);
+    expect(failed.ok).toBe(false);
+    expect(readFileSync(own, "utf8")).toBe("the owner's own copy");
+
+    const { revision } = await loadPortfolio(folder);
+    const done = await replaceClip(folder, revision, src, version("mp4"), false, trash);
+    expect(done.ok).toBe(true);
+    expect(readFileSync(own, "utf8")).toBe("the owner's own copy");
+    const beside = readdirSync(path.dirname(own)).filter((name) => name.endsWith(".old"));
+    expect(beside).toEqual([path.basename(own)]);
+  });
+
   it("refuses a path that is not a video of the site", async () => {
     const { view } = await firstVideo();
     for (const src of ["data/media-catalog.json", "video/../index.html", "video/none.mp4"])

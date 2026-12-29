@@ -1,4 +1,5 @@
-import { existsSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { constants, existsSync } from "node:fs";
 import { copyFile, rename, rm } from "node:fs/promises";
 import path from "node:path";
 import type { PhotoChange, Result, Revision } from "../api/api";
@@ -48,11 +49,12 @@ export async function replaceClip(
 
   // Beside the old file, so the last step is a rename and never leaves half a video on the site.
   const temporary = old + TEMPORARY_SUFFIX;
-  const kept = `${old}.old`;
+  // A name of its own, so a file of the owner's is never written over or cleaned up.
+  const kept = `${old}.${randomUUID()}.old`;
   try {
     await copyFile(file, temporary);
     // The Trash gives nothing back, so a copy stands by until the new file is in place.
-    await copyFile(old, kept);
+    await copyFile(old, kept, constants.COPYFILE_EXCL);
     // Saving first refuses files that changed outside the app before anything is moved.
     const saved = await savePortfolio(folder, revision, marked);
     if (!saved.ok) return saved;
