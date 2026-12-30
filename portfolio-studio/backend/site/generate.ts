@@ -60,10 +60,20 @@ function projectMarkup(project: Project): string {
     `<div class="project-body"><h2>${escapeText(project.heading)}</h2>` +
       (project.context ? `<p class="lead">${escapeText(project.context)}</p>` : "") +
       `<hr class="project-title-divider">` +
-      (project.bodyHtml ? `<div class="project-prose">${project.bodyHtml}</div>` : "") +
+      (project.bodyHtml ? `<div class="project-prose">${proseHtml(project.bodyHtml)}</div>` : "") +
       `<div class="project-gallery" data-justified-gallery>${figures.join("\n")}</div></div>`,
     `</details>`,
   ].join("\n");
+}
+
+/** Marks the short facts ("Year ▸ 2016") and empty lines, which css/projects.css sets closer on phones. */
+function proseHtml(html: string): string {
+  return html
+    .replace(
+      /<p class="card-text">(?=<strong>[^<]*<\/strong>\s*(?:<br>)?\s*(?:&rtrif;|▸))/g,
+      '<p class="card-text project-fact">',
+    )
+    .replace(/<br>\s*<br>/g, '<br><span class="project-gap"><br></span>');
 }
 
 /** The home page's cards reuse the project banner, as links with a preview in place of the cover. */
