@@ -139,7 +139,7 @@ describe("project bookmarks on the Home page", () => {
         await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
         const home = page.locator(".bookmark-select").first();
         const bar = page.locator(".bookmark-bar");
-        const line = bar.locator("button");
+        const line = bar.locator(".bookmark-line");
         const menu = bar.locator(".bookmark-select");
         const small = (select: typeof home, at: number) =>
           select.locator("a.bookmark:not(.bookmark--logo)").nth(at);
@@ -182,19 +182,41 @@ describe("project bookmarks on the Home page", () => {
         await line.click();
         expect(await menu.isVisible()).toBe(true);
         expect(await shown(menu)).toBe(first);
+        // One set of bookmarks at a time: the line's give way to the name and a way to close.
+        const barHeight = () => bar.evaluate((element) => (element as HTMLElement).offsetHeight);
+        const tall = await barHeight();
+        const close = bar.getByRole("button", { name: "Close" });
+        const seen = () => line.evaluate((element) => getComputedStyle(element).opacity);
+        expect(await seen()).toBe("0");
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= document.body.clientWidth,
+          ),
+        ).toBe(true);
+        expect(await bar.locator(".bookmark-bar-name").isVisible()).toBe(true);
+        await close.click();
+        await expect.poll(() => menu.isVisible()).toBe(false);
+        expect(await seen()).toBe("1");
+        expect(await close.count()).toBe(0);
+        expect(await barHeight()).toBe(tall);
+        // Anywhere on the line opens it, the slivers of the other bookmarks too.
+        const edge = (await line.boundingBox())!;
+        await page.mouse.click(edge.x + 3, edge.y + 20);
+        expect(await menu.isVisible()).toBe(true);
         expect(await menu.textContent()).toContain("Archival Work");
+        await page.waitForFunction(() => !document.querySelector(".is-moving"));
         const end = await menu.evaluate((element) => element.getBoundingClientRect().bottom);
         expect(end).toBeLessThan(height);
         for (const link of ["photography.html", "creativedesign.html"])
           expect(await menu.locator(`a.bookmark[href^="${link}"]`).first().isVisible()).toBe(true);
         expect(await place()).toBe(before);
         await page.keyboard.press("Escape");
-        expect(await menu.isVisible()).toBe(false);
+        await expect.poll(() => menu.isVisible()).toBe(false);
 
         // A tap on the dimmed page closes the menu and chooses nothing.
         await line.click();
         await page.mouse.click(width / 2, height - 2);
-        expect(await menu.isVisible()).toBe(false);
+        await expect.poll(() => menu.isVisible()).toBe(false);
         expect(await line.textContent()).toBe(first);
 
         // A second tap on the same small picture opens it too.
@@ -205,11 +227,14 @@ describe("project bookmarks on the Home page", () => {
         await small(menu, 2).click();
         await expect.poll(() => line.textContent()).toBe(second);
         expect(await open()).toHaveLength(1);
-        expect(await menu.isVisible()).toBe(false);
+        await expect.poll(() => menu.isVisible()).toBe(false);
 
         // Back twice returns to the first load, with the large picture in the page again.
+        // Back closes the menu too.
+        await line.click();
         await page.evaluate(() => history.back());
         await expect.poll(() => line.textContent()).toBe(first);
+        await expect.poll(() => menu.isVisible()).toBe(false);
         await page.evaluate(() => history.back());
         await expect.poll(() => home.isVisible()).toBe(true);
 
@@ -350,7 +375,8 @@ describe("project bookmarks on the Home page", () => {
         };
         await check(".bookmark-select >> nth=0");
         await page.locator(".bookmark-stage").first().click();
-        await page.locator(".bookmark-bar button").click();
+        await page.locator(".bookmark-line").click();
+        await page.waitForFunction(() => !document.querySelector(".is-moving"));
         await check(".bookmark-bar .bookmark-select");
       } finally {
         await browser.close();
