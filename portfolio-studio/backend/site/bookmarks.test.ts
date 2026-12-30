@@ -201,6 +201,9 @@ describe("project bookmarks on the Home page", () => {
         const size = (part: typeof name) =>
           part.evaluate((element) => getComputedStyle(element).fontSize);
         expect(await size(barName)).toBe(await size(name));
+        const grape = (logo: string) =>
+          page.locator(`${logo} img`).evaluate((image) => getComputedStyle(image).width);
+        expect(await grape(".bookmark-bar-logo")).toBe(await grape(".home-logo"));
         // The logo and the way to close stay easy to touch in the low bar.
         for (const part of [bar.locator(".bookmark-bar-logo"), close])
           expect((await part.boundingBox())!.height).toBeGreaterThanOrEqual(36);
@@ -374,6 +377,7 @@ describe("project bookmarks on the Home page", () => {
             const others = small.filter((one) => !one.classList.contains("is-shown"));
             const stage = element.querySelector(".bookmark-stage")!.getBoundingClientRect();
             const words = element.querySelector(".bookmark-stage-text")!.getBoundingClientRect();
+            const photography = element.querySelector(".bookmark--photography")!;
             return {
               count: small.length,
               narrowest: Math.min(...boxes.map((box) => box.width)),
@@ -381,6 +385,8 @@ describe("project bookmarks on the Home page", () => {
               labelBelow:
                 archive.getBoundingClientRect().top - others.at(-1)!.getBoundingClientRect().bottom,
               wordsInside: words.top > stage.top - 1 && words.bottom < stage.bottom + 1,
+              labelPastRow:
+                archive.getBoundingClientRect().bottom - photography.getBoundingClientRect().bottom,
               bottom: Math.max(...boxes.map((box) => box.bottom)),
             };
           });
@@ -393,6 +399,8 @@ describe("project bookmarks on the Home page", () => {
           // The menu may still be moving into place, which leaves fractions of a pixel.
           expect(found.labelBelow).toBeGreaterThan(-1);
           expect(found.labelBelow).toBeLessThan(8);
+          // As on a computer, the label takes its room from the archive bookmarks, not from the page.
+          expect(Math.abs(found.labelPastRow)).toBeLessThan(1);
           expect(found.wordsInside).toBe(true);
         };
         await check(".bookmark-select >> nth=0");
