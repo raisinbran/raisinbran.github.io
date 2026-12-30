@@ -1,11 +1,22 @@
-import { Button, Group, Stack, Text, TextInput, Title, Tooltip } from "@mantine/core";
+import {
+  Button,
+  Group,
+  SegmentedControl,
+  Stack,
+  Text,
+  TextInput,
+  Title,
+  Tooltip,
+} from "@mantine/core";
 import { useState } from "react";
+import { BOOKMARK_ICONS, defaultIcon, type BookmarkIcon } from "../../shared/bookmark-icons";
 import { CropBox } from "../app/CropBox";
 import { LibraryPicker } from "../media/LibraryPicker";
 import {
   bookmarkPicture,
   choosePicture,
   editBookmark,
+  ICON_LABELS,
   TITLE_LIMIT,
   SUBTITLE_LIMIT,
 } from "./bookmark";
@@ -17,14 +28,37 @@ import type { Project } from "./media";
  */
 const CROP = {
   main: {
-    box: { width: 133, height: 280 },
+    box: { width: 125, height: 281 },
     frames: [
-      { label: "Closed", width: 98, height: 280 },
-      { label: "Open", width: 133, height: 175, zoom: 1.13 },
+      { label: "Closed", width: 85, height: 281 },
+      { label: "Open", width: 125, height: 175, zoom: 1.13 },
     ],
   },
-  archive: { box: { width: 37, height: 267 } },
+  archive: { box: { width: 43, height: 267 } },
 };
+
+const ICONS = Object.entries(ICON_LABELS).map(([value, name]) => ({
+  value,
+  label: (
+    <svg
+      role="img"
+      aria-label={name}
+      viewBox="0 0 24 24"
+      width={18}
+      height={18}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      style={{ display: "block" }}
+      // The site's own drawings, from a constant in this app.
+      dangerouslySetInnerHTML={{
+        __html: `<title>${name}</title>${BOOKMARK_ICONS[value as BookmarkIcon]}`,
+      }}
+    />
+  ),
+}));
 
 interface BookmarkEditorProps {
   project: Project;
@@ -35,6 +69,7 @@ interface BookmarkEditorProps {
 export function BookmarkEditor({ project, onEdit }: BookmarkEditorProps) {
   const [picking, setPicking] = useState(false);
   const { bookmark } = project;
+  const usual = defaultIcon(project.place);
   const { image, position } = bookmarkPicture(project);
   const edit = (values: Parameters<typeof editBookmark>[1]) =>
     onEdit((current) => editBookmark(current, values));
@@ -72,6 +107,21 @@ export function BookmarkEditor({ project, onEdit }: BookmarkEditorProps) {
           <Button variant="default" w="fit-content" onClick={() => setPicking(true)}>
             Choose from library
           </Button>
+          <Stack gap={4}>
+            <Text size="sm" fw={500}>
+              Phone icon
+            </Text>
+            <SegmentedControl
+              aria-label="Phone icon"
+              styles={{ label: { paddingInline: 5 } }}
+              data={ICONS}
+              value={bookmark?.icon ?? usual}
+              // The usual icon is stored as none, so that it changes with the project's place.
+              onChange={(icon) =>
+                edit({ icon: icon === usual ? undefined : (icon as BookmarkIcon) })
+              }
+            />
+          </Stack>
         </Stack>
       </Group>
       <LibraryPicker

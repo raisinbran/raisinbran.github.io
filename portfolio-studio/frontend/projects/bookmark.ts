@@ -1,3 +1,4 @@
+import type { BookmarkIcon } from "../../shared/bookmark-icons";
 import type { Project } from "./media";
 
 type Bookmark = NonNullable<Project["bookmark"]>;
@@ -28,9 +29,25 @@ export const bookmarkPicture = ({ bookmark, cover, coverPosition }: Project) => 
   position: bookmark?.position || coverPosition,
 });
 
+/** What each icon shows, for screen readers and under the pointer. */
+export const ICON_LABELS: Record<BookmarkIcon, string> = {
+  train: "Train",
+  car: "Car",
+  peeler: "Peeler",
+  outlet: "Outlet",
+  mask: "Surgical mask",
+  hat: "Sombrero",
+  clip: "Binder clip",
+  camera: "Camera",
+  brush: "Paintbrush",
+  pencil: "Pencil",
+  wrench: "Wrench",
+  box: "Archive box",
+};
+
 /**
  * How many letters the narrowest bookmark still shows whole, measured on the Home page with 60 made-up
- * titles of each length, from 721 px wide up. An archive bookmark is lower, so it holds less.
+ * titles of each length, from 721 px wide up. An archive bookmark is narrower and lower, so it holds less.
  */
-export const TITLE_LIMIT = { main: 44, archive: 36 };
+export const TITLE_LIMIT = { main: 44, archive: 24 };
 export const SUBTITLE_LIMIT = 28;

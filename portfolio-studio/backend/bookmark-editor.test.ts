@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { _electron as electron } from "playwright";
 import { expect, it } from "vitest";
+import { BOOKMARK_ICONS } from "../shared/bookmark-icons";
 
 const packageDir = path.resolve(import.meta.dirname, "..");
 const repositoryDir = path.resolve(packageDir, "..");
@@ -55,10 +56,15 @@ it("writes a bookmark's title and dragged picture to the Home page, and leaves t
     expect(await title.inputValue()).toHaveLength(50);
     await title.fill("Signals & trains");
 
+    const icon = (name: string) => bookmark.getByRole("radio", { name });
+    await expect.poll(() => icon("Train").isChecked()).toBe(true);
+    await bookmark.getByRole("img", { name: "Pencil" }).click();
+    await expect.poll(() => icon("Pencil").isChecked()).toBe(true);
+
     await page.getByRole("button", { name: "Save" }).click();
     await page.getByText("Saved. To publish").waitFor({ timeout: 10_000 });
     expect(readFileSync(site("index.html"), "utf8")).toContain(
-      `style="object-position:${position}"><span class="bookmark-text">Signals &amp; trains</span>`,
+      `style="object-position:${position}"><span class="bookmark-text">Signals &amp; trains</span><svg class="bookmark-icon" viewBox="0 0 24 24" aria-hidden="true">${BOOKMARK_ICONS.pencil}</svg>`,
     );
     expect(readFileSync(site("engineeringdesign.html"), "utf8")).toBe(engineering);
 
