@@ -639,6 +639,30 @@ describe("project bookmarks on the Home page", () => {
   );
 
   // The scrolled copy is short, so the open bookmark needs its own share of height, not a few pixels.
+  // Behind the row there is only the page. Once scrolled, the bar covers what passes in the gaps.
+  it("has no fill or line behind the row, and the page's own color behind the bar", async () => {
+    const browser = await openHome();
+    try {
+      const page = await browser.firstWindow();
+      await page.setViewportSize({ width: 1200, height: 800 });
+      await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
+      const behind = (selector: string) =>
+        page.locator(selector).evaluate((element) => {
+          const { backgroundColor, backgroundImage, borderBottomWidth } = getComputedStyle(element);
+          return [backgroundColor, backgroundImage, borderBottomWidth];
+        });
+      const nothing = ["rgba(0, 0, 0, 0)", "none", "0px"];
+      expect(await behind(".bookmarks--page")).toEqual(nothing);
+      await page.locator(".bookmarks--page a.bookmark:not(.bookmark--logo)").first().click();
+      expect(await behind(".bookmarks--page")).toEqual(nothing);
+      await page.evaluate(() => scrollBy(0, 700));
+      await settled(() => page.locator(".bookmark-bar").isVisible()).toBe(true);
+      expect((await behind(".bookmark-bar"))[0]).toBe((await behind("body"))[0]);
+    } finally {
+      await browser.close();
+    }
+  }, 30_000);
+
   it("keeps the open bookmark clearly larger once the page is scrolled", async () => {
     const browser = await openHome();
     try {
