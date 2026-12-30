@@ -2,7 +2,7 @@
 
 The fourth major overhaul of this website, with changes to Portfolio Studio where the site depends on them. This record holds the design decisions, the reasoning behind them, and what is still undecided. It is updated until the overhaul is complete.
 
-Last updated: 2026-12-29, about 9:30 PM Pacific. All times below are Pacific. The [overhaul plan](261224_overhaul-plan.md) gives the build order. Where the two differ, this record is newer.
+Last updated: 2026-12-30, about 2:15 AM Pacific. All times below are Pacific. The [overhaul plan](261224_overhaul-plan.md) gives the build order. Where the two differ, this record is newer.
 
 ## How to read and update this
 
@@ -54,7 +54,7 @@ The owner approved building on Dec 25.
 | Portfolio Studio can move projects between the main page and the archive, as an ongoing activity. | Which projects are current will keep changing. |
 | Photography is part of that page, not a page of its own. This replaces the Dec 24 choice to keep it separate, which the plan still shows. | No reason stated. |
 | Older work is grouped as "Archival Work", one slim bookmark per project. The name must be editable in Studio. "Before 2017" is not used. | Chosen over a grid of cards. "Before 2017" was never asked for. |
-| "Archival Work" is a small label on the page's light background, with no strip of its own, on computers, tablets and phones (Dec 29). This replaces the dark strip asked for earlier that day. On a phone it stands below the two archive bookmarks, not above them. | The dark one "calls too much attention to it". On a phone the bookmarks are at the bottom of the screen. |
+| "Archival Work" is a small label on the page's light background, with no strip of its own, on computers, tablets and phones (Dec 29). This replaces the dark strip asked for earlier that day. On a phone it stands below the two archive bookmarks, not above them, and inside the row's own height, so those two are shorter (Dec 30). | The dark one "calls too much attention to it". On a phone the bookmarks are at the bottom of the screen, and the label should be the computer's "just flipped", not a row of its own. |
 | Engineering, Photography and Archival Work have a slightly wider gap between them. | To show they are separate groups. |
 | The Photography bookmark sits left of Archival Work. Its title has no arrow (Dec 29). | No reason stated. |
 | Nothing blank and no placeholder is on the live site (Dec 29). A check stops a pull request in which an Active project has no title, picture or content, or still has placeholder text. | The owner's rule. New projects are Active by default, so an empty one could be published by accident. |
@@ -123,6 +123,9 @@ Sizes in the approved drawing, 1440 px wide: the logo bookmark is 82 px wide wit
 | With a project open on a phone, its bookmark stays on top between slivers of the others. Tapping anywhere on that line opens the same screen, smaller, over a dimmed page. The project has no box of its own (Dec 29). | Part of the chosen drawing. |
 | Only one set of bookmarks is on the screen at a time on a phone (Dec 29). When the menu opens, the line's bookmarks grow into the menu's, and the bar shows the logo, the name and a close button. Closing reverses it. The way they grow, over about a third of a second, was chosen while building, not by the owner. | With the line still above it, the menu had two rows of the same bookmarks, which "could be confusing". |
 | On a phone the name and the top bar are smaller (Dec 29). The name is 24 px on first load and in the open menu, was 35. The bar is 50 px tall, was 64, and its bookmarks 40, were 52. Sideways they are 46 and 36. The sizes were chosen while building, not by the owner. | "should be smaller, though that might make the shrunken bookmarks too small so it is a tossup". |
+| The logo in the phone's bar is as large as at home (Dec 30). Its picture is 40 px, was 32, in the same 50 px bar. | It had "plenty of space around it". It had shrunk along with the bar for no other reason. |
+| Project text on a phone is set tighter (Dec 30): lines 22 px apart, was 24, 8 px between paragraphs, was 12, and 5 px between short facts such as the year. An empty line in the text counts as 8 px. The sizes were chosen while building, not by the owner. It holds on the Engineering and Design pages too. | "The extra spacing uses valuable vertical space and its benefits are dubious." The longest project's text went from 732 to 636 px at 390 px wide. |
+| No small bookmark on a phone carries a long title in full (Dec 30). | Every full title fits only at about 8 px. |
 | On a phone the large picture changes by itself, once through the projects, until the first touch. It never does for visitors who ask for less motion. | The change is part of the chosen drawing. Stopping after one round was chosen while building, not by the owner. |
 | No bookmark or menu may blend into what is behind it on a phone (Dec 29). Every picture has a thin dark edge inside it, `#10181d`, and the menu is light, `#cfd9df`, over a dimmed page. At the weakest 5% of an outline that gives a contrast of 17.9 at home and 12.5 in the menu, where 3 is the accessibility minimum. The list had 1.2 and 1.1. | The old menu "completely blends into the opened bookmark/project", and the list still had "issues with background and foreground colors blending together". |
 | The phone follows every decision made for the computer, unless a reason is written here (Dec 29). See [phone and computer compared](#phone-and-computer-compared). | The owner should not have to find each difference. |
@@ -154,8 +157,8 @@ Different on purpose:
 
 | At 390 px wide | 844 px tall | 664 px tall, with the browser's bars |
 |---|---|---|
-| Name, large picture and small pictures end at | 741 px | 653 px |
-| Line and open menu together | 500 px | 500 px |
+| Name, large picture and small pictures end at | 721 px | 653 px |
+| Line and open menu together | 480 px | 480 px |
 
 The small pictures are at least 20 px wide with 4 px between them, down to a 320 px wide phone. With more projects than fit, about ten at 390 px, Photography and Archival Work move to a second line. Held sideways, the small pictures stand beside the large one. White titles have a contrast of at least 6.6 on the large picture and 5.3 in the line, even if a picture were pure white. 4.5 is the accessibility minimum.
 
@@ -289,7 +292,8 @@ Chosen while building, not by the owner:
 | Question | State |
 |---|---|
 | Do the large picture and the three cards under the bookmarks stay at launch? | **Suggested**, and built in PR 123: no. They are left from the current home page, and the bookmarks lead to the same work. The old pages stay at their addresses. |
-| Do the small bookmarks on a phone get titles? | Drawn on Dec 29. For every title to fit, the text can be 8 px at home and 7.5 px in the menu, where the smallest other text is 12 px. The shade behind it also hides most of the picture. **Suggested:** no titles, because the large picture above always names the chosen one. Screen readers get every title either way. |
+| Do the small bookmarks on a phone get short titles, such as "Caltrain"? | Raised by the owner on Dec 30, and drawn at 12 px or larger. In one row a bookmark is 25 px wide at 390 px and 16 px at 320, about the height of the text. With Photography and Archival Work on a second row they are 45 and 36 px. **Suggested** names: Caltrain, Filtran, Peeler, Outlet Covers, Warming Pad, Toy, Clip-It. A short title would be an optional text on each bookmark, edited in Studio. Without one, the small picture shows none, and screen readers get the full title either way. |
+| How does Photography stand out on a phone? | It "still dont visually stand out enough", and titles alone may not fix it. Three ways are drawn: a second row with one wide photo, one row with a stack of photos, and a second row with a wide strip of several photos in color. **Suggested:** the strip, because it looks like a gallery before its title is read. A second row costs the large picture 56 px where the screen is short, and nothing at 844 px tall. |
 | How wide is the bookmark bar? | Leaning slightly wider than the page content, so it does not blend in. Narrower is not ruled out. **Suggested:** wider. |
 | Is there something better than sideways titles on slim bookmarks? | **Suggested:** keep them, and widen the one pointed at. |
 | Should bookmarks have a shape, such as a notched ribbon? | **Suggested:** keep them square. |
@@ -362,3 +366,4 @@ Read while comparing the project area and long-project navigation:
 | 2026-12-29 | Decided: character select on phones, with Archival Work below its bookmarks. It is built, and the comparison of phone and computer is redone. Two open questions close. |
 | 2026-12-29 | Decided: one set of bookmarks at a time on a phone. The open menu's bar shows the name and a close button. |
 | 2026-12-29 | Decided: a smaller name and top bar on phones. New open question: titles on the small bookmarks. |
+| 2026-12-30 | Decided for phones: the Archival Work label inside the row, tighter project text, the logo in the bar as large as at home, and no full titles on the small bookmarks. Open: short titles, and how Photography stands out. |
