@@ -92,10 +92,8 @@
   gap: 4px;
   height: clamp(300px, 52vh, 460px);
   margin-bottom: 32px;
-  /* Fills the gaps in the navigation bar's colour, with a thin stripe of it below. */
+  /* Room for the open bookmark, which is a little taller. */
   padding-bottom: 8px;
-  background: #f8f8f6;
-  border-bottom: 1px solid #dce1e2;
 }
 
 .bookmark {
@@ -490,7 +488,8 @@
   position: fixed;
   z-index: 1040;
   inset-inline: 0;
-  background: #f8f8f6;
+  /* The page's own white, so that nothing scrolls past in the gaps, and a thin line as its edge. */
+  background: var(--site-canvas, #fff);
   border-bottom: 1px solid #dce1e2;
 }
 
