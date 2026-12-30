@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Catalogs, HomeCatalog } from "../catalogs/schema";
+import { BOOKMARK_ICONS } from "../../shared/bookmark-icons";
 import { homePage } from "./generate";
 import { homePreview } from "./preview";
 
@@ -104,6 +105,9 @@ describe("homePage", () => {
       "creativedesign.html#old",
     ]);
     expect(html).toContain("new<small>Caltrain</small>");
+    // No icon chosen: never a blank, but the one for the kind of work.
+    expect(html.split(BOOKMARK_ICONS.wrench)).toHaveLength(2);
+    expect(html.split(BOOKMARK_ICONS.box)).toHaveLength(2);
   });
 
   it("keeps the blocks in order inside main and the intro above it", () => {

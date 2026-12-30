@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BOOKMARK_ICON_NAMES } from "../../shared/bookmark-icons";
 import { thumbnailProblem } from "../../shared/library";
 
 // Field order is the order in the JSON files, because saving writes the parsed value back.
@@ -102,6 +103,8 @@ const Project = z
         text: z.string().optional(),
         image: z.string().optional(),
         position: position.optional(),
+        /** The small icon on a phone; blank uses the one for its kind of work. */
+        icon: z.enum(BOOKMARK_ICON_NAMES).optional(),
       })
       .strict()
       .optional(),
