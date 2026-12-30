@@ -1,5 +1,7 @@
 // The Home page's bookmark row: opens a project below it, keeps a shorter copy of the row in view
-// (on phones and short screens, one line that opens the list) and follows Back. Without this script the bookmarks are links and the projects a plain accordion.
+// and follows Back. On phones and short screens the row is small pictures under one large one, and
+// with a project open, one line that opens the same screen as a menu. Without
+// this script the bookmarks are links and the projects a plain accordion.
 (() => {
 "use strict";
 const row = document.querySelector(".bookmarks");
@@ -38,7 +40,86 @@ if (brand) {
 }
 const strip = row.cloneNode(true);
 row.classList.add("bookmarks--page");
+
+// What each bookmark shows in the large picture on a phone.
+const items = [...row.querySelectorAll("a.bookmark:not(.bookmark--logo)")].map(link => {
+  const text = link.querySelector(".bookmark-text");
+  const project = here(idOf(link));
+  const about = [...project?.querySelectorAll(".project-body > h2, .project-body > .lead") ?? []]
+    .map(line => line.textContent.trim()).filter(Boolean).join(", ");
+  return {
+    id: project && idOf(link),
+    href: link.getAttribute("href"),
+    title: text.firstChild.textContent,
+    about: text.querySelector("small")?.textContent
+      ?? (link.closest(".bookmarks-archive")?.getAttribute("aria-label") || about),
+  };
+});
+const pictureOf = link => {
+  const picture = link.querySelector("img").cloneNode();
+  picture.draggable = false;
+  return picture;
+};
+const part = (name, ...content) => {
+  const element = document.createElement("span");
+  element.className = name;
+  element.append(...content);
+  return element;
+};
+
+// The large picture above one row of bookmarks. It is a link to whatever it shows.
+function makeSelect(bookmarks) {
+  const small = [...bookmarks.querySelectorAll("a.bookmark:not(.bookmark--logo)")];
+  const stage = document.createElement("a");
+  stage.className = "bookmark-stage";
+  const pictures = small.map(pictureOf);
+  const title = part("bookmark-stage-title");
+  const about = part("bookmark-stage-about");
+  const words = part("bookmark-stage-text", title, about, part("bookmark-stage-open", "Open"));
+  stage.append(...pictures, words);
+  const element = document.createElement("div");
+  element.className = "bookmark-select";
+  bookmarks.replaceWith(element);
+  element.append(stage, bookmarks);
+  const select = {
+    element, stage, small, pictures, bookmarks, shown: 0,
+    show(index) {
+      select.shown = index;
+      for (const list of [small, pictures])
+        list.forEach((one, at) => one.classList.toggle("is-shown", at === index));
+      stage.setAttribute("href", items[index].href);
+      stage.classList.toggle("opens-below", !!items[index].id);
+      // Spaces keep the three parts apart in what a screen reader says.
+      title.textContent = items[index].title + " ";
+      about.textContent = items[index].about + " ";
+    },
+    // Too many projects for one line of pictures wide enough to touch: a second line.
+    fit() {
+      if (!phone.matches) return;
+      bookmarks.style.setProperty("--small-moves", "none");
+      bookmarks.classList.remove("is-wrapped");
+      const rest = small.find((link, at) => at !== select.shown && items[at].id);
+      bookmarks.classList.toggle("is-wrapped", rest?.offsetWidth > 0 && rest.offsetWidth < 20);
+      // Reading a size applies the change before the pictures may move again.
+      void bookmarks.offsetHeight;
+      bookmarks.style.removeProperty("--small-moves");
+    },
+  };
+  select.show(0);
+  return select;
+}
+
+// The line on a phone: a sliver of every bookmark, and the open one wide, with its title.
+const slivers = items.map((item, index) =>
+  part("bookmark-line-part", pictureOf(row.querySelectorAll("a.bookmark:not(.bookmark--logo)")[index])));
+const lineTitle = part("bookmark-line-title");
+current.append(...slivers);
+
+// The same condition as the phone layout in css/home.css.
+const phone = matchMedia("(max-width: 720px), (max-height: 500px)");
 bar.append(current, strip);
+const pageSelect = makeSelect(row);
+const menuSelect = makeSelect(strip);
 if (brand) {
   // On phones the logo is in the line instead.
   const home = document.createElement("a");
@@ -52,16 +133,17 @@ if (brand) {
   document.querySelector(".site-section-intro")?.prepend(beside);
 }
 // Right after the row, so on phones the line can take the row's place in the page.
-row.after(bar);
-
-// The same condition as the list layout in css/home.css.
-const phone = matchMedia("(max-width: 720px), (max-height: 500px)");
+pageSelect.element.after(bar);
 
 const setOpen = open => {
-  // The list scrolls inside whatever room is left below the line.
+  // The menu fits into whatever room is left below the line.
   if (open) bar.style.setProperty("--list-room", innerHeight - bar.getBoundingClientRect().bottom - 8 + "px");
   bar.classList.toggle("is-open", open);
   current.setAttribute("aria-expanded", String(open));
+  if (!open) return;
+  const at = items.findIndex(item => item.id === openId);
+  if (at >= 0) menuSelect.show(at);
+  menuSelect.fit();
 };
 current.addEventListener("click", () => setOpen(!bar.classList.contains("is-open")));
 bar.addEventListener("keydown", event => {
@@ -75,9 +157,11 @@ document.addEventListener("click", event => {
   if (!bar.contains(event.target) || event.target === bar) setOpen(false);
 });
 
+let openId = "";
 // An id with no project, such as "", is the home state: nothing open and a larger row.
 function select(id) {
   const project = here(id);
+  openId = project ? id : "";
   for (const other of mount.querySelectorAll("details.project")) other.open = other === project;
   row.classList.toggle("bookmarks--home", !project);
   document.documentElement.classList.toggle("has-open-project", !!project);
@@ -85,7 +169,14 @@ function select(id) {
     if (idOf(link) === id) link.setAttribute("aria-current", "true");
     else link.removeAttribute("aria-current");
   }
-  current.textContent = strip.querySelector("[aria-current] .bookmark-text")?.firstChild.textContent ?? "Projects";
+  items.forEach((item, index) => {
+    const isOpen = !!project && item.id === id;
+    slivers[index].classList.toggle("is-open", isOpen);
+    if (!isOpen) return;
+    lineTitle.textContent = item.title;
+    slivers[index].append(lineTitle);
+    pageSelect.show(index);
+  });
 }
 
 // The site's navigation bar is sticky on some screens; the bookmark bar sits under it.
@@ -97,9 +188,9 @@ function update() {
   bar.style.top = navHeight() + "px";
   strip.style.width = phone.matches ? "" : row.offsetWidth + "px";
   // The copy takes over once the row's lower edge reaches where the copy's would be.
-  // On a phone with a project open the row is gone, so its edge is at 0 and the line always shows.
+  // On a phone the line is there exactly while a project is open.
   bar.hidden = false;
-  bar.hidden = row.getBoundingClientRect().bottom > navHeight() + bar.offsetHeight;
+  bar.hidden = phone.matches ? !openId : row.getBoundingClientRect().bottom > navHeight() + bar.offsetHeight;
   if (bar.hidden) setOpen(false);
   // Keeps a focused or linked element from landing behind the two bars.
   document.documentElement.style.scrollPaddingTop = navHeight() + (bar.hidden ? 0 : bar.offsetHeight) + 8 + "px";
@@ -132,9 +223,93 @@ function sizePictures() {
   if (animated) document.documentElement.classList.add("bookmarks-animate");
 }
 addEventListener("scroll", update, { passive: true });
-addEventListener("resize", () => { sizePictures(); update(); }, { passive: true });
+const fit = () => { pageSelect.fit(); menuSelect.fit(); };
+addEventListener("resize", () => { sizePictures(); update(); fit(); }, { passive: true });
 
-for (const container of [row, strip]) {
+// On a phone the large picture changes by itself, once through the projects, until the first touch
+// or key. It never does for visitors who ask for less motion.
+const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
+let touchedAt = 0;
+const turning = setInterval(() => {
+  if (!phone.matches || lessMotion.matches || document.hidden || openId) return;
+  const next = items[pageSelect.shown + 1]?.id ? pageSelect.shown + 1 : 0;
+  if (!pageSelect.pictures[next].complete) return;
+  pageSelect.show(next);
+  if (next === 0) clearInterval(turning);
+}, 2800);
+for (const type of ["pointerdown", "keydown", "focusin"])
+  addEventListener(type, event => {
+    touchedAt ||= event.timeStamp;
+    clearInterval(turning);
+  }, { capture: true, passive: true });
+
+// Phones: a tap on a small picture, or a slide along them or across the large one, changes what
+// is shown. A tap on the large one opens it, and so does a second tap on the same small one.
+for (const select of [pageSelect, menuSelect]) {
+  const { element, stage, small } = select;
+  const nearest = event => {
+    const away = small.map(link => {
+      const box = link.getBoundingClientRect();
+      return Math.hypot(Math.max(box.left - event.clientX, 0, event.clientX - box.right),
+        Math.max(box.top - event.clientY, 0, event.clientY - box.bottom));
+    });
+    return away.indexOf(Math.min(...away));
+  };
+  let press = null;
+  element.addEventListener("pointerdown", event => {
+    if (!phone.matches || !event.isPrimary) return;
+    press = {
+      id: event.pointerId, x: event.clientX, y: event.clientY, down: true, slid: false,
+      byTouch: event.pointerType === "touch",
+      onStage: stage.contains(event.target),
+      again: touchedAt < event.timeStamp && small[select.shown].contains(event.target),
+    };
+  });
+  addEventListener("pointermove", event => {
+    if (!press?.down || event.pointerId !== press.id) return;
+    const across = event.clientX - press.x;
+    const isSlide = Math.abs(across) > (press.onStage ? 40 : 6)
+      && Math.abs(across) > Math.abs(event.clientY - press.y);
+    if (press.onStage) {
+      if (press.slid || !isSlide) return;
+      select.show((select.shown + (across < 0 ? 1 : -1) + items.length) % items.length);
+    } else if (press.slid || isSlide) {
+      const at = nearest(event);
+      if (at !== select.shown) select.show(at);
+    }
+    press.slid ||= isSlide;
+  }, { passive: true });
+  for (const type of ["pointerup", "pointercancel"])
+    addEventListener(type, () => {
+      const ended = press;
+      if (!ended) return;
+      ended.down = false;
+      // The click follows at once; a later one without a press is a key's or a screen reader's.
+      setTimeout(() => { if (press === ended) press = null; }, 100);
+    });
+  element.addEventListener("click", event => {
+    const link = event.target.closest("a");
+    if (!link || !press || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (!press.slid && (link === stage || press.again)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (press.slid) return;
+    select.show(small.indexOf(link));
+    // For a screen reader, whose next double tap then opens what it hears.
+    stage.focus({ preventScroll: true });
+  });
+  element.addEventListener("focusin", event => {
+    const at = small.indexOf(event.target);
+    if (phone.matches && !press && at >= 0) select.show(at);
+  });
+  // Neither a mouse dragging the picture away nor a long touch's own menu may cut a slide short.
+  element.addEventListener("dragstart", event => { if (press) event.preventDefault(); });
+  element.addEventListener("contextmenu", event => {
+    if (press?.byTouch && !press.onStage) event.preventDefault();
+  });
+}
+
+for (const { element: container, bookmarks } of [pageSelect, menuSelect]) {
   container.addEventListener("click", event => {
     const link = event.target.closest("a");
     if (!link || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -149,7 +324,7 @@ for (const container of [row, strip]) {
       update();
       current.focus({ preventScroll: true });
     }
-    if (phone.matches || container !== row) mount.scrollIntoView();
+    if (phone.matches || bookmarks !== row) mount.scrollIntoView();
     update();
   });
 }
@@ -177,6 +352,7 @@ addEventListener("popstate", fromAddress);
 select(addressId());
 sizePictures();
 update();
+pageSelect.fit();
 // Two frames: the first selection has been drawn before transitions are switched on.
 requestAnimationFrame(() => requestAnimationFrame(() =>
   document.documentElement.classList.add("bookmarks-animate")));
