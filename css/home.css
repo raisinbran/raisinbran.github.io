@@ -344,7 +344,7 @@
     grid-template-columns: auto 1fr;
     column-gap: 8px;
     align-items: center;
-    margin: 16px auto 14px;
+    margin: 14px auto 14px;
   }
 
   .home-logo {
@@ -358,13 +358,14 @@
 
   .home-logo img {
     display: block;
-    width: 48px;
-    height: 48px;
+    width: 40px;
+    height: 40px;
   }
 
+  /* The same size in the open menu's bar: this screen and that one read as the same place. */
   html body .site-section-intro > .home-logo ~ h1 {
     margin: 0;
-    font-size: clamp(28px, 9.7vw, 35px);
+    font-size: 24px;
   }
 
   html body .site-section-intro > .home-logo ~ .site-section-description {
@@ -430,7 +431,7 @@
   display: none;
 }
 
-/* As on a computer, the name on top of the page is the largest heading. */
+/* In step with the title on the large picture. */
 @media (max-width: 720px) {
   .bookmark-projects .project-body > h2 {
     font-size: 30px;
@@ -605,6 +606,7 @@
 @media (max-width: 720px), (max-height: 500px) {
   .has-bookmarks {
     --site-shell-gutter: 12px;
+    --line-height: 40px;
   }
 
   .bookmark-select {
@@ -612,7 +614,7 @@
     --small-rise: 12px;
     --archive-label: 20px;
     --second-line: 0px;
-    --stage-height: clamp(200px, 100svh - 262px - var(--second-line), 500px);
+    --stage-height: clamp(200px, 100svh - 252px - var(--second-line), 500px);
   }
 
   .bookmark-stage {
@@ -802,7 +804,7 @@
     gap: 8px;
     /* The space below is the script's scroll margin, so a choice puts the line right at the top. */
     margin: 0 calc(-1 * var(--site-shell-gutter)) 8px;
-    padding: 6px var(--site-shell-gutter);
+    padding: 5px var(--site-shell-gutter);
     border: 0;
     background: #cfd9df;
     box-shadow: 0 2px 10px rgba(10, 18, 23, .35);
@@ -812,15 +814,15 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: 46px;
-    height: 52px;
+    width: 38px;
+    height: var(--line-height);
     background: #e9eef1;
     box-shadow: inset 0 0 0 1.5px #8fa1ab;
   }
 
   .bookmark-bar-logo img {
-    width: 38px;
-    height: 38px;
+    width: 32px;
+    height: 32px;
   }
 
   .bookmark-bar > .bookmark-line {
@@ -828,14 +830,27 @@
     flex: 1;
     gap: 2px;
     min-width: 0;
-    height: 52px;
+    height: var(--line-height);
     padding: 0;
     border: 0;
     color: #fff;
     background: none;
-    font: 400 13px / 1.2 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font: 400 clamp(12px, 3.4vw, 13px) / 1.2 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     text-align: left;
     cursor: pointer;
+  }
+
+  /* A touch on the bar's own edge counts too. */
+  .bookmark-line,
+  .bookmark-bar-logo {
+    position: relative;
+  }
+
+  .bookmark-line::before,
+  .bookmark-bar-logo::before {
+    content: "";
+    position: absolute;
+    inset: -5px -4px;
   }
 
   .bookmark-line-part {
@@ -860,7 +875,8 @@
 
   .bookmark-line-part.is-open {
     z-index: 1;
-    flex: 1 0 56%;
+    /* Wide enough for the longest title in two lines, on the narrowest phone too. */
+    flex: 1 0 max(56%, 170px);
     margin: -2px 0 -3px;
     box-shadow: 0 3px 9px rgba(10, 18, 23, .5);
   }
@@ -872,8 +888,12 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 0 8px;
+    padding: 0 5px 0 7px;
     background: rgba(10, 18, 23, .62);
+  }
+
+  .bookmark-line-title::after {
+    margin-left: 5px;
   }
 
   /* The menu's bookmarks take the place of the line's, so the bar shows the name instead, as on
@@ -885,11 +905,11 @@
   .bookmark-bar:is(.is-open, .is-closing) .bookmark-bar-name {
     position: absolute;
     z-index: 1;
-    top: 0;
-    left: calc(var(--site-shell-gutter) + 54px);
+    top: -5px;
+    left: calc(100% + 8px);
     display: block;
     color: #1f2a30;
-    font: 300 clamp(24px, 7.7vw, 30px) / 64px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font: 300 24px / calc(var(--line-height) + 10px) Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     letter-spacing: -.03em;
     white-space: nowrap;
   }
@@ -897,11 +917,11 @@
   .bookmark-bar.is-open > .bookmark-menu-close {
     position: absolute;
     z-index: 1;
-    top: 6px;
+    top: 0;
     right: calc(var(--site-shell-gutter) - 12px);
     display: block;
     width: 44px;
-    height: 52px;
+    height: calc(var(--line-height) + 10px);
     padding: 0;
     border: 0;
     background: none;
@@ -913,9 +933,9 @@
   .bookmark-menu-close::after {
     content: "";
     position: absolute;
-    top: 25px;
+    top: calc(50% - 1px);
     left: 13px;
-    width: 22px;
+    width: 20px;
     height: 2px;
     background: currentColor;
     transform: rotate(45deg);
@@ -1003,8 +1023,12 @@
 
 /* Held sideways there is width to spare and no height: the small pictures stand beside the large one. */
 @media (max-height: 500px) and (min-width: 560px) {
+  .has-bookmarks {
+    --line-height: 36px;
+  }
+
   .bookmark-select {
-    --stage-height: clamp(150px, 100svh - 108px, 380px);
+    --stage-height: clamp(150px, 100svh - 98px, 380px);
     --small-height: calc(var(--stage-height) - var(--small-rise) - var(--archive-label));
 
     display: grid;
