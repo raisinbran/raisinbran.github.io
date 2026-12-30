@@ -464,6 +464,7 @@
 }
 
 .bookmark-bar > button,
+.bookmark-bar-name,
 .bookmark-bar-logo,
 .bookmark-stage {
   display: none;
@@ -822,7 +823,7 @@
     height: 38px;
   }
 
-  .bookmark-bar > button {
+  .bookmark-bar > .bookmark-line {
     display: flex;
     flex: 1;
     gap: 2px;
@@ -854,7 +855,7 @@
   }
 
   .bookmark-line-part:not(.is-open) img {
-    filter: grayscale(1);
+    filter: grayscale(1) brightness(.9);
   }
 
   .bookmark-line-part.is-open {
@@ -875,9 +876,53 @@
     background: rgba(10, 18, 23, .62);
   }
 
-  .bookmark-bar.is-open .bookmark-line-title::after {
-    margin-bottom: -4px;
-    transform: rotate(225deg);
+  /* The menu's bookmarks take the place of the line's, so the bar shows the name instead, as on
+     first load. The line keeps its room: the bar's height never changes. */
+  .bookmark-bar:is(.is-open, .is-closing) > .bookmark-line {
+    opacity: 0;
+  }
+
+  .bookmark-bar:is(.is-open, .is-closing) .bookmark-bar-name {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    left: calc(var(--site-shell-gutter) + 54px);
+    display: block;
+    color: #1f2a30;
+    font: 300 clamp(24px, 7.7vw, 30px) / 64px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    letter-spacing: -.03em;
+    white-space: nowrap;
+  }
+
+  .bookmark-bar.is-open > .bookmark-menu-close {
+    position: absolute;
+    z-index: 1;
+    top: 6px;
+    right: calc(var(--site-shell-gutter) - 12px);
+    display: block;
+    width: 44px;
+    height: 52px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #1f2a30;
+    cursor: pointer;
+  }
+
+  .bookmark-menu-close::before,
+  .bookmark-menu-close::after {
+    content: "";
+    position: absolute;
+    top: 25px;
+    left: 13px;
+    width: 22px;
+    height: 2px;
+    background: currentColor;
+    transform: rotate(45deg);
+  }
+
+  .bookmark-menu-close::after {
+    transform: rotate(-45deg);
   }
 
   /* The sticky line is always in view: without this, keyboard focus on it scrolls the page
@@ -887,7 +932,7 @@
   }
 
   /* The menu is the same screen, smaller, over a dimmed page. */
-  .bookmark-bar.is-open::before {
+  .bookmark-bar:is(.is-open, .is-closing)::before {
     content: "";
     position: fixed;
     z-index: -2;
@@ -895,10 +940,10 @@
     background: rgba(10, 18, 23, .66);
   }
 
-  .bookmark-bar.is-open::after {
+  .bookmark-bar:is(.is-open, .is-closing)::after {
     content: "";
     position: absolute;
-    z-index: -1;
+    z-index: -2;
     inset: 0;
     background: #cfd9df;
   }
@@ -916,7 +961,7 @@
     padding: 6px var(--site-shell-gutter) 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    background: #cfd9df;
+    background: linear-gradient(#cfd9df, #cfd9df) 0 0 / 100% 100% no-repeat;
     box-shadow: 0 14px 30px rgba(10, 18, 23, .5);
   }
 
@@ -929,8 +974,16 @@
     margin-bottom: 12px;
   }
 
-  .bookmark-bar.is-open .bookmark-select {
+  .bookmark-bar:is(.is-open, .is-closing) .bookmark-select {
     display: block;
+  }
+
+  /* On its way from and to the line the pictures cross the menu's upper edge. */
+  .bookmark-bar.is-moving .bookmark-select {
+    overflow: visible;
+    /* Not past the screen's side, which would make the page scroll sideways. */
+    overflow-x: clip;
+    pointer-events: none;
   }
 
   .bookmark-bar .bookmarks-archive-title {
@@ -976,7 +1029,7 @@
     --small-height: calc(var(--stage-height) - 56px - 2 * var(--small-rise) - var(--archive-label) - 8px);
   }
 
-  .bookmark-bar.is-open .bookmark-select {
+  .bookmark-bar:is(.is-open, .is-closing) .bookmark-select {
     display: grid;
   }
 
@@ -1006,16 +1059,5 @@
   .bookmark-stage img.is-shown {
     transform: none;
     transition: opacity .35s, transform 5s linear;
-  }
-
-  .bookmark-bar.is-open .bookmark-select {
-    animation: bookmark-menu .22s ease-out;
-  }
-}
-
-@keyframes bookmark-menu {
-  from {
-    opacity: 0;
-    transform: translateY(-14px);
   }
 }
