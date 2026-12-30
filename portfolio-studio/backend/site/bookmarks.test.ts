@@ -247,6 +247,19 @@ describe("project bookmarks on the Home page", () => {
         await settled(() => menu.isVisible()).toBe(false);
         await page.evaluate(() => history.back());
         await settled(() => home.isVisible()).toBe(true);
+        // Forward brings the line back, without waiting for the page to scroll.
+        const barShown = page.evaluate(
+          () =>
+            new Promise((resolve) =>
+              addEventListener("popstate", () =>
+                resolve(!document.querySelector<HTMLElement>(".bookmark-bar")!.hidden),
+              ),
+            ),
+        );
+        await page.evaluate(() => history.forward());
+        expect(await barShown).toBe(true);
+        await page.evaluate(() => history.back());
+        await settled(() => home.isVisible()).toBe(true);
 
         // From the keyboard there is nothing to try out first: Enter opens.
         await small(home, 3).focus();
