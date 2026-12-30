@@ -353,6 +353,7 @@ describe("project bookmarks on the Home page", () => {
           expect(found.icons).toBe(10 + added);
           expect(found.wordsInside).toBe(true);
         };
+        await page.waitForFunction(() => innerWidth <= 720 || innerHeight <= 500);
         await check(".bookmark-select >> nth=0");
         await page.locator(".bookmark-stage").first().click();
         await page.locator(".bookmark-line").click();
@@ -624,7 +625,7 @@ describe("project bookmarks on the Home page", () => {
               .map((element) => element.textContent);
           });
         // The test window may still be on its way from a computer's width to the phone's.
-      await settled(rotated).toEqual([]);
+        await settled(rotated).toEqual([]);
         await page.locator(".bookmark-stage").first().click();
         await page.locator(".bookmark-line").click();
         await page.waitForFunction(() => !document.querySelector(".is-moving"));
