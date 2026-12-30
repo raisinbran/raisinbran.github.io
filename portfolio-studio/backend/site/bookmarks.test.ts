@@ -576,10 +576,15 @@ describe("project bookmarks on the Home page", () => {
       const page = await browser.firstWindow();
       await page.setViewportSize({ width: 1400, height: 800 });
       await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
-      const directions = await page
-        .locator(".bookmarks--page .bookmark:not(.bookmark--archive) .bookmark-text")
-        .evaluateAll((titles) => titles.map((title) => getComputedStyle(title).writingMode));
-      expect(new Set(directions)).toEqual(new Set(["horizontal-tb"]));
+      const turned = () =>
+        page
+          .locator(".bookmarks--page .bookmark:not(.bookmark--archive) .bookmark-text")
+          .evaluateAll(
+            (titles) =>
+              titles.filter((title) => getComputedStyle(title).writingMode !== "horizontal-tb")
+                .length,
+          );
+      await settled(turned).toBe(0);
     } finally {
       await browser.close();
     }
@@ -618,11 +623,12 @@ describe("project bookmarks on the Home page", () => {
               )
               .map((element) => element.textContent);
           });
-        expect(await rotated()).toEqual([]);
+        // The test window may still be on its way from a computer's width to the phone's.
+      await settled(rotated).toEqual([]);
         await page.locator(".bookmark-stage").first().click();
         await page.locator(".bookmark-line").click();
         await page.waitForFunction(() => !document.querySelector(".is-moving"));
-        expect(await rotated()).toEqual([]);
+        await settled(rotated).toEqual([]);
       } finally {
         await browser.close();
       }
