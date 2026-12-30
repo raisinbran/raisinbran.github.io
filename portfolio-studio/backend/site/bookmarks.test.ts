@@ -461,8 +461,9 @@ describe("project bookmarks on the Home page", () => {
     { width: 721, height: 501 },
     { width: 768, height: 1024 },
     { width: 991, height: 800 },
+    { width: 1400, height: 800 },
   ])(
-    "gives a $width px wide tablet the logo bookmark, and room for every title",
+    "gives a $width px wide screen the logo bookmark, and room for every title",
     async ({ width, height }) => {
       const browser = await openHome();
       try {
@@ -567,6 +568,22 @@ describe("project bookmarks on the Home page", () => {
     },
     60_000,
   );
+
+  // A title is easier to read level, and the picture needs no shade then: a common computer has room.
+  it("keeps the titles of the projects and Photography level on a 1400 px wide screen", async () => {
+    const browser = await openHome();
+    try {
+      const page = await browser.firstWindow();
+      await page.setViewportSize({ width: 1400, height: 800 });
+      await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
+      const directions = await page
+        .locator(".bookmarks--page .bookmark:not(.bookmark--archive) .bookmark-text")
+        .evaluateAll((titles) => titles.map((title) => getComputedStyle(title).writingMode));
+      expect(new Set(directions)).toEqual(new Set(["horizontal-tb"]));
+    } finally {
+      await browser.close();
+    }
+  }, 30_000);
 
   // Rotated text is for the wide row of a computer or tablet; nobody expects it on a phone.
   it.each([
