@@ -397,6 +397,8 @@ const fromAddress = () => {
   if (id && !here(id)) return;
   select(id);
   setOpen(false);
+  // Going forward to a project may not scroll, and the line has to show all the same.
+  update();
 };
 // The logo returns to the page as it first loaded.
 function goHome(event) {
