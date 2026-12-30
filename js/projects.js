@@ -65,8 +65,9 @@ function photoPriority(fig){
       const exactHeight=(width-gap*(subset.length-1))/sum;
       // An isolated final photograph may use natural scale, leaving blank
       // page space to its right, never an inflated gap between photographs.
+      // On a phone every row is one photograph wide, so it fills the width too.
       const last=j===n;
-      const height=last&&subset.length===1?Math.min(target*1.25,exactHeight):exactHeight;
+      const height=last&&subset.length===1&&width>480?Math.min(target*1.25,exactHeight):exactHeight;
       const row=document.createElement("div");row.className="project-row";
       let used=0;
       subset.forEach((fig,k)=>{

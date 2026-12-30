@@ -184,6 +184,28 @@ body.engineering-option-a {
   margin: 0 0 12px;
 }
 
+/* Room is short on a phone: lines of 22 px and smaller gaps, smallest between the short facts. */
+@media (max-width:720px) {
+  .project-prose {
+    line-height: 22px;
+  }
+
+  .project-prose p {
+    margin-bottom: 8px;
+  }
+
+  .project-prose .project-fact:has(+ .project-fact) {
+    margin-bottom: 5px;
+  }
+
+  /* An empty line within a paragraph, as large as the gap between two. */
+  .project-gap {
+    display: block;
+    height: 8px;
+    overflow: hidden;
+  }
+}
+
 .project-prose strong {
   font-weight: 650;
 }

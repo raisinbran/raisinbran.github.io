@@ -1,4 +1,5 @@
 import type { Catalogs } from "../catalogs/schema";
+import { BOOKMARK_ICONS, type BookmarkIcon, defaultIcon } from "../../shared/bookmark-icons";
 import { photoSrc } from "../../shared/library";
 
 type Projects = Catalogs["projects"];
@@ -60,10 +61,20 @@ function projectMarkup(project: Project): string {
     `<div class="project-body"><h2>${escapeText(project.heading)}</h2>` +
       (project.context ? `<p class="lead">${escapeText(project.context)}</p>` : "") +
       `<hr class="project-title-divider">` +
-      (project.bodyHtml ? `<div class="project-prose">${project.bodyHtml}</div>` : "") +
+      (project.bodyHtml ? `<div class="project-prose">${proseHtml(project.bodyHtml)}</div>` : "") +
       `<div class="project-gallery" data-justified-gallery>${figures.join("\n")}</div></div>`,
     `</details>`,
   ].join("\n");
+}
+
+/** Marks the short facts ("Year ▸ 2016") and empty lines, which css/projects.css sets closer on phones. */
+function proseHtml(html: string): string {
+  return html
+    .replace(
+      /<p class="card-text">(?=<strong>[^<]*<\/strong>\s*(?:<br>)?\s*(?:&rtrif;|▸))/g,
+      '<p class="card-text project-fact">',
+    )
+    .replace(/<br>\s*<br>/g, '<br><span class="project-gap"><br></span>');
 }
 
 /** The home page's cards reuse the project banner, as links with a preview in place of the cover. */
@@ -141,6 +152,7 @@ function bookmark(
   position: string,
   title: string,
   text: string,
+  icon: BookmarkIcon,
 ): string {
   return (
     `<a class="bookmark${kind}" href="${escapeAttribute(href)}">` +
@@ -149,7 +161,7 @@ function bookmark(
       : "") +
     `<span class="bookmark-text">${escapeText(title)}` +
     (text ? `<small>${escapeText(text)}</small>` : "") +
-    `</span></a>`
+    `</span><svg class="bookmark-icon" viewBox="0 0 24 24" aria-hidden="true">${BOOKMARK_ICONS[icon]}</svg></a>`
   );
 }
 
@@ -172,6 +184,7 @@ function bookmarkRow(
       project.bookmark?.position || project.coverPosition,
       project.bookmark?.title || project.title,
       project.bookmark?.text ?? "",
+      project.bookmark?.icon ?? defaultIcon(project.place),
     );
   return [
     `<nav class="bookmarks" aria-label="Projects">`,
@@ -183,14 +196,16 @@ function bookmarkRow(
             "photography.html",
             photo && photoSrc(photo),
             "50% 50%",
-            "Photography \u2192",
+            "Photography",
             "",
+            "camera",
           ),
         ]
       : []),
     ...(archived.length
       ? [
-          `<div class="bookmarks-archive" role="group" aria-label="${escapeAttribute(block.archiveTitle)}">`,
+          // The count lets css/home.css give each one its share of the row.
+          `<div class="bookmarks-archive" role="group" aria-label="${escapeAttribute(block.archiveTitle)}" style="--archive-count:${archived.length}">`,
           `<span class="bookmarks-archive-title" aria-hidden="true">${escapeText(block.archiveTitle)}</span>`,
           `<div class="bookmarks-archive-row">`,
           ...archived.map((project) =>
