@@ -4,7 +4,7 @@
  */
 export const BOOKMARK_ICONS = {
   train:
-    '<rect x="5" y="3" width="14" height="13" rx="3"/><path d="M5 10h14M9 13h.01M15 13h.01M8 16v4M16 16v4M4 20.5h16"/>',
+    '<rect x="5.5" y="1.5" width="13" height="11.5" rx="3"/><path d="M5.5 6.5h13M9 9.7h.01M15 9.7h.01M8.5 15.5 5 22.5M15.5 15.5l3.5 7"/><path d="M5 17.5h14M3.5 21h17" stroke-width="1.5"/>',
   car: '<path d="M5 17H2.5v-4.5L6 11l2.5-4.5h7L19 11l2.5 1.5V17H19M9.5 17h5M6 11h13"/><circle cx="7.2" cy="17" r="2.2"/><circle cx="16.8" cy="17" r="2.2"/>',
   peeler:
     '<path d="M5.5 2.5V7c0 4 6.5 3 6.5 7M18.5 2.5V7c0 4-6.5 3-6.5 7"/><path d="M5.5 4.5h13M5.5 8h13" stroke-width="1.7"/><path d="M12 16v4" stroke-width="4.5"/>',
