@@ -370,7 +370,7 @@
 
   html body .site-section-intro > .home-logo ~ .site-section-description {
     grid-column: 1 / -1;
-    font-size: clamp(13px, 3.9vw, 15px);
+    font-size: clamp(12px, 3.9vw, 15px);
   }
 }
 
@@ -612,9 +612,8 @@
   .bookmark-select {
     --small-height: 104px;
     --small-rise: 12px;
-    --archive-label: 20px;
     --second-line: 0px;
-    --stage-height: clamp(200px, 100svh - 252px - var(--second-line), 500px);
+    --stage-height: clamp(200px, 100svh - 232px - var(--second-line), 500px);
   }
 
   .bookmark-stage {
@@ -759,7 +758,16 @@
     flex: 0 0 max(80px, 20%);
   }
 
-  /* Below its two bookmarks here, so the tops of all the small pictures are level. */
+  /* The computer's row upside down: the label is below its two bookmarks, which are that much
+     shorter, so all the small pictures start level and the row ends in one line. */
+  .has-bookmarks .bookmarks-archive .bookmark {
+    height: calc(var(--small-height) - 20px);
+  }
+
+  .has-bookmarks .bookmarks-archive .bookmark.is-shown {
+    height: calc(var(--small-height) - 20px + var(--small-rise));
+  }
+
   .has-bookmarks .bookmarks-archive-title {
     order: 1;
     font-size: 12px;
@@ -768,7 +776,7 @@
 
   /* More projects than fit in one line: Photography and the archive get a line of their own. */
   .bookmark-select:has(.is-wrapped) {
-    --second-line: 64px;
+    --second-line: 72px;
     --small-height: 84px;
   }
 
@@ -779,7 +787,7 @@
   }
 
   .has-bookmarks .is-wrapped > :is(.bookmark--photography, .bookmarks-archive) {
-    --small-height: 56px;
+    --small-height: 72px;
     order: 2;
     flex: 1 1 0;
     margin: var(--small-rise) 0 0;
@@ -821,8 +829,11 @@
   }
 
   .bookmark-bar-logo img {
-    width: 32px;
-    height: 32px;
+    /* The grape as large as beside the name at home: the picture's empty rim may overlap the box. */
+    width: 40px;
+    max-width: none;
+    height: 40px;
+    transform: translate(3.1%, 1.2%);
   }
 
   .bookmark-bar > .bookmark-line {
@@ -970,7 +981,7 @@
 
   .bookmark-bar .bookmark-select {
     --small-height: 88px;
-    --stage-height: clamp(130px, var(--list-room, 460px) - 170px - var(--second-line), 300px);
+    --stage-height: clamp(130px, var(--list-room, 460px) - 150px - var(--second-line), 300px);
 
     position: absolute;
     z-index: -1;
@@ -1029,7 +1040,7 @@
 
   .bookmark-select {
     --stage-height: clamp(150px, 100svh - 98px, 380px);
-    --small-height: calc(var(--stage-height) - var(--small-rise) - var(--archive-label));
+    --small-height: calc(var(--stage-height) - var(--small-rise));
 
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -1041,16 +1052,16 @@
   }
 
   .bookmark-select:has(.is-wrapped) {
-    --small-height: calc(var(--stage-height) - 56px - 2 * var(--small-rise) - var(--archive-label) - 8px);
+    --small-height: calc(var(--stage-height) - 72px - 2 * var(--small-rise) - 8px);
   }
 
   .bookmark-bar .bookmark-select {
     --stage-height: clamp(130px, var(--list-room, 300px) - 18px, 300px);
-    --small-height: calc(var(--stage-height) - var(--small-rise) - var(--archive-label));
+    --small-height: calc(var(--stage-height) - var(--small-rise));
   }
 
   .bookmark-bar .bookmark-select:has(.is-wrapped) {
-    --small-height: calc(var(--stage-height) - 56px - 2 * var(--small-rise) - var(--archive-label) - 8px);
+    --small-height: calc(var(--stage-height) - 72px - 2 * var(--small-rise) - 8px);
   }
 
   .bookmark-bar:is(.is-open, .is-closing) .bookmark-select {
