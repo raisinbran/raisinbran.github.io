@@ -20,6 +20,7 @@ bar.setAttribute("aria-label", "Projects");
 bar.hidden = true;
 const current = document.createElement("button");
 current.type = "button";
+current.className = "bookmark-line";
 current.setAttribute("aria-expanded", "false");
 // The logo bookmark stands in for the navigation bar wherever the row shows.
 const brand = document.querySelector(".nav-brand");
@@ -117,7 +118,13 @@ current.append(...slivers);
 
 // The same condition as the phone layout in css/home.css.
 const phone = matchMedia("(max-width: 720px), (max-height: 500px)");
-bar.append(current, strip);
+const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const close = document.createElement("button");
+close.type = "button";
+close.className = "bookmark-menu-close";
+close.setAttribute("aria-label", "Close");
+close.hidden = true;
+bar.append(current, close, strip);
 const pageSelect = makeSelect(row);
 const menuSelect = makeSelect(strip);
 if (brand) {
@@ -127,27 +134,80 @@ if (brand) {
   home.href = brand.getAttribute("href");
   home.setAttribute("aria-label", brand.getAttribute("aria-label"));
   home.append(brand.querySelector("img").cloneNode());
-  bar.prepend(home);
   const beside = home.cloneNode(true);
+  // Shown while the menu is open, where the line's bookmarks were.
+  home.append(part("bookmark-bar-name", brand.querySelector(".nav-name").textContent));
+  bar.prepend(home);
   beside.className = "home-logo";
   document.querySelector(".site-section-intro")?.prepend(beside);
 }
 // Right after the row, so on phones the line can take the row's place in the page.
 pageSelect.element.after(bar);
 
+// The menu's bookmarks are the line's own, grown: only one set of them is ever on the screen.
+// The open one grows into the large picture, the slivers into the small ones, and closing reverses it.
+let flight = [];
+const land = () => {
+  for (const animation of flight) animation.cancel();
+  flight = [];
+  bar.classList.remove("is-moving", "is-closing");
+};
+function fly(opening) {
+  const { element, stage, small } = menuSelect;
+  const timing = { duration: opening ? 340 : 260, easing: "cubic-bezier(.3, .8, .3, 1)",
+    fill: "both", direction: opening ? "normal" : "reverse" };
+  const move = (target, frames, more) => flight.push(target.animate(frames, { ...timing, ...more }));
+  // Each picture is cut to its place in the line and grows from there, so it is never stretched.
+  const grow = (target, from, first = {}) => {
+    const start = from.getBoundingClientRect();
+    const end = target.getBoundingClientRect();
+    const across = (end.width - start.width) / 2;
+    const down = (end.height - start.height) / 2;
+    move(target, [
+      { transform: `translate(${start.left - end.left - across}px, ${start.top - end.top - down}px)`,
+        clipPath: `inset(${down}px ${across}px)`, ...first },
+      { transform: "none", clipPath: "inset(-20px)", opacity: 1 },
+    ]);
+  };
+  const open = Math.max(0, items.findIndex(item => item.id === openId));
+  grow(stage, slivers[open]);
+  small.forEach((link, at) => grow(link, slivers[at], at === open ? { opacity: 0 } : {}));
+  const fade = [{ opacity: 0 }, { opacity: 0, offset: .4 }, { opacity: 1 }];
+  for (const target of [stage.querySelector(".bookmark-stage-text"), close,
+    bar.querySelector(".bookmark-bar-name"), element.querySelector(".bookmarks-archive-title")])
+    if (target) move(target, fade);
+  move(element, [{ backgroundSize: "100% 0", boxShadow: "none" }, { backgroundSize: "100% 100%" }]);
+  move(bar, [{ opacity: 0 }, { opacity: 1 }], { pseudoElement: "::before" });
+  bar.classList.add("is-moving");
+  flight[0].finished.then(land, () => { /* Cancelled: the next move has taken over. */ });
+}
 const setOpen = open => {
+  if (open === bar.classList.contains("is-open")) {
+    // Nothing is left to close towards.
+    if (bar.hidden) land();
+    return;
+  }
+  land();
   // The menu fits into whatever room is left below the line.
   if (open) bar.style.setProperty("--list-room", innerHeight - bar.getBoundingClientRect().bottom - 8 + "px");
   bar.classList.toggle("is-open", open);
   current.setAttribute("aria-expanded", String(open));
-  if (!open) return;
-  const at = items.findIndex(item => item.id === openId);
-  if (at >= 0) menuSelect.show(at);
-  menuSelect.fit();
+  current.inert = open;
+  close.hidden = !open;
+  if (open) {
+    const at = items.findIndex(item => item.id === openId);
+    if (at >= 0) menuSelect.show(at);
+    menuSelect.fit();
+  }
+  if (bar.hidden || !phone.matches || lessMotion.matches) return;
+  if (!open) bar.classList.add("is-closing");
+  fly(open);
 };
-current.addEventListener("click", () => setOpen(!bar.classList.contains("is-open")));
+current.addEventListener("click", () => { setOpen(true); close.focus({ preventScroll: true }); });
+const closeMenu = () => { setOpen(false); current.focus({ preventScroll: true }); };
+close.addEventListener("click", closeMenu);
 bar.addEventListener("keydown", event => {
-  if (event.key === "Escape" && bar.classList.contains("is-open")) { setOpen(false); current.focus({ preventScroll: true }); }
+  if (event.key === "Escape" && bar.classList.contains("is-open")) closeMenu();
 });
 bar.addEventListener("focusout", event => {
   if (event.relatedTarget && !bar.contains(event.relatedTarget)) setOpen(false);
@@ -228,7 +288,6 @@ addEventListener("resize", () => { sizePictures(); update(); fit(); }, { passive
 
 // On a phone the large picture changes by itself, once through the projects, until the first touch
 // or key. It never does for visitors who ask for less motion.
-const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let touchedAt = 0;
 const turning = setInterval(() => {
   if (!phone.matches || lessMotion.matches || document.hidden || openId) return;
@@ -335,7 +394,9 @@ const addressId = () => {
 // Other endings, such as the "Skip to content" link's, leave the open project alone.
 const fromAddress = () => {
   const id = addressId();
-  if (!id || here(id)) select(id);
+  if (id && !here(id)) return;
+  select(id);
+  setOpen(false);
 };
 // The logo returns to the page as it first loaded.
 function goHome(event) {
