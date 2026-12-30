@@ -609,22 +609,23 @@ describe("project bookmarks on the Home page", () => {
               !!element &&
               (Math.abs(new DOMMatrix(getComputedStyle(element).transform).b) > 0.01 ||
                 turned(element.parentElement));
+            // Text for screen readers is cut to one pixel, and so is all that is in it.
+            const shown = (element: Element | null): boolean =>
+              !element ||
+              ((element as HTMLElement).offsetWidth !== 1 && shown(element.parentElement));
             return [...document.querySelectorAll("body *")]
               .filter((element) =>
                 [...element.childNodes].some(
                   (node) => node.nodeType === 3 && node.nodeValue!.trim(),
                 ),
               )
-              .filter(
-                (element) => (element as HTMLElement).offsetWidth > 1 && element.checkVisibility(),
-              )
+              .filter((element) => element.checkVisibility() && shown(element))
               .filter(
                 (element) =>
                   getComputedStyle(element).writingMode !== "horizontal-tb" || turned(element),
               )
               .map((element) => element.textContent);
           });
-        // The test window may still be on its way from a computer's width to the phone's.
         await settled(rotated).toEqual([]);
         await page.locator(".bookmark-stage").first().click();
         await page.locator(".bookmark-line").click();
