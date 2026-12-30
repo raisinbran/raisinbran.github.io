@@ -2,7 +2,7 @@
 
 The fourth major overhaul of this website, with changes to Portfolio Studio where the site depends on them. This record holds the design decisions, the reasoning behind them, and what is still undecided. It is updated until the overhaul is complete.
 
-Last updated: 2026-12-29, about 5:45 PM Pacific. All times below are Pacific. The [overhaul plan](261224_overhaul-plan.md) gives the build order. Where the two differ, this record is newer.
+Last updated: 2026-12-29, about 5:50 PM Pacific. All times below are Pacific. The [overhaul plan](261224_overhaul-plan.md) gives the build order. Where the two differ, this record is newer.
 
 ## How to read and update this
 
@@ -120,7 +120,8 @@ Sizes in the approved drawing, 1440 px wide: the logo bookmark is 82 px wide wit
 | A plain shimmer band is not used. | It looked goofy. The wish was for light like sun on a glossy print or on water. |
 | On a phone, one line names the current project. Tapping it opens the menu over the page without pushing content down. | The menu should not take permanent space. |
 | The phone has a character select screen (Dec 29): one large picture with the title, over a row of small tall ones. Tapping or sliding along the small ones changes the large one, and tapping the large one opens it. This replaces the list of one bookmark per row. | The list was "pretty sterile looking". The computer's row is good because it is "reminiscent of book bookmarks or of video game character selection screens". Chosen from two drawings. The other widened the tall bookmark under the finger. |
-| With a project open on a phone, its bookmark stays on top between slivers of the others. Tapping it opens the same screen, smaller, over a dimmed page. The project has no box of its own (Dec 29). | Part of the chosen drawing. |
+| With a project open on a phone, its bookmark stays on top between slivers of the others. Tapping anywhere on that line opens the same screen, smaller, over a dimmed page. The project has no box of its own (Dec 29). | Part of the chosen drawing. |
+| Only one set of bookmarks is on the screen at a time on a phone (Dec 29). When the menu opens, the line's bookmarks grow into the menu's, and the bar shows the logo, the name and a close button. Closing reverses it. The way they grow, over about a third of a second, was chosen while building, not by the owner. | With the line still above it, the menu had two rows of the same bookmarks, which "could be confusing". |
 | On a phone the large picture changes by itself, once through the projects, until the first touch. It never does for visitors who ask for less motion. | The change is part of the chosen drawing. Stopping after one round was chosen while building, not by the owner. |
 | No bookmark or menu may blend into what is behind it on a phone (Dec 29). Every picture has a thin dark edge inside it, `#10181d`, and the menu is light, `#cfd9df`, over a dimmed page. At the weakest 5% of an outline that gives a contrast of 17.9 at home and 12.5 in the menu, where 3 is the accessibility minimum. The list had 1.2 and 1.1. | The old menu "completely blends into the opened bookmark/project", and the list still had "issues with background and foreground colors blending together". |
 | The phone follows every decision made for the computer, unless a reason is written here (Dec 29). See [phone and computer compared](#phone-and-computer-compared). | The owner should not have to find each difference. |
@@ -356,3 +357,4 @@ Read while comparing the project area and long-project navigation:
 | 2026-12-29 | Decided: no large name above the row on computers and tablets. Opened the phone layout again, with two new drawings and measured edges. |
 | 2026-12-29 | The dark Archival Work strip is withdrawn, and the light label is back. |
 | 2026-12-29 | Decided: character select on phones, with Archival Work below its bookmarks. It is built, and the comparison of phone and computer is redone. Two open questions close. |
+| 2026-12-29 | Decided: one set of bookmarks at a time on a phone. The open menu's bar shows the name and a close button. |
