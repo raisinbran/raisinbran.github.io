@@ -639,6 +639,30 @@ describe("project bookmarks on the Home page", () => {
   );
 
   // The scrolled copy is short, so the open bookmark needs its own share of height, not a few pixels.
+  // Without an edge a picture with a white side runs into the page. One value, so that phones and
+  // computers stay alike.
+  it("gives every picture the same thin edge on phones and computers", async () => {
+    const browser = await openHome();
+    try {
+      const page = await browser.firstWindow();
+      await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
+      const edges = async (width: number, selector: string) => {
+        await page.setViewportSize({ width, height: 800 });
+        return page
+          .locator(selector)
+          .evaluateAll((all) => [
+            ...new Set(all.map((one) => getComputedStyle(one, "::after").boxShadow)),
+          ]);
+      };
+      const row = ".bookmarks--page a.bookmark:not(.bookmark--logo)";
+      const computer = await edges(1200, row);
+      expect(computer).toEqual([expect.stringMatching(/ 1px inset$/)]);
+      expect(await edges(390, `${row}, .bookmark-stage, .bookmark-line-part`)).toEqual(computer);
+    } finally {
+      await browser.close();
+    }
+  }, 30_000);
+
   // Behind the row there is only the page. Once scrolled, the bar covers what passes in the gaps.
   it("has no fill or line behind the row, and the page's own color behind the bar", async () => {
     const browser = await openHome();
@@ -658,6 +682,14 @@ describe("project bookmarks on the Home page", () => {
       await page.evaluate(() => scrollBy(0, 700));
       await settled(() => page.locator(".bookmark-bar").isVisible()).toBe(true);
       expect((await behind(".bookmark-bar"))[0]).toBe((await behind("body"))[0]);
+      // The fade below the bar covers the page only to the eye: a click still reaches the page.
+      const below = await page.locator(".bookmark-bar").evaluate((bar) => {
+        const { height, pointerEvents } = getComputedStyle(bar, "::after");
+        const { bottom, width } = bar.getBoundingClientRect();
+        const hit = document.elementFromPoint(width / 2, bottom + 5);
+        return { height: parseFloat(height), pointerEvents, throughToPage: !bar.contains(hit) };
+      });
+      expect(below).toEqual({ height: 24, pointerEvents: "none", throughToPage: true });
     } finally {
       await browser.close();
     }

@@ -112,6 +112,19 @@
   margin-left: 12px;
 }
 
+/* A thin gray edge inside every picture, on phones too, so that a white one does not run into the
+   page. The logo bookmark has its own. */
+.has-bookmarks .bookmark:not(.bookmark--logo)::after,
+.bookmark-stage::after,
+.bookmark-line-part::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  box-shadow: inset 0 0 0 1px rgba(10, 18, 23, .3);
+  pointer-events: none;
+}
+
 /* One slim bookmark for each archive project, under one heading. */
 .bookmarks-archive {
   display: flex;
@@ -482,9 +495,8 @@
   position: fixed;
   z-index: 1040;
   inset-inline: 0;
-  /* The page's own white, so that nothing scrolls past in the gaps, and a thin line as its edge. */
+  /* The page's own white, so that nothing scrolls past in the gaps. */
   background: var(--site-canvas, #fff);
-  border-bottom: 1px solid #dce1e2;
 }
 
 .bookmark-bar[hidden] {
@@ -524,6 +536,21 @@
   /* The picture grows with its own bookmark when chosen, not with the row. */
   .has-bookmarks .bookmark[aria-current] {
     --picture-scale: 1.13;
+  }
+}
+
+/* Below its edge the bar fades out over the page. The white hides photos and text gradually, and the
+   light shade marks the edge where the page is white too. Clicks go through to the page. */
+@media (min-width: 721px) and (min-height: 501px) {
+  .bookmark-bar::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 24px;
+    background:
+      linear-gradient(rgba(10, 18, 23, .14), rgba(10, 18, 23, .06) 6px, rgba(10, 18, 23, .02) 12px, rgba(10, 18, 23, 0) 18px),
+      linear-gradient(#fff, rgba(255, 255, 255, .74) 30%, rgba(255, 255, 255, .3) 65%, rgba(255, 255, 255, 0));
+    pointer-events: none;
   }
 }
 
@@ -691,18 +718,6 @@
     border: solid currentColor;
     border-width: 0 2px 2px 0;
     transform: rotate(45deg);
-  }
-
-  /* A thin dark edge inside every picture, so none runs into what is behind it. */
-  .has-bookmarks .bookmark::after,
-  .bookmark-stage::after,
-  .bookmark-line-part::after {
-    content: "";
-    position: absolute;
-    z-index: 3;
-    inset: 0;
-    box-shadow: inset 0 0 0 1.5px #10181d, inset 0 0 12px rgba(10, 18, 23, .45);
-    pointer-events: none;
   }
 
   .has-bookmarks .bookmarks {
