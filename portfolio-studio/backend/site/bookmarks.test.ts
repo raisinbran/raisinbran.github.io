@@ -318,20 +318,26 @@ describe("project bookmarks on the Home page", () => {
           page.locator(select).evaluate((element) => {
             const small = [...element.querySelectorAll("a.bookmark:not(.bookmark--logo)")];
             const boxes = small.map((one) => one.getBoundingClientRect());
-            const archive = element.querySelector(".bookmarks-archive-title")!;
-            const others = small.filter((one) => !one.classList.contains("is-shown"));
             const stage = element.querySelector(".bookmark-stage")!.getBoundingClientRect();
             const words = element.querySelector(".bookmark-stage-text")!.getBoundingClientRect();
-            const photography = element.querySelector(".bookmark--photography")!;
+            const width = (one: Element) => parseFloat(getComputedStyle(one).width);
+            const [project] = small.filter(
+              (one) => !one.matches(".is-shown, .bookmark--photography, .bookmark--archive"),
+            );
+            const share = (selector: string) =>
+              [...element.querySelectorAll(selector)].map((one) => width(one) / width(project));
             return {
               count: small.length,
               narrowest: Math.min(...boxes.map((box) => box.width)),
               right: Math.max(...boxes.map((box) => box.right)),
-              labelBelow:
-                archive.getBoundingClientRect().top - others.at(-1)!.getBoundingClientRect().bottom,
               wordsInside: words.top > stage.top - 1 && words.bottom < stage.bottom + 1,
-              labelPastRow:
-                archive.getBoundingClientRect().bottom - photography.getBoundingClientRect().bottom,
+              photography: share(".bookmark--photography")[0],
+              archive: share(".bookmark--archive"),
+              icons: small.filter((one) => {
+                const icon = one.querySelector(".bookmark-icon")!.getBoundingClientRect();
+                const edge = one.getBoundingClientRect();
+                return icon.width >= 16 && icon.left > edge.left && icon.right < edge.right;
+              }).length,
               bottom: Math.max(...boxes.map((box) => box.bottom)),
             };
           });
@@ -341,11 +347,10 @@ describe("project bookmarks on the Home page", () => {
           expect(found.narrowest).toBeGreaterThanOrEqual(added ? 18 : 20);
           expect(found.right).toBeLessThanOrEqual(width);
           expect(found.bottom).toBeLessThanOrEqual(height);
-          // The menu may still be moving into place, which leaves fractions of a pixel.
-          expect(found.labelBelow).toBeGreaterThan(-1);
-          expect(found.labelBelow).toBeLessThan(8);
-          // As on a computer, the label takes its room from the archive bookmarks, not from the page.
-          expect(Math.abs(found.labelPastRow)).toBeLessThan(1);
+          // One width for all, on a second line too, except Photography: it is another kind of work.
+          expect(found.photography).toBeCloseTo(1.5, 1);
+          for (const share of found.archive) expect(share).toBeCloseTo(1, 1);
+          expect(found.icons).toBe(10 + added);
           expect(found.wordsInside).toBe(true);
         };
         await check(".bookmark-select >> nth=0");
@@ -504,6 +509,103 @@ describe("project bookmarks on the Home page", () => {
         await bar.locator(".bookmark--logo").click();
         await settled(() => page.evaluate(() => scrollY)).toBe(0);
         expect(page.url()).not.toContain("#");
+      } finally {
+        await browser.close();
+      }
+    },
+    60_000,
+  );
+
+  // Uneven bookmarks look like a mistake. Photography is wider on purpose, and the archive slimmer.
+  it.each([
+    { width: 721, height: 501, archive: 0.75 },
+    { width: 820, height: 1180, archive: 0.75 },
+    { width: 1024, height: 768, archive: 0.5 },
+    { width: 1440, height: 900, archive: 0.5 },
+    { width: 1920, height: 1080, archive: 0.5 },
+  ])(
+    "gives every project the same width on a $width px wide screen, and Photography 1.5 of it",
+    async ({ width, height, archive }) => {
+      const browser = await openHome();
+      try {
+        const page = await browser.firstWindow();
+        await page.setViewportSize({ width, height });
+        await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
+        const widths = (container: string) =>
+          page.locator(container).evaluate((row) => {
+            const of = (selector: string) =>
+              [...row.querySelectorAll(selector)].map((one) =>
+                parseFloat(getComputedStyle(one).width),
+              );
+            const kinds = ".bookmark--logo, .bookmark--photography, .bookmark--archive";
+            return {
+              projects: of(`a.bookmark:not([aria-current], ${kinds})`),
+              others: [...of(".bookmark--photography"), ...of(".bookmark--archive")],
+            };
+          });
+        const check = async (container: string) => {
+          const uneven = async () => {
+            const { projects, others } = await widths(container);
+            const shares = [...projects.map(() => 1), 1.5, archive, archive];
+            return Math.max(
+              ...[...projects, ...others].map((one, at) =>
+                Math.abs(one - projects[0] * shares[at]),
+              ),
+            );
+          };
+          await settled(uneven).toBeLessThan(0.5);
+        };
+        await check(".bookmarks--page");
+        await page.locator(".bookmarks--page a.bookmark:not(.bookmark--logo)").first().click();
+        await check(".bookmarks--page");
+        await page.evaluate(() => scrollBy(0, 700));
+        await settled(() => page.locator(".bookmark-bar").isVisible()).toBe(true);
+        await check(".bookmark-bar .bookmarks");
+      } finally {
+        await browser.close();
+      }
+    },
+    60_000,
+  );
+
+  // Rotated text is for the wide row of a computer or tablet; nobody expects it on a phone.
+  it.each([
+    { name: "upright", width: 390, height: 844 },
+    { name: "sideways", width: 844, height: 390 },
+  ])(
+    "shows no rotated text on a phone held $name",
+    async ({ width, height }) => {
+      const browser = await openHome();
+      try {
+        const page = await browser.firstWindow();
+        await page.setViewportSize({ width, height });
+        await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
+        const rotated = () =>
+          page.evaluate(() => {
+            const turned = (element: Element | null): boolean =>
+              !!element &&
+              (Math.abs(new DOMMatrix(getComputedStyle(element).transform).b) > 0.01 ||
+                turned(element.parentElement));
+            return [...document.querySelectorAll("body *")]
+              .filter((element) =>
+                [...element.childNodes].some(
+                  (node) => node.nodeType === 3 && node.nodeValue!.trim(),
+                ),
+              )
+              .filter(
+                (element) => (element as HTMLElement).offsetWidth > 1 && element.checkVisibility(),
+              )
+              .filter(
+                (element) =>
+                  getComputedStyle(element).writingMode !== "horizontal-tb" || turned(element),
+              )
+              .map((element) => element.textContent);
+          });
+        expect(await rotated()).toEqual([]);
+        await page.locator(".bookmark-stage").first().click();
+        await page.locator(".bookmark-line").click();
+        await page.waitForFunction(() => !document.querySelector(".is-moving"));
+        expect(await rotated()).toEqual([]);
       } finally {
         await browser.close();
       }

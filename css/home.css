@@ -82,8 +82,11 @@
   }
 }
 
-/* The project bookmarks: tall crops in one row. */
+/* The project bookmarks: tall crops in one row. Every project has the same share of it at every
+   size. Photography, another kind of work, has one and a half, and the archive on a computer half. */
 .bookmarks {
+  --photography-share: 1.5;
+  --archive-share: .5;
   position: relative;
   display: flex;
   gap: 4px;
@@ -107,16 +110,18 @@
 }
 
 .bookmark--photography {
-  flex: 0 0 72px;
+  flex-grow: var(--photography-share);
   margin-left: 12px;
 }
 
 /* One slim bookmark for each archive project, under one heading. */
 .bookmarks-archive {
   display: flex;
-  flex: 0 0 auto;
+  /* The gaps between its bookmarks are the basis, so that only the shares are left to grow. */
+  flex: calc(var(--archive-count, 2) * var(--archive-share)) 1 calc((var(--archive-count, 2) - 1) * 4px);
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
   margin-left: 12px;
 }
 
@@ -124,19 +129,16 @@
 .bookmarks-archive-title {
   font-size: 12px;
   line-height: 16px;
-  text-align: center;
+  white-space: nowrap;
   color: #56656d;
+  /* Centered also where it is a little wider than its two bookmarks. */
+  align-self: center;
 }
 
 .bookmarks-archive-row {
   display: flex;
   flex: 1;
   gap: 4px;
-}
-
-.bookmarks-archive .bookmark {
-  flex: none;
-  width: 56px;
 }
 
 .bookmark img {
@@ -165,6 +167,18 @@
   opacity: .88;
 }
 
+/* On phones only, where the bookmarks have no titles. */
+.bookmark-icon {
+  display: none;
+}
+
+/* At half a share a tablet's archive bookmarks would be too thin for their titles and label. */
+@media (max-width: 1000px) {
+  .bookmarks {
+    --archive-share: .75;
+  }
+}
+
 /* A title turns sideways where its bookmark is too narrow to hold its longest word. */
 @container (max-width: 140px) {
   .bookmark-text {
@@ -178,6 +192,18 @@
   }
 }
 
+/* Photography turns where the projects do, so that one title doesn't stand out by its direction. */
+@container (140px < width <= 210px) {
+  .bookmark--photography .bookmark-text {
+    inset: 0;
+    justify-content: center;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    padding: 14px 10px;
+    background: rgba(10, 18, 23, .62);
+  }
+}
+
 /* Phones and short screens without js/bookmarks.js: a plain list of links, the picture across each. */
 @media (max-width: 720px), (max-height: 500px) {
   html:not(.has-bookmarks) .bookmarks {
@@ -187,12 +213,13 @@
   }
 
   html:not(.has-bookmarks) .bookmarks-archive {
+    flex: none;
     gap: 6px;
     margin: 8px 0 0;
   }
 
   html:not(.has-bookmarks) .bookmarks-archive-title {
-    text-align: left;
+    align-self: start;
   }
 
   html:not(.has-bookmarks) .bookmarks-archive-row {
@@ -556,6 +583,12 @@
   }
 }
 
+@container (140px < width <= 210px) {
+  .bookmark-bar .bookmark--photography .bookmark-text {
+    padding: 6px 4px;
+  }
+}
+
 /* On an upright tablet the open bookmark has room for a level title, so no shade covers its picture. */
 @media (min-width: 721px) and (min-height: 501px) {
   @container (min-width: 88px) and (max-width: 140px) {
@@ -587,6 +620,7 @@
   }
 
   .bookmark-select {
+    --shown-share: 1.6;
     --small-height: 104px;
     --small-rise: 12px;
     --second-line: 0px;
@@ -672,6 +706,7 @@
   }
 
   .has-bookmarks .bookmarks {
+    --archive-share: 1;
     flex-wrap: wrap;
     align-items: flex-start;
     height: auto;
@@ -707,9 +742,34 @@
     filter: grayscale(1) brightness(.9);
   }
 
+  /* What a bookmark leads to, as a small icon on just enough shade for a pale picture. */
+  .has-bookmarks .bookmark::before {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    inset: auto 0 0;
+    height: 40px;
+    background: linear-gradient(0deg, rgba(10, 18, 23, .6), rgba(10, 18, 23, .52) 24px, rgba(10, 18, 23, 0));
+  }
+
+  .has-bookmarks .bookmark-icon {
+    position: absolute;
+    z-index: 3;
+    bottom: 6px;
+    left: calc(50% - 8px);
+    display: block;
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: #fff;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
   .has-bookmarks .bookmark.is-shown {
     z-index: 1;
-    flex-grow: 1.6;
+    flex-grow: var(--shown-share);
     height: calc(var(--small-height) + var(--small-rise));
     margin-top: calc(-1 * var(--small-rise));
     box-shadow: 0 4px 12px rgba(10, 18, 23, .55);
@@ -726,29 +786,26 @@
     white-space: nowrap;
   }
 
+  .has-bookmarks .bookmark--photography {
+    flex-grow: var(--photography-share);
+  }
+
+  .has-bookmarks .bookmark--photography.is-shown {
+    flex-grow: calc(var(--photography-share) * var(--shown-share));
+  }
+
   .has-bookmarks .bookmark--photography,
   .has-bookmarks .bookmarks-archive {
-    margin-left: 6px;
+    margin-left: clamp(4px, 4vw - 8px, 8px);
   }
 
-  .has-bookmarks .bookmarks-archive {
-    flex: 0 0 max(80px, 20%);
+  .has-bookmarks .bookmarks-archive:has(.is-shown) {
+    flex-grow: calc(var(--archive-count, 2) - 1 + var(--shown-share));
   }
 
-  /* The computer's row upside down: the label is below its two bookmarks, which are that much
-     shorter, so all the small pictures start level and the row ends in one line. */
-  .has-bookmarks .bookmarks-archive .bookmark {
-    height: calc(var(--small-height) - 20px);
-  }
-
-  .has-bookmarks .bookmarks-archive .bookmark.is-shown {
-    height: calc(var(--small-height) - 20px + var(--small-rise));
-  }
-
+  /* The large picture names the archive when it shows one of its bookmarks. */
   .has-bookmarks .bookmarks-archive-title {
-    order: 1;
-    font-size: 12px;
-    white-space: nowrap;
+    display: none;
   }
 
   /* More projects than fit in one line: Photography and the archive get a line of their own. */
@@ -763,19 +820,39 @@
     flex: 0 0 100%;
   }
 
+  /* On that line too, a bookmark is as wide as a project's: the first line without its gaps, shared
+     by its projects and the extra width of the chosen one. js/bookmarks.js counts the projects. */
+  .has-bookmarks .is-wrapped {
+    --first-line-extra: var(--shown-share) - 1;
+    --one-share: calc((100% - (var(--project-count) - 1) * 4px) / (var(--project-count) + var(--first-line-extra)));
+  }
+
+  .has-bookmarks .is-wrapped:has(> .bookmark--photography.is-shown, .bookmarks-archive .is-shown) {
+    --first-line-extra: 0;
+  }
+
   .has-bookmarks .is-wrapped > :is(.bookmark--photography, .bookmarks-archive) {
     --small-height: 72px;
     order: 2;
-    flex: 1 1 0;
-    margin: var(--small-rise) 0 0;
+    margin-top: var(--small-rise);
+  }
+
+  .has-bookmarks .is-wrapped > .bookmark--photography {
+    flex: 0 0 calc(var(--one-share) * var(--photography-share));
+    margin-left: 0;
   }
 
   .has-bookmarks .is-wrapped > .bookmark--photography.is-shown {
+    flex-basis: calc(var(--one-share) * var(--photography-share) * var(--shown-share));
     margin-top: 0;
   }
 
   .has-bookmarks .is-wrapped > .bookmarks-archive {
-    flex-grow: 1.6;
+    flex: 0 0 calc(var(--one-share) * var(--archive-count, 2) + (var(--archive-count, 2) - 1) * 4px);
+  }
+
+  .has-bookmarks .is-wrapped > .bookmarks-archive:has(.is-shown) {
+    flex-basis: calc(var(--one-share) * (var(--archive-count, 2) - 1 + var(--shown-share)) + (var(--archive-count, 2) - 1) * 4px);
   }
 
   /* With a project open, its bookmark stays at the top of the screen between slivers of the others. */
@@ -847,6 +924,10 @@
     align-self: stretch;
     overflow: hidden;
     background: #24333c;
+  }
+
+  .bookmark-line-part.is-photography {
+    flex-basis: 16.5px;
   }
 
   .bookmark-line-part img {
@@ -991,10 +1072,6 @@
     /* Not past the screen's side, which would make the page scroll sideways. */
     overflow-x: clip;
     pointer-events: none;
-  }
-
-  .bookmark-bar .bookmarks-archive-title {
-    color: #46545c;
   }
 
   /* The project needs no box of its own under the line. */

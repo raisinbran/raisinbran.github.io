@@ -43,7 +43,8 @@ const strip = row.cloneNode(true);
 row.classList.add("bookmarks--page");
 
 // What each bookmark shows in the large picture on a phone.
-const items = [...row.querySelectorAll("a.bookmark:not(.bookmark--logo)")].map(link => {
+const rowLinks = [...row.querySelectorAll("a.bookmark:not(.bookmark--logo)")];
+const items = rowLinks.map(link => {
   const text = link.querySelector(".bookmark-text");
   const project = here(idOf(link));
   const about = [...project?.querySelectorAll(".project-body > h2, .project-body > .lead") ?? []]
@@ -82,6 +83,8 @@ function makeSelect(bookmarks) {
   element.className = "bookmark-select";
   bookmarks.replaceWith(element);
   element.append(stage, bookmarks);
+  // For css/home.css, which gives a second line's bookmarks the width of the first line's.
+  bookmarks.style.setProperty("--project-count", items.filter(item => item.id).length);
   const select = {
     element, stage, small, pictures, bookmarks, shown: 0,
     show(index) {
@@ -111,8 +114,9 @@ function makeSelect(bookmarks) {
 }
 
 // The line on a phone: a sliver of every bookmark, and the open one wide, with its title.
-const slivers = items.map((item, index) =>
-  part("bookmark-line-part", pictureOf(row.querySelectorAll("a.bookmark:not(.bookmark--logo)")[index])));
+const slivers = rowLinks.map(link => part(
+  link.matches(".bookmark--photography") ? "bookmark-line-part is-photography" : "bookmark-line-part",
+  pictureOf(link)));
 const lineTitle = part("bookmark-line-title");
 current.append(...slivers);
 
@@ -174,7 +178,7 @@ function fly(opening) {
   small.forEach((link, at) => grow(link, slivers[at], at === open ? { opacity: 0 } : {}));
   const fade = [{ opacity: 0 }, { opacity: 0, offset: .4 }, { opacity: 1 }];
   for (const target of [stage.querySelector(".bookmark-stage-text"), close,
-    bar.querySelector(".bookmark-bar-name"), element.querySelector(".bookmarks-archive-title")])
+    bar.querySelector(".bookmark-bar-name")])
     if (target) move(target, fade);
   move(element, [{ backgroundSize: "100% 0", boxShadow: "none" }, { backgroundSize: "100% 100%" }]);
   move(bar, [{ opacity: 0 }, { opacity: 1 }], { pseudoElement: "::before" });
