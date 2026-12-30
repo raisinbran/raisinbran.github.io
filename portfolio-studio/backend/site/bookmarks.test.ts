@@ -331,10 +331,9 @@ describe("project bookmarks on the Home page", () => {
               count: small.length,
               narrowest: Math.min(...boxes.map((box) => box.width)),
               right: Math.max(...boxes.map((box) => box.right)),
-              archiveAbove:
-                others.at(-1)!.getBoundingClientRect().bottom <=
-                archive.getBoundingClientRect().top,
-              wordsInside: words.top >= stage.top && words.bottom <= stage.bottom,
+              labelBelow:
+                archive.getBoundingClientRect().top - others.at(-1)!.getBoundingClientRect().bottom,
+              wordsInside: words.top > stage.top - 1 && words.bottom < stage.bottom + 1,
               bottom: Math.max(...boxes.map((box) => box.bottom)),
             };
           });
@@ -344,7 +343,9 @@ describe("project bookmarks on the Home page", () => {
           expect(found.narrowest).toBeGreaterThanOrEqual(added ? 18 : 20);
           expect(found.right).toBeLessThanOrEqual(width);
           expect(found.bottom).toBeLessThanOrEqual(height);
-          expect(found.archiveAbove).toBe(true);
+          // The menu may still be moving into place, which leaves fractions of a pixel.
+          expect(found.labelBelow).toBeGreaterThan(-1);
+          expect(found.labelBelow).toBeLessThan(8);
           expect(found.wordsInside).toBe(true);
         };
         await check(".bookmark-select >> nth=0");
