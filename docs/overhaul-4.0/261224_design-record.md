@@ -2,7 +2,7 @@
 
 The fourth major overhaul of this website, with changes to Portfolio Studio where the site depends on them. This record holds the design decisions, the reasoning behind them, and what is still undecided. It is updated until the overhaul is complete.
 
-Last updated: 2026-12-29, about 2:25 PM Pacific. All times below are Pacific. The [overhaul plan](261224_overhaul-plan.md) gives the build order. Where the two differ, this record is newer.
+Last updated: 2026-12-29, about 5:45 PM Pacific. All times below are Pacific. The [overhaul plan](261224_overhaul-plan.md) gives the build order. Where the two differ, this record is newer.
 
 ## How to read and update this
 
@@ -26,7 +26,7 @@ The owner approved building on Dec 25.
 | Bookmark row, its behavior, loading bloom and logo bookmark ([PR 100](https://github.com/raisinbran/raisinbran.github.io/pull/100), [PR 101](https://github.com/raisinbran/raisinbran.github.io/pull/101), [PR 103](https://github.com/raisinbran/raisinbran.github.io/pull/103), [PR 104](https://github.com/raisinbran/raisinbran.github.io/pull/104)) | Merged into `feature/overhaul-4.0`, not on the live site |
 | Studio shows every change to a video or image, and lets the owner keep hidden data, choose protections and choose the size ([PR 109](https://github.com/raisinbran/raisinbran.github.io/pull/109), [PR 110](https://github.com/raisinbran/raisinbran.github.io/pull/110), [PR 111](https://github.com/raisinbran/raisinbran.github.io/pull/111), [PR 114](https://github.com/raisinbran/raisinbran.github.io/pull/114), [PR 115](https://github.com/raisinbran/raisinbran.github.io/pull/115), [PR 116](https://github.com/raisinbran/raisinbran.github.io/pull/116)) | PR 109 is merged. The rest are open, in that order. The review of PR 110 asked for one change, which is made. The rest are not reviewed |
 | Watermarks on the six site videos ([PR 117](https://github.com/raisinbran/raisinbran.github.io/pull/117)) | Open. No review yet |
-| Phone list, tablet logo and the open bookmark after scrolling ([PR 112](https://github.com/raisinbran/raisinbran.github.io/pull/112)), and the shortened row growing on hover ([PR 113](https://github.com/raisinbran/raisinbran.github.io/pull/113)) | Open against the feature branch. PR 112 is not reviewed, and PR 113 was approved before its latest changes |
+| Phone layout, tablet logo and the open bookmark after scrolling ([PR 112](https://github.com/raisinbran/raisinbran.github.io/pull/112)), and the shortened row growing on hover ([PR 113](https://github.com/raisinbran/raisinbran.github.io/pull/113)) | Open against the feature branch. PR 112 is not reviewed, and PR 113 was approved before its latest changes |
 | Launch of the new home page, with the check for blank projects ([PR 123](https://github.com/raisinbran/raisinbran.github.io/pull/123)) | Draft against `master`. It contains PR 112 and PR 113, and waits for both |
 | Bookmark editing and dragged crops in Studio ([PR 118](https://github.com/raisinbran/raisinbran.github.io/pull/118)) | Open against the feature branch. No review yet |
 | Moving content between projects in Studio ([PR 120](https://github.com/raisinbran/raisinbran.github.io/pull/120), [PR 121](https://github.com/raisinbran/raisinbran.github.io/pull/121)), and the gallery for adding files ([PR 122](https://github.com/raisinbran/raisinbran.github.io/pull/122)) | Open on top of PR 118, in that order. No review yet |
@@ -54,7 +54,7 @@ The owner approved building on Dec 25.
 | Portfolio Studio can move projects between the main page and the archive, as an ongoing activity. | Which projects are current will keep changing. |
 | Photography is part of that page, not a page of its own. This replaces the Dec 24 choice to keep it separate, which the plan still shows. | No reason stated. |
 | Older work is grouped as "Archival Work", one slim bookmark per project. The name must be editable in Studio. "Before 2017" is not used. | Chosen over a grid of cards. "Before 2017" was never asked for. |
-| "Archival Work" is a small label on the page's light background, with no strip of its own, on computers, tablets and phones (Dec 29). This replaces the dark strip asked for earlier that day. | The dark one "calls too much attention to it". |
+| "Archival Work" is a small label on the page's light background, with no strip of its own, on computers, tablets and phones (Dec 29). This replaces the dark strip asked for earlier that day. On a phone it stands below the two archive bookmarks, not above them. | The dark one "calls too much attention to it". On a phone the bookmarks are at the bottom of the screen. |
 | Engineering, Photography and Archival Work have a slightly wider gap between them. | To show they are separate groups. |
 | The Photography bookmark sits left of Archival Work. Its title has no arrow (Dec 29). | No reason stated. |
 | Nothing blank and no placeholder is on the live site (Dec 29). A check stops a pull request in which an Active project has no title, picture or content, or still has placeholder text. | The owner's rule. New projects are Active by default, so an empty one could be published by accident. |
@@ -118,43 +118,43 @@ Sizes in the approved drawing, 1440 px wide: the logo bookmark is 82 px wide wit
 | Titles uncover left to right, pixel by pixel, at the light's leaning trailing edge, with no delay or fade. | No reason stated. |
 | Titles appear in the light's color and turn white over 0.2 seconds. | **Suggested**, and chosen over 0.15: at 0.15 the orange reads more like a thin edge than text cooling from the light. |
 | A plain shimmer band is not used. | It looked goofy. The wish was for light like sun on a glossy print or on water. |
-| On a phone, one line names the current project. Tapping it opens the list over the page without pushing content down. | The list should not take permanent space. |
-| The phone keeps the pictures in its bookmarks and room between them (Dec 29). The list of one bookmark per row, first kept that day, is being replaced: see the open question on the phone layout. | Losing the pictures "is a downgrade", and so is squeezing the bookmarks together. |
-| The open phone menu must not blend into the white project page (Dec 29). Built as a dark panel, `#33454f`, over a dimmed page. The tone was chosen while building, not by the owner. | It "completely blends into the opened bookmark/project". |
+| On a phone, one line names the current project. Tapping it opens the menu over the page without pushing content down. | The menu should not take permanent space. |
+| The phone has a character select screen (Dec 29): one large picture with the title, over a row of small tall ones. Tapping or sliding along the small ones changes the large one, and tapping the large one opens it. This replaces the list of one bookmark per row. | The list was "pretty sterile looking". The computer's row is good because it is "reminiscent of book bookmarks or of video game character selection screens". Chosen from two drawings. The other widened the tall bookmark under the finger. |
+| With a project open on a phone, its bookmark stays on top between slivers of the others. Tapping it opens the same screen, smaller, over a dimmed page. The project has no box of its own (Dec 29). | Part of the chosen drawing. |
+| On a phone the large picture changes by itself, once through the projects, until the first touch. It never does for visitors who ask for less motion. | The change is part of the chosen drawing. Stopping after one round was chosen while building, not by the owner. |
+| No bookmark or menu may blend into what is behind it on a phone (Dec 29). Every picture has a thin dark edge inside it, `#10181d`, and the menu is light, `#cfd9df`, over a dimmed page. At the weakest 5% of an outline that gives a contrast of 17.9 at home and 12.5 in the menu, where 3 is the accessibility minimum. The list had 1.2 and 1.1. | The old menu "completely blends into the opened bookmark/project", and the list still had "issues with background and foreground colors blending together". |
 | The phone follows every decision made for the computer, unless a reason is written here (Dec 29). See [phone and computer compared](#phone-and-computer-compared). | The owner should not have to find each difference. |
-| Each button of the phone list has the project's picture across it, under the dark shade (Dec 29). This replaces the plain dark blue-gray. | **Suggested** with the white titles: it matches the row on a computer. |
-| On a phone, the logo sits in that line and leads home. On first load it is beside the name, since there is no navigation bar there either. On a tablet, 721 px wide or more, it is a bookmark in the row, as on a computer. | Chosen on Dec 28 from pictures of both ways. **Suggested** reason: it matches the computer layout and leaves more room for the work. |
+| On a phone, the logo sits beside that line and leads home. On first load it is beside the name, since there is no navigation bar there either. On a tablet, 721 px wide or more, it is a bookmark in the row, as on a computer. | Chosen on Dec 28 from pictures of both ways. **Suggested** reason: it matches the computer layout and leaves more room for the work. |
 
 #### Phone and computer compared
 
-Compared on Dec 29 on the real page, decision by decision, at 360, 390, 430, 820 and 1440 px wide.
+Compared on Dec 29 on the real page, decision by decision, at 360, 390, 430, 820 and 1440 px wide, and again after the character select screen was built.
 
-| Difference found | Now |
+| Same as on a computer | |
 |---|---|
-| The old navigation bar with three page links was still there on first load | Gone |
-| Pictures of closed bookmarks stayed in color in the phone menu | Gray, as in the row |
-| The open bookmark's title was bold | Regular, as in the row |
-| The dark shade covered the whole picture | It covers the title only |
-| The list was narrower than the rest of the page | Same width |
-| A project's heading was larger than the name on top of the page | The name is the largest |
-| A project's last photo could stop short of the right edge | It fills the width |
-| "Photography" had an arrow, on the computer too | Gone on both |
+| No navigation bar | The logo leads home, first beside the name and then beside the line |
+| White titles on a dark shade, no arrow beside Photography | Every title is one size, light and not bold |
+| Pictures of closed bookmarks are gray with a project open | In the line and in the menu |
+| The chosen bookmark is larger than the others, with a shadow | In the row, the line and the menu |
+| Everything starts and ends at the same two edges | Name, pictures, project and footer, 12 px from the screen's edge |
+| The name is the largest heading, and a project's last photo fills the width | |
 
 Different on purpose:
 
 | On a phone | Reason |
 |---|---|
-| Titles start at the left, not centered | They are read down a list |
-| The menu's background is dark, not off-white | It covers a white page |
+| "Archival Work" is below its bookmarks | They are at the bottom of the screen |
+| The small pictures are gray on first load too, and have no titles of their own | The large picture shows the chosen one in color, with its title |
+| A tap on a bookmark shows it, and a second tap opens it | The small pictures are for choosing |
+| The menu has a light blue-gray background and the page behind it is dimmed | It covers a white page |
 | No loading light | Decided earlier |
 
-| At 390 x 844 | Before | Now |
+| At 390 px wide | 844 px tall | 664 px tall, with the browser's bars |
 |---|---|---|
-| List on first load | 817 px | 589 px |
-| Line and open menu together | 681 px | 580 px |
-| Title size | 17 px, up to two lines | 15.2 px, one line |
+| Name, large picture and small pictures end at | 751 px | 653 px |
+| Line and open menu together | 514 px | 514 px |
 
-The title size follows the screen: 14 px at 360 px wide, 16 px at 430. The lowest contrast behind any title is 7.1.
+The small pictures are at least 20 px wide with 4 px between them, down to a 320 px wide phone. With more projects than fit, about ten at 390 px, Photography and Archival Work move to a second line. Held sideways, the small pictures stand beside the large one. White titles have a contrast of at least 6.6 on the large picture and 5.3 in the line, even if a picture were pure white. 4.5 is the accessibility minimum.
 
 #### Loading light effects, kept for reuse
 
@@ -186,7 +186,7 @@ Values are for a row 1220 px wide, with `t` in seconds. The site scales position
 - Photo under the light: 0.5 s ease-in-out, at 40% grayscale 0.2 and brightness 1.04, then back to rest. Delay is `max(0, time p reaches the bookmark's center - 0.2) + late`.
 - Title edge: `x = p(t_b) - 70 - bend + 0.35 (y - 130)`. A gradient clipped to the text: white at `edge - 275 px`, rgb(240,190,135) at `edge - 151`, rgb(238,160,85) at `edge - 6`, clear at `edge + 4`. Sideways titles add 180 degrees to the angle.
 
-The build must also keep titles readable without JavaScript, if the script fails and with reduced motion, and visible after the run, a resize or a hidden tab. Phones show a list, with no bloom unless asked.
+The build must also keep titles readable without JavaScript, if the script fails and with reduced motion, and visible after the run, a resize or a hidden tab. Phones have no bloom unless asked, and without the script they show a plain list.
 
 ### Photography
 
@@ -286,8 +286,6 @@ Chosen while building, not by the owner:
 | Question | State |
 |---|---|
 | Do the large picture and the three cards under the bookmarks stay at launch? | **Suggested**, and built in PR 123: no. They are left from the current home page, and the bookmarks lead to the same work. The old pages stay at their addresses. |
-| Which layout does the phone get? | The refined list is still "pretty sterile looking", and colors still blend (Dec 29). The computer's row is good because it is "reminiscent of book bookmarks or of video game character selection screens". Two layouts are drawn. One: seven tall bookmarks side by side, with Photography and Archival Work below, and the one under the finger widens. Two: one large picture of the chosen project over a row of ten small tall ones. In both, an open project shrinks the bookmarks to a strip on top, and the project loses its box. **Suggested:** the second. |
-| How do bookmarks stand out from any background? | Measured on Dec 29 at the weakest 5% of each outline, where 3 is the accessibility minimum. The phone list has 1.2 at home and 1.1 in its dark menu, because pale pictures fade into white and dark ones into the menu. **Suggested**, and drawn in both layouts: a thin dark edge inside every picture, on a light backing. That gives 17.9 at home and 12.5 in the menu, for every picture. |
 | How wide is the bookmark bar? | Leaning slightly wider than the page content, so it does not blend in. Narrower is not ruled out. **Suggested:** wider. |
 | Is there something better than sideways titles on slim bookmarks? | **Suggested:** keep them, and widen the one pointed at. |
 | Should bookmarks have a shape, such as a notched ribbon? | **Suggested:** keep them square. |
@@ -301,7 +299,7 @@ Chosen while building, not by the owner:
 
 ### Title colors, measured
 
-Measured on Dec 28 on the real page, before the choice of white on dark, with the project's picture across each phone button and the same shade strength both ways. Contrast is taken at the weakest 1% of the area behind each title. 4.5 is the accessibility minimum.
+Measured on Dec 28 on the real page, before the choice of white on dark and with the earlier phone list, with the project's picture across each phone button and the same shade strength both ways. Contrast is taken at the weakest 1% of the area behind each title. 4.5 is the accessibility minimum.
 
 | | White on dark | Dark on light |
 |---|---|---|
@@ -357,3 +355,4 @@ Read while comparing the project area and long-project navigation:
 | 2026-12-29 | Decided: the phone keeps its list, shorter and apart from the page; the launch does not wait for newer projects; nothing blank on the live site. Added the comparison of phone and computer. |
 | 2026-12-29 | Decided: no large name above the row on computers and tablets. Opened the phone layout again, with two new drawings and measured edges. |
 | 2026-12-29 | The dark Archival Work strip is withdrawn, and the light label is back. |
+| 2026-12-29 | Decided: character select on phones, with Archival Work below its bookmarks. It is built, and the comparison of phone and computer is redone. Two open questions close. |
