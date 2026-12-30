@@ -80,7 +80,7 @@ describe("project bookmarks on the Home page", () => {
       await page.locator(".bookmarks--page a.bookmark:not(.bookmark--logo)").first().click();
       await page.mouse.move(600, 700);
       await page.evaluate(() => scrollTo(0, 700));
-      const strip = page.locator(".bookmark-bar > .bookmarks");
+      const strip = page.locator(".bookmark-bar .bookmarks");
       const tall = (part: typeof strip) =>
         part.evaluate((element) => (element as HTMLElement).offsetHeight);
       const height = () => tall(strip);
@@ -125,24 +125,37 @@ describe("project bookmarks on the Home page", () => {
     }
   }, 60_000);
 
-  // On a phone the full list would push the chosen project off the screen.
+  // The small pictures only choose; the large one opens. The menu is the same screen again.
   it.each([
     { name: "upright", width: 390, height: 844 },
     { name: "sideways", width: 844, height: 390 },
   ])(
-    "gives a phone held $name one line that opens the list over the page",
+    "lets a phone held $name choose by small pictures and open by the large one",
     async ({ width, height }) => {
       const browser = await openHome();
       try {
         const page = await browser.firstWindow();
         await page.setViewportSize({ width, height });
         await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
-        const row = page.locator(".bookmarks--page");
+        const home = page.locator(".bookmark-select").first();
         const bar = page.locator(".bookmark-bar");
         const line = bar.locator("button");
-        const projects = page.locator("#pilot-projects");
-        const place = () => projects.evaluate((element) => element.getBoundingClientRect().top);
-        expect(await row.isVisible()).toBe(true);
+        const menu = bar.locator(".bookmark-select");
+        const small = (select: typeof home, at: number) =>
+          select.locator("a.bookmark:not(.bookmark--logo)").nth(at);
+        const large = (select: typeof home) => select.locator(".bookmark-stage");
+        const title = (select: typeof home, at: number) =>
+          small(select, at).locator(".bookmark-text").textContent();
+        const shown = async (select: typeof home) =>
+          (await select.locator(".bookmark-stage-title").textContent())!.trim();
+        const open = () =>
+          page
+            .locator("#pilot-projects details[open]")
+            .evaluateAll((items) => items.map((item) => item.id));
+        const place = () =>
+          page
+            .locator("#pilot-projects")
+            .evaluate((element) => element.getBoundingClientRect().top);
         expect(await line.isVisible()).toBe(false);
         // As on a computer, there is no navigation bar: its logo is beside the name.
         expect(await page.locator(".site-nav-2026").isVisible()).toBe(false);
@@ -150,12 +163,14 @@ describe("project bookmarks on the Home page", () => {
         const name = page.getByRole("heading", { level: 1 });
         expect((await name.boundingBox())!.height).toBeGreaterThan(20);
 
-        const second = row.locator("a.bookmark:not(.bookmark--logo)").nth(1);
-        const title = await second.locator(".bookmark-text").textContent();
-        await second.click();
-        await expect.poll(() => row.isVisible()).toBe(false);
-        expect(await line.textContent()).toBe(title);
-        // The logo is in the line, once, and the links of the old navigation bar are in the list.
+        const first = (await title(home, 1))!;
+        await small(home, 1).click();
+        expect(await shown(home)).toBe(first);
+        expect(await open()).toEqual([]);
+        await large(home).click();
+        await expect.poll(open).toHaveLength(1);
+        expect(await home.isVisible()).toBe(false);
+        expect(await line.textContent()).toBe(first);
         const logo = bar.locator(".bookmark-bar-logo");
         expect(await logo.isVisible()).toBe(true);
         // The project starts right below the line, not under it.
@@ -165,36 +180,46 @@ describe("project bookmarks on the Home page", () => {
 
         const before = await place();
         await line.click();
-        const list = bar.locator(".bookmarks");
-        expect(await list.isVisible()).toBe(true);
-        expect(await list.textContent()).toContain("Archival Work");
+        expect(await menu.isVisible()).toBe(true);
+        expect(await shown(menu)).toBe(first);
+        expect(await menu.textContent()).toContain("Archival Work");
+        const end = await menu.evaluate((element) => element.getBoundingClientRect().bottom);
+        expect(end).toBeLessThan(height);
         for (const link of ["photography.html", "creativedesign.html"])
-          expect(await list.locator(`a[href^="${link}"]`).first().isVisible()).toBe(true);
+          expect(await menu.locator(`a.bookmark[href^="${link}"]`).first().isVisible()).toBe(true);
         expect(await place()).toBe(before);
         await page.keyboard.press("Escape");
-        expect(await list.isVisible()).toBe(false);
+        expect(await menu.isVisible()).toBe(false);
 
-        // A tap on the dimmed page closes the list and chooses nothing.
+        // A tap on the dimmed page closes the menu and chooses nothing.
         await line.click();
         await page.mouse.click(width / 2, height - 2);
-        expect(await list.isVisible()).toBe(false);
-        expect(await line.textContent()).toBe(title);
+        expect(await menu.isVisible()).toBe(false);
+        expect(await line.textContent()).toBe(first);
 
+        // A second tap on the same small picture opens it too.
         await line.click();
-        await list.locator("a.bookmark:not(.bookmark--logo)").nth(2).click();
-        await expect.poll(() => projects.locator("details[open]").count()).toBe(1);
-        expect(await list.isVisible()).toBe(false);
-        expect(await line.textContent()).not.toBe(title);
+        const second = (await title(menu, 2))!;
+        await small(menu, 2).click();
+        expect(await menu.isVisible()).toBe(true);
+        await small(menu, 2).click();
+        await expect.poll(() => line.textContent()).toBe(second);
+        expect(await open()).toHaveLength(1);
+        expect(await menu.isVisible()).toBe(false);
 
-        // Back twice returns to the first load, with the list in the page again.
+        // Back twice returns to the first load, with the large picture in the page again.
         await page.evaluate(() => history.back());
-        await expect.poll(() => line.textContent()).toBe(title);
+        await expect.poll(() => line.textContent()).toBe(first);
         await page.evaluate(() => history.back());
-        await expect.poll(() => row.isVisible()).toBe(true);
+        await expect.poll(() => home.isVisible()).toBe(true);
 
-        await second.click();
+        // From the keyboard there is nothing to try out first: Enter opens.
+        await small(home, 3).focus();
+        expect(await shown(home)).toBe(await title(home, 3));
+        await page.keyboard.press("Enter");
+        await expect.poll(open).toHaveLength(1);
         await logo.click();
-        await expect.poll(() => row.isVisible()).toBe(true);
+        await expect.poll(() => home.isVisible()).toBe(true);
         expect(page.url()).not.toContain("#");
       } finally {
         await browser.close();
@@ -203,89 +228,161 @@ describe("project bookmarks on the Home page", () => {
     60_000,
   );
 
-  // The title lies on the picture, so a long one must make its button taller, not run out of it.
-  it("puts the picture across each phone button, with room for a long title", async () => {
+  it("follows a finger along the small pictures and across the large one", async () => {
     const browser = await openHome();
     try {
       const page = await browser.firstWindow();
-      await page.setViewportSize({ width: 320, height: 640 });
+      await page.setViewportSize({ width: 390, height: 844 });
       await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
-      const spill = (container: string) =>
-        page.locator(`${container} .bookmark:not(.bookmark--logo)`).evaluateAll((buttons) =>
-          buttons.map((button) => {
-            const edge = button.getBoundingClientRect();
-            const picture = button.querySelector("img")!.getBoundingClientRect();
-            const text = button.querySelector(".bookmark-text")!;
-            // The even part of the shade.
-            const shade = text.getBoundingClientRect();
-            const range = document.createRange();
-            range.selectNodeContents(text);
-            const title = range.getBoundingClientRect();
-            return [
-              Math.round(edge.width - picture.width),
-              Math.round(edge.height - picture.height),
-              Math.max(0, edge.top - title.top, title.bottom - edge.bottom),
-              Math.max(0, title.right - shade.right, shade.right - edge.right),
-            ];
-          }),
-        );
-      await page.locator(".bookmarks .bookmark-text").evaluateAll((titles) => {
-        for (const title of titles)
-          title.innerHTML =
-            "Positive Train Control and Signal Systems X<small>San Francisco</small>";
-      });
-      expect(new Set((await spill(".bookmarks--page")).flat())).toEqual(new Set([0]));
-
-      await page.locator(".bookmarks--page a.bookmark:not(.bookmark--logo)").nth(1).click();
-      await page.locator(".bookmark-bar button").click();
-      expect(new Set((await spill(".bookmark-bar")).flat())).toEqual(new Set([0]));
+      const small = page.locator(".bookmarks--page a.bookmark:not(.bookmark--logo)");
+      const shown = () =>
+        small.evaluateAll((all) => all.findIndex((one) => one.classList.contains("is-shown")));
+      const drag = async (from: number, to: number, y: number) => {
+        await page.mouse.move(from, y);
+        await page.mouse.down();
+        await page.mouse.move(to, y, { steps: 10 });
+        await page.mouse.up();
+      };
+      const start = (await small.nth(1).boundingBox())!;
+      const end = (await small.nth(6).boundingBox())!;
+      await drag(start.x + 5, end.x + 5, start.y + 40);
+      expect(await shown()).toBe(6);
+      await drag(300, 100, 300);
+      expect(await shown()).toBe(7);
+      await drag(100, 300, 300);
+      expect(await shown()).toBe(6);
+      // None of that was a choice.
+      expect(page.url()).not.toContain("#");
     } finally {
       await browser.close();
     }
   }, 60_000);
 
-  // The list has to stay short, and still have room between its bookmarks.
-  it.each([320, 360, 390, 430])(
-    "keeps every title on one line, in one size, on a %i px wide phone",
-    async (width) => {
+  it.each([true, false])(
+    "turns the large picture by itself until the first touch, less motion wanted: %s",
+    async (lessMotion) => {
       const browser = await openHome();
       try {
         const page = await browser.firstWindow();
-        await page.setViewportSize({ width, height: 800 });
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.emulateMedia({ reducedMotion: lessMotion ? "reduce" : "no-preference" });
+        await page.reload();
         await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
-        const measure = (container: string) =>
-          page.locator(`${container} .bookmark:not(.bookmark--logo)`).evaluateAll((buttons) => {
-            const boxes = buttons.map((button) => button.getBoundingClientRect());
-            return {
-              lines: buttons.map((button) => {
-                const range = document.createRange();
-                range.selectNodeContents(button.querySelector(".bookmark-text")!.firstChild!);
-                return range.getClientRects().length;
-              }),
-              sizes: new Set(
-                buttons.map(
-                  (button) => getComputedStyle(button.querySelector(".bookmark-text")!).fontSize,
-                ),
-              ).size,
-              gap: Math.min(...boxes.slice(1).map((box, at) => box.top - boxes[at].bottom)),
-            };
-          });
-        const check = async (container: string) => {
-          const { lines, sizes, gap } = await measure(container);
-          expect(new Set(lines)).toEqual(new Set([1]));
-          expect(sizes).toBe(1);
-          expect(gap).toBeGreaterThanOrEqual(6);
-        };
-        await check(".bookmarks--page");
-        await page.locator(".bookmarks--page a.bookmark:not(.bookmark--logo)").nth(1).click();
-        await page.locator(".bookmark-bar button").click();
-        await check(".bookmark-bar");
+        const title = page.locator(".bookmark-stage-title").first();
+        const first = await title.textContent();
+        if (!lessMotion)
+          await expect.poll(() => title.textContent(), { timeout: 10_000 }).not.toBe(first);
+        else {
+          await page.waitForTimeout(3500);
+          expect(await title.textContent()).toBe(first);
+        }
+        await page.mouse.click(5, 5);
+        const touched = await title.textContent();
+        await page.waitForTimeout(3500);
+        expect(await title.textContent()).toBe(touched);
       } finally {
         await browser.close();
       }
     },
     60_000,
   );
+
+  // Studio can add projects: every one has to stay wide enough to touch, on the smallest phones too.
+  it.each([
+    { width: 320, height: 568, added: 0 },
+    { width: 360, height: 640, added: 0 },
+    { width: 430, height: 932, added: 0 },
+    { width: 320, height: 568, added: 4 },
+    { width: 390, height: 844, added: 4 },
+    { width: 844, height: 390, added: 6 },
+  ])(
+    "fits every small picture on a $width by $height phone with $added more projects",
+    async ({ width, height, added }) => {
+      const browser = await openHome();
+      try {
+        const page = await browser.firstWindow();
+        await page.setViewportSize({ width, height });
+        await page.addInitScript((count) => {
+          document.addEventListener("readystatechange", () => {
+            if (document.readyState !== "interactive") return;
+            for (const link of [...document.querySelectorAll("a.bookmark")].slice(0, count)) {
+              const id = link.getAttribute("href")!.split("#")[1];
+              const project = document.getElementById(id)!;
+              const copy = project.cloneNode(true) as HTMLElement;
+              copy.id = `${id}-more`;
+              project.after(copy);
+              const more = link.cloneNode(true) as HTMLElement;
+              more.setAttribute("href", `engineeringdesign.html#${id}-more`);
+              document.querySelector(".bookmark--photography")!.before(more);
+            }
+          });
+        }, added);
+        await page.reload();
+        await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
+        const measure = (select: string) =>
+          page.locator(select).evaluate((element) => {
+            const small = [...element.querySelectorAll("a.bookmark:not(.bookmark--logo)")];
+            const boxes = small.map((one) => one.getBoundingClientRect());
+            const archive = element.querySelector(".bookmarks-archive-title")!;
+            const others = small.filter((one) => !one.classList.contains("is-shown"));
+            const stage = element.querySelector(".bookmark-stage")!.getBoundingClientRect();
+            const words = element.querySelector(".bookmark-stage-text")!.getBoundingClientRect();
+            return {
+              count: small.length,
+              narrowest: Math.min(...boxes.map((box) => box.width)),
+              right: Math.max(...boxes.map((box) => box.right)),
+              archiveAbove:
+                others.at(-1)!.getBoundingClientRect().bottom <=
+                archive.getBoundingClientRect().top,
+              wordsInside: words.top >= stage.top && words.bottom <= stage.bottom,
+              bottom: Math.max(...boxes.map((box) => box.bottom)),
+            };
+          });
+        const check = async (select: string) => {
+          const found = await measure(select);
+          expect(found.count).toBe(10 + added);
+          expect(found.narrowest).toBeGreaterThanOrEqual(added ? 18 : 20);
+          expect(found.right).toBeLessThanOrEqual(width);
+          expect(found.bottom).toBeLessThanOrEqual(height);
+          expect(found.archiveAbove).toBe(true);
+          expect(found.wordsInside).toBe(true);
+        };
+        await check(".bookmark-select >> nth=0");
+        await page.locator(".bookmark-stage").first().click();
+        await page.locator(".bookmark-bar button").click();
+        await check(".bookmark-bar .bookmark-select");
+      } finally {
+        await browser.close();
+      }
+    },
+    60_000,
+  );
+
+  it("lists every bookmark as a readable link on a phone without the script", async () => {
+    const browser = await openHome();
+    try {
+      const page = await browser.firstWindow();
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.route("**/bookmarks.js", (route) => route.abort());
+      await page.reload();
+      const links = page.locator(".bookmarks a.bookmark");
+      expect(await links.count()).toBe(10);
+      await expect.poll(() => links.last().isVisible(), { timeout: 5000 }).toBe(true);
+      for (const link of await links.all()) {
+        const box = (await link.boundingBox())!;
+        expect(box.height).toBeGreaterThanOrEqual(48);
+        expect(
+          await link.locator(".bookmark-text").evaluate((text) => {
+            const range = document.createRange();
+            range.selectNodeContents(text);
+            return range.getClientRects().length;
+          }),
+        ).toBe(1);
+      }
+    } finally {
+      await browser.close();
+    }
+  }, 60_000);
 
   // On a computer the last row runs the full width; on a phone it used to stop short of it.
   it("ends a project's photos in a full row on a phone", async () => {
@@ -299,6 +396,7 @@ describe("project bookmarks on the Home page", () => {
         await page.evaluate(() => (location.hash = ""));
         await page.locator(".bookmark-bar-logo").evaluate((logo) => (logo as HTMLElement).click());
         await projects.nth(at).click();
+        await page.locator(".bookmark-stage").first().click();
         // The gallery is laid out again as its pictures load.
         await expect
           .poll(
