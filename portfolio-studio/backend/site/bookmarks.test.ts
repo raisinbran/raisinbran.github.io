@@ -14,6 +14,9 @@ const openHome = () =>
     ],
   });
 
+/** The default one second is too short for an animation on a busy Mac runner. */
+const settled = <T>(read: () => T) => expect.poll(read, { timeout: 10_000 });
+
 describe("project bookmarks on the Home page", () => {
   // The row is the page's menu: a choice must open that project alone, and Back must undo it
   // instead of leaving the site.
@@ -49,21 +52,21 @@ describe("project bookmarks on the Home page", () => {
       const id = (await second.getAttribute("href"))!.split("#")[1];
 
       await second.click();
-      await expect.poll(open).toEqual([id]);
+      await settled(open).toEqual([id]);
       expect(page.url()).toContain(`index.html#${id}`);
       expect(await second.getAttribute("aria-current")).toBe("true");
 
       // A link within the page is not a choice of project.
       await page.evaluate(() => (location.hash = "main"));
-      await expect.poll(open).toEqual([id]);
+      await settled(open).toEqual([id]);
       await page.evaluate(() => history.back());
 
       await page.evaluate(() => history.back());
-      await expect.poll(open).toEqual([]);
+      await settled(open).toEqual([]);
 
       await second.click();
       await page.locator(".bookmarks .bookmark--logo").first().click();
-      await expect.poll(open).toEqual([]);
+      await settled(open).toEqual([]);
       expect(page.url()).not.toContain("#");
     } finally {
       await browser.close();
@@ -113,7 +116,7 @@ describe("project bookmarks on the Home page", () => {
         expect(await shown(home)).toBe(first);
         expect(await open()).toEqual([]);
         await large(home).click();
-        await expect.poll(open).toHaveLength(1);
+        await settled(open).toHaveLength(1);
         expect(await home.isVisible()).toBe(false);
         expect(await line.textContent()).toBe(first);
         const logo = bar.locator(".bookmark-bar-logo");
@@ -138,9 +141,16 @@ describe("project bookmarks on the Home page", () => {
             () => document.documentElement.scrollWidth <= document.body.clientWidth,
           ),
         ).toBe(true);
-        expect(await bar.locator(".bookmark-bar-name").isVisible()).toBe(true);
+        const barName = bar.locator(".bookmark-bar-name");
+        expect(await barName.isVisible()).toBe(true);
+        const size = (part: typeof name) =>
+          part.evaluate((element) => getComputedStyle(element).fontSize);
+        expect(await size(barName)).toBe(await size(name));
+        // The logo and the way to close stay easy to touch in the low bar.
+        for (const part of [bar.locator(".bookmark-bar-logo"), close])
+          expect((await part.boundingBox())!.height).toBeGreaterThanOrEqual(36);
         await close.click();
-        await expect.poll(() => menu.isVisible()).toBe(false);
+        await settled(() => menu.isVisible()).toBe(false);
         expect(await seen()).toBe("1");
         expect(await close.count()).toBe(0);
         expect(await barHeight()).toBe(tall);
@@ -156,12 +166,12 @@ describe("project bookmarks on the Home page", () => {
           expect(await menu.locator(`a.bookmark[href^="${link}"]`).first().isVisible()).toBe(true);
         expect(await place()).toBe(before);
         await page.keyboard.press("Escape");
-        await expect.poll(() => menu.isVisible()).toBe(false);
+        await settled(() => menu.isVisible()).toBe(false);
 
         // A tap on the dimmed page closes the menu and chooses nothing.
         await line.click();
         await page.mouse.click(width / 2, height - 2);
-        await expect.poll(() => menu.isVisible()).toBe(false);
+        await settled(() => menu.isVisible()).toBe(false);
         expect(await line.textContent()).toBe(first);
 
         // A second tap on the same small picture opens it too.
@@ -170,26 +180,26 @@ describe("project bookmarks on the Home page", () => {
         await small(menu, 2).click();
         expect(await menu.isVisible()).toBe(true);
         await small(menu, 2).click();
-        await expect.poll(() => line.textContent()).toBe(second);
+        await settled(() => line.textContent()).toBe(second);
         expect(await open()).toHaveLength(1);
-        await expect.poll(() => menu.isVisible()).toBe(false);
+        await settled(() => menu.isVisible()).toBe(false);
 
         // Back twice returns to the first load, with the large picture in the page again.
         // Back closes the menu too.
         await line.click();
         await page.evaluate(() => history.back());
-        await expect.poll(() => line.textContent()).toBe(first);
-        await expect.poll(() => menu.isVisible()).toBe(false);
+        await settled(() => line.textContent()).toBe(first);
+        await settled(() => menu.isVisible()).toBe(false);
         await page.evaluate(() => history.back());
-        await expect.poll(() => home.isVisible()).toBe(true);
+        await settled(() => home.isVisible()).toBe(true);
 
         // From the keyboard there is nothing to try out first: Enter opens.
         await small(home, 3).focus();
         expect(await shown(home)).toBe(await title(home, 3));
         await page.keyboard.press("Enter");
-        await expect.poll(open).toHaveLength(1);
+        await settled(open).toHaveLength(1);
         await logo.click();
-        await expect.poll(() => home.isVisible()).toBe(true);
+        await settled(() => home.isVisible()).toBe(true);
         expect(page.url()).not.toContain("#");
       } finally {
         await browser.close();
@@ -240,8 +250,7 @@ describe("project bookmarks on the Home page", () => {
         await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
         const title = page.locator(".bookmark-stage-title").first();
         const first = await title.textContent();
-        if (!lessMotion)
-          await expect.poll(() => title.textContent(), { timeout: 10_000 }).not.toBe(first);
+        if (!lessMotion) await settled(() => title.textContent()).not.toBe(first);
         else {
           await page.waitForTimeout(3500);
           expect(await title.textContent()).toBe(first);
@@ -339,7 +348,7 @@ describe("project bookmarks on the Home page", () => {
       await page.reload();
       const links = page.locator(".bookmarks a.bookmark");
       expect(await links.count()).toBe(10);
-      await expect.poll(() => links.last().isVisible(), { timeout: 5000 }).toBe(true);
+      await settled(() => links.last().isVisible()).toBe(true);
       for (const link of await links.all()) {
         const box = (await link.boundingBox())!;
         expect(box.height).toBeGreaterThanOrEqual(48);
@@ -355,6 +364,38 @@ describe("project bookmarks on the Home page", () => {
       await browser.close();
     }
   }, 60_000);
+
+  // The bar is low, so a third line of title would stick out of it.
+  it.each([320, 360, 390])(
+    "fits every open title into the bar of a %i px wide phone",
+    async (width) => {
+      const browser = await openHome();
+      try {
+        const page = await browser.firstWindow();
+        await page.setViewportSize({ width, height: 700 });
+        await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
+        const links = page.locator(".bookmarks--page a.bookmark[href^='engineeringdesign']");
+        const ids = await links.evaluateAll((all) =>
+          all.map((link) => link.getAttribute("href")!.split("#")[1]),
+        );
+        for (const id of ids) {
+          await page.evaluate((hash) => (location.hash = hash), id);
+          await settled(() => page.locator(`details[open][id="${id}"]`).count()).toBe(1);
+          const room = await page.locator(".bookmark-line-title").evaluate((title) => {
+            const edge = title.getBoundingClientRect();
+            const range = document.createRange();
+            range.selectNodeContents(title);
+            const text = range.getBoundingClientRect();
+            return Math.min(text.top - edge.top, edge.bottom - text.bottom);
+          });
+          expect(room).toBeGreaterThanOrEqual(3);
+        }
+      } finally {
+        await browser.close();
+      }
+    },
+    60_000,
+  );
 
   // On a computer the last row runs the full width; on a phone it used to stop short of it.
   it("ends a project's photos in a full row on a phone", async () => {
@@ -430,17 +471,17 @@ describe("project bookmarks on the Home page", () => {
           page.locator(selector).evaluate((element) => element.getBoundingClientRect().left);
         expect(await left(".site-section-description")).toBe(await left(".bookmarks--page"));
         expect(await left(".footer-2026-identity")).toBe(await left(".bookmarks--page"));
-        await expect.poll(() => room(row), { timeout: 10_000 }).toBeGreaterThan(1);
+        await settled(() => room(row)).toBeGreaterThan(1);
 
         await row.locator("a.bookmark:not(.bookmark--logo)").nth(1).click();
-        await expect.poll(() => room(row), { timeout: 10_000 }).toBeGreaterThan(1);
+        await settled(() => room(row)).toBeGreaterThan(1);
         await page.evaluate(() => scrollBy(0, 700));
         const bar = page.locator(".bookmark-bar");
-        await expect.poll(() => bar.isVisible()).toBe(true);
+        await settled(() => bar.isVisible()).toBe(true);
         expect(await room(bar)).toBeGreaterThan(1);
 
         await bar.locator(".bookmark--logo").click();
-        await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+        await settled(() => page.evaluate(() => scrollY)).toBe(0);
         expect(page.url()).not.toContain("#");
       } finally {
         await browser.close();
