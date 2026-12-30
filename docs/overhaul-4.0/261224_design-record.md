@@ -2,7 +2,7 @@
 
 The fourth major overhaul of this website, with changes to Portfolio Studio where the site depends on them. This record holds the design decisions, the reasoning behind them, and what is still undecided. It is updated until the overhaul is complete.
 
-Last updated: 2026-12-29, about 5:50 PM Pacific. All times below are Pacific. The [overhaul plan](261224_overhaul-plan.md) gives the build order. Where the two differ, this record is newer.
+Last updated: 2026-12-29, about 9:30 PM Pacific. All times below are Pacific. The [overhaul plan](261224_overhaul-plan.md) gives the build order. Where the two differ, this record is newer.
 
 ## How to read and update this
 
@@ -122,6 +122,7 @@ Sizes in the approved drawing, 1440 px wide: the logo bookmark is 82 px wide wit
 | The phone has a character select screen (Dec 29): one large picture with the title, over a row of small tall ones. Tapping or sliding along the small ones changes the large one, and tapping the large one opens it. This replaces the list of one bookmark per row. | The list was "pretty sterile looking". The computer's row is good because it is "reminiscent of book bookmarks or of video game character selection screens". Chosen from two drawings. The other widened the tall bookmark under the finger. |
 | With a project open on a phone, its bookmark stays on top between slivers of the others. Tapping anywhere on that line opens the same screen, smaller, over a dimmed page. The project has no box of its own (Dec 29). | Part of the chosen drawing. |
 | Only one set of bookmarks is on the screen at a time on a phone (Dec 29). When the menu opens, the line's bookmarks grow into the menu's, and the bar shows the logo, the name and a close button. Closing reverses it. The way they grow, over about a third of a second, was chosen while building, not by the owner. | With the line still above it, the menu had two rows of the same bookmarks, which "could be confusing". |
+| On a phone the name and the top bar are smaller (Dec 29). The name is 24 px on first load and in the open menu, was 35. The bar is 50 px tall, was 64, and its bookmarks 40, were 52. Sideways they are 46 and 36. The sizes were chosen while building, not by the owner. | "should be smaller, though that might make the shrunken bookmarks too small so it is a tossup". |
 | On a phone the large picture changes by itself, once through the projects, until the first touch. It never does for visitors who ask for less motion. | The change is part of the chosen drawing. Stopping after one round was chosen while building, not by the owner. |
 | No bookmark or menu may blend into what is behind it on a phone (Dec 29). Every picture has a thin dark edge inside it, `#10181d`, and the menu is light, `#cfd9df`, over a dimmed page. At the weakest 5% of an outline that gives a contrast of 17.9 at home and 12.5 in the menu, where 3 is the accessibility minimum. The list had 1.2 and 1.1. | The old menu "completely blends into the opened bookmark/project", and the list still had "issues with background and foreground colors blending together". |
 | The phone follows every decision made for the computer, unless a reason is written here (Dec 29). See [phone and computer compared](#phone-and-computer-compared). | The owner should not have to find each difference. |
@@ -138,7 +139,7 @@ Compared on Dec 29 on the real page, decision by decision, at 360, 390, 430, 820
 | Pictures of closed bookmarks are gray with a project open | In the line and in the menu |
 | The chosen bookmark is larger than the others, with a shadow | In the row, the line and the menu |
 | Everything starts and ends at the same two edges | Name, pictures, project and footer, 12 px from the screen's edge |
-| The name is the largest heading, and a project's last photo fills the width | |
+| A project's last photo fills the width | |
 
 Different on purpose:
 
@@ -148,12 +149,13 @@ Different on purpose:
 | The small pictures are gray on first load too, and have no titles of their own | The large picture shows the chosen one in color, with its title |
 | A tap on a bookmark shows it, and a second tap opens it | The small pictures are for choosing |
 | The menu has a light blue-gray background and the page behind it is dimmed | It covers a white page |
+| The name is smaller than a project's heading | On a computer it is small too, on the logo bookmark |
 | No loading light | Decided earlier |
 
 | At 390 px wide | 844 px tall | 664 px tall, with the browser's bars |
 |---|---|---|
-| Name, large picture and small pictures end at | 751 px | 653 px |
-| Line and open menu together | 514 px | 514 px |
+| Name, large picture and small pictures end at | 741 px | 653 px |
+| Line and open menu together | 500 px | 500 px |
 
 The small pictures are at least 20 px wide with 4 px between them, down to a 320 px wide phone. With more projects than fit, about ten at 390 px, Photography and Archival Work move to a second line. Held sideways, the small pictures stand beside the large one. White titles have a contrast of at least 6.6 on the large picture and 5.3 in the line, even if a picture were pure white. 4.5 is the accessibility minimum.
 
@@ -287,6 +289,7 @@ Chosen while building, not by the owner:
 | Question | State |
 |---|---|
 | Do the large picture and the three cards under the bookmarks stay at launch? | **Suggested**, and built in PR 123: no. They are left from the current home page, and the bookmarks lead to the same work. The old pages stay at their addresses. |
+| Do the small bookmarks on a phone get titles? | Drawn on Dec 29. For every title to fit, the text can be 8 px at home and 7.5 px in the menu, where the smallest other text is 12 px. The shade behind it also hides most of the picture. **Suggested:** no titles, because the large picture above always names the chosen one. Screen readers get every title either way. |
 | How wide is the bookmark bar? | Leaning slightly wider than the page content, so it does not blend in. Narrower is not ruled out. **Suggested:** wider. |
 | Is there something better than sideways titles on slim bookmarks? | **Suggested:** keep them, and widen the one pointed at. |
 | Should bookmarks have a shape, such as a notched ribbon? | **Suggested:** keep them square. |
@@ -358,3 +361,4 @@ Read while comparing the project area and long-project navigation:
 | 2026-12-29 | The dark Archival Work strip is withdrawn, and the light label is back. |
 | 2026-12-29 | Decided: character select on phones, with Archival Work below its bookmarks. It is built, and the comparison of phone and computer is redone. Two open questions close. |
 | 2026-12-29 | Decided: one set of bookmarks at a time on a phone. The open menu's bar shows the name and a close button. |
+| 2026-12-29 | Decided: a smaller name and top bar on phones. New open question: titles on the small bookmarks. |
