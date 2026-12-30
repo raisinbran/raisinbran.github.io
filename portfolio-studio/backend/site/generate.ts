@@ -1,4 +1,5 @@
 import type { Catalogs } from "../catalogs/schema";
+import { BOOKMARK_ICONS, type BookmarkIcon, defaultIcon } from "../../shared/bookmark-icons";
 import { photoSrc } from "../../shared/library";
 
 type Projects = Catalogs["projects"];
@@ -151,6 +152,7 @@ function bookmark(
   position: string,
   title: string,
   text: string,
+  icon: BookmarkIcon,
 ): string {
   return (
     `<a class="bookmark${kind}" href="${escapeAttribute(href)}">` +
@@ -159,7 +161,7 @@ function bookmark(
       : "") +
     `<span class="bookmark-text">${escapeText(title)}` +
     (text ? `<small>${escapeText(text)}</small>` : "") +
-    `</span></a>`
+    `</span><svg class="bookmark-icon" viewBox="0 0 24 24" aria-hidden="true">${BOOKMARK_ICONS[icon]}</svg></a>`
   );
 }
 
@@ -182,6 +184,7 @@ function bookmarkRow(
       project.bookmark?.position || project.coverPosition,
       project.bookmark?.title || project.title,
       project.bookmark?.text ?? "",
+      project.bookmark?.icon ?? defaultIcon(project.place),
     );
   return [
     `<nav class="bookmarks" aria-label="Projects">`,
@@ -195,12 +198,14 @@ function bookmarkRow(
             "50% 50%",
             "Photography",
             "",
+            "camera",
           ),
         ]
       : []),
     ...(archived.length
       ? [
-          `<div class="bookmarks-archive" role="group" aria-label="${escapeAttribute(block.archiveTitle)}">`,
+          // The count lets css/home.css give each one its share of the row.
+          `<div class="bookmarks-archive" role="group" aria-label="${escapeAttribute(block.archiveTitle)}" style="--archive-count:${archived.length}">`,
           `<span class="bookmarks-archive-title" aria-hidden="true">${escapeText(block.archiveTitle)}</span>`,
           `<div class="bookmarks-archive-row">`,
           ...archived.map((project) =>

@@ -15,6 +15,9 @@
         "first": 2019,
         "last": 2021
       },
+      "bookmark": {
+        "icon": "train"
+      },
       "media": [
         {
           "kind": "video",
@@ -68,6 +71,9 @@
       "years": {
         "first": 2016,
         "last": 2016
+      },
+      "bookmark": {
+        "icon": "filter"
       },
       "coverSize": "145% auto",
       "media": [
@@ -143,6 +149,9 @@
       "years": {
         "first": 2016,
         "last": 2016
+      },
+      "bookmark": {
+        "icon": "fruit"
       },
       "coverSize": "125%",
       "media": [
@@ -272,6 +281,9 @@
         "first": 2015,
         "last": 2015
       },
+      "bookmark": {
+        "icon": "outlet"
+      },
       "coverSize": "100%",
       "media": [
         {
@@ -348,6 +360,9 @@
         "first": 2015,
         "last": 2015
       },
+      "bookmark": {
+        "icon": "thermometer"
+      },
       "coverSize": "100%",
       "media": [
         {
@@ -399,6 +414,9 @@
       "bodyHtml": "<p class=\"card-text\" style=\"hyphens:auto\">​<strong>As part of a Chicago Public Schools STEM outreach program to promote engineering,</strong> a group of fourth graders tasked us with toys to manufacture using polypropylene. Applying our knowledge of color mixing and part size in an injection mold process, our team separated one toy, a \"candy sombrero\" figure, into three parts for assembly: the sombrero, the main body, and the mustache.</p>",
       "cover": "images/Sombrero/20160314_155323.jpg",
       "coverPosition": "50% 26%",
+      "bookmark": {
+        "icon": "hat"
+      },
       "coverSize": "100%",
       "media": [
         {
@@ -464,6 +482,9 @@
       "bodyHtml": "<p class=\"card-text\" style=\"hyphens:auto\">​<strong>The Clip-It prevents</strong> a trash bag from falling into a trash can, which dirties the can and complicates usage. It was developed using the human-centered design approach: user research testing, patent research, establishment of a white space, and an iterative design process. Prototypes were fabricated using 3D printing and fused deposition modeling.</p>",
       "cover": "images/HCPD/13410515_10154350748446414_1352083497_o.jpg",
       "coverPosition": "0% 35%",
+      "bookmark": {
+        "icon": "mug"
+      },
       "coverSize": "100%",
       "media": [
         {
@@ -536,6 +557,9 @@
       "bodyHtml": "",
       "cover": "images/Creative/The Cost v.1.0_th.jpg",
       "coverPosition": "50% 30%",
+      "bookmark": {
+        "icon": "brush"
+      },
       "coverSize": "cover",
       "headerMinHeight": "10em",
       "media": [
@@ -637,6 +661,9 @@
       "bodyHtml": "",
       "cover": "images/Ind Dsgn/Furniture 1_sd.jpg",
       "coverPosition": "100% 40%",
+      "bookmark": {
+        "icon": "pencil"
+      },
       "coverSize": "cover",
       "headerMinHeight": "8em",
       "media": [
