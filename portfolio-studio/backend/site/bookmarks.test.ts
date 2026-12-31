@@ -98,8 +98,10 @@ describe("project bookmarks on the Home page", () => {
               .evaluateAll((all) => all.map((one) => one.id)),
           ).toEqual([id]);
           expect(page.url()).toContain(`index.html#${id}`);
-          // The bookmark takes a third of a second to grow.
-          await page.waitForTimeout(600);
+          // The bookmark has its final size once nothing in the row moves any more.
+          await settled(() =>
+            row.evaluate((all) => all.getAnimations({ subtree: true }).length),
+          ).toBe(0);
           return page.evaluate((open) => {
             const box = (element: Element) => element.getBoundingClientRect();
             const bookmark = box(document.querySelector(".bookmarks--page [aria-current]")!);
