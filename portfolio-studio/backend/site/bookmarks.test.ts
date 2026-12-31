@@ -689,7 +689,7 @@ describe("project bookmarks on the Home page", () => {
         const open = bar.querySelector("[aria-current]")!.getBoundingClientRect();
         const hit = document.elementFromPoint(width / 2, bottom + 5);
         return {
-          line: getComputedStyle(bar).boxShadow.startsWith("rgba(10, 18, 23, 0.6) 0px 1px 0px 0px"),
+          line: getComputedStyle(bar).boxShadow.startsWith("rgb(108, 113, 116) 0px 1px 0px 0px"),
           gap: Math.round(bottom - open.bottom),
           throughToPage: !bar.contains(hit),
         };
