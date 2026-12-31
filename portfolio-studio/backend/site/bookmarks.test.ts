@@ -90,7 +90,7 @@ describe("project bookmarks on the Home page", () => {
       const open = strip.locator("[aria-current]");
       const closed = strip.locator("a.bookmark:not([aria-current], .bookmark--logo)").first();
       const slow = { timeout: 15_000 };
-      await expect.poll(height, slow).toBe(200);
+      await expect.poll(height, slow).toBe(208);
       const pageHeight = () => page.evaluate(() => document.documentElement.scrollHeight);
       const before = await pageHeight();
 
@@ -101,18 +101,18 @@ describe("project bookmarks on the Home page", () => {
         await page.mouse.move(600 + (step = 1 - step), 100);
         return tall(part);
       };
-      await expect.poll(() => pointing(strip), slow).toBe(274);
+      await expect.poll(() => pointing(strip), slow).toBe(282);
       await expect.poll(() => pointing(open), slow).toBe(262);
       await expect.poll(() => pointing(closed), slow).toBe(232);
       expect(await pageHeight()).toBe(before);
 
       const link = await closed.boundingBox();
       await page.mouse.click(link!.x + link!.width / 2, 100);
-      await expect.poll(height, slow).toBe(200);
+      await expect.poll(height, slow).toBe(208);
       const top = await page
         .locator("#pilot-projects")
         .evaluate((element) => element.getBoundingClientRect().top);
-      expect(top).toBeGreaterThanOrEqual(200);
+      expect(top).toBeGreaterThanOrEqual(208);
 
       await page.evaluate(() =>
         addEventListener("pointermove", (event) =>
@@ -122,7 +122,7 @@ describe("project bookmarks on the Home page", () => {
       await page.mouse.move(600, 700);
       // Two moves within one frame would count as one, and the pointer would never leave.
       await expect.poll(() => page.evaluate("window.pointerAt"), slow).toBe(700);
-      await expect.poll(() => pointing(strip), slow).toBe(274);
+      await expect.poll(() => pointing(strip), slow).toBe(282);
     } finally {
       await browser.close();
     }
@@ -737,14 +737,19 @@ describe("project bookmarks on the Home page", () => {
       await page.evaluate(() => scrollBy(0, 700));
       await settled(() => page.locator(".bookmark-bar").isVisible()).toBe(true);
       expect((await behind(".bookmark-bar"))[0]).toBe((await behind("body"))[0]);
-      // The fade below the bar covers the page only to the eye: a click still reaches the page.
-      const below = await page.locator(".bookmark-bar").evaluate((bar) => {
-        const { height, pointerEvents } = getComputedStyle(bar, "::after");
+      // The line and the shadow set the bar apart. The open bookmark stays clear of the line, and a
+      // click in the shadow still reaches the page.
+      const edge = await page.locator(".bookmark-bar").evaluate((bar) => {
         const { bottom, width } = bar.getBoundingClientRect();
+        const open = bar.querySelector("[aria-current]")!.getBoundingClientRect();
         const hit = document.elementFromPoint(width / 2, bottom + 5);
-        return { height: parseFloat(height), pointerEvents, throughToPage: !bar.contains(hit) };
+        return {
+          line: getComputedStyle(bar).boxShadow.startsWith("rgba(10, 18, 23, 0.6) 0px 1px 0px 0px"),
+          gap: Math.round(bottom - open.bottom),
+          throughToPage: !bar.contains(hit),
+        };
       });
-      expect(below).toEqual({ height: 24, pointerEvents: "none", throughToPage: true });
+      expect(edge).toEqual({ line: true, gap: 16, throughToPage: true });
     } finally {
       await browser.close();
     }
