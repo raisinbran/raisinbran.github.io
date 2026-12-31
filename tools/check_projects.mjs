@@ -26,12 +26,15 @@ export function projectProblems(catalog, exists) {
         project.bodyHtml,
         ...project.media.filter((item) => item.kind === "text").map((item) => item.html),
       ];
-      if (!words(bookmark.title || project.title)) problems.push("has no title");
+      // The project's own header shows its title and cover, whatever its bookmark uses instead.
+      if (!words(project.title)) problems.push("has no title");
+      if (bookmark.title && !words(bookmark.title)) problems.push("has a blank bookmark title");
       const picture = bookmark.image || project.cover;
       if (!picture) problems.push("has no bookmark picture");
       if (!files.length && !texts.some((text) => words(text)))
         problems.push("has no text, photo or video");
-      for (const file of [picture, ...files.map((item) => item.src)])
+      const named = [picture, project.cover, ...files.flatMap((item) => [item.src, item.poster])];
+      for (const file of new Set(named))
         if (file && !exists(file)) problems.push(`names a missing file, ${file}`);
       const shown = [
         project.title,
@@ -46,7 +49,7 @@ export function projectProblems(catalog, exists) {
         const found = words(text).match(PLACEHOLDER);
         if (found) problems.push(`still has the placeholder "${found[0]}"`);
       }
-      return problems.map((problem) => `${project.title || project.id}: ${problem}`);
+      return problems.map((problem) => `${words(project.title) || project.id}: ${problem}`);
     });
 }
 

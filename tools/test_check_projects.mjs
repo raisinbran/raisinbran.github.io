@@ -42,3 +42,23 @@ test("refuses placeholder text and missing files", () => {
   ]);
   assert.deepEqual(problems({}, () => false), ["Bridge: names a missing file, images/a.jpg"]);
 });
+
+test("refuses a blank title, even when the bookmark has its own", () => {
+  const bookmark = { title: "Bridge" };
+  for (const title of ["", "  ", "\u200b"])
+    assert.deepEqual(problems({ title, bookmark }), ["a: has no title"]);
+  assert.deepEqual(problems({ bookmark: { title: " " } }), ["Bridge: has a blank bookmark title"]);
+  assert.deepEqual(problems({ bookmark }), []);
+});
+
+test("refuses a missing cover or video poster behind the bookmark's own picture", () => {
+  const bookmark = { image: "images/b.jpg" };
+  const clip = { kind: "video", src: "images/c.mp4", poster: "images/c.jpg" };
+  assert.deepEqual(
+    problems({ bookmark, media: [clip] }, (file) => file === "images/b.jpg" || file === clip.src),
+    [
+      "Bridge: names a missing file, images/a.jpg",
+      "Bridge: names a missing file, images/c.jpg",
+    ],
+  );
+});
