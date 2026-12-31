@@ -256,9 +256,9 @@ function update() {
   bar.hidden = false;
   bar.hidden = phone.matches ? !openId : row.getBoundingClientRect().bottom > navHeight() + bar.offsetHeight;
   if (bar.hidden) setOpen(false);
-  // Keeps a focused or linked element from landing behind the two bars or in the fade below them.
+  // Keeps a focused or linked element from landing behind the two bars or in the shadow's dark edge.
   document.documentElement.style.scrollPaddingTop =
-    navHeight() + (bar.hidden ? 0 : bar.offsetHeight) + (phone.matches ? 8 : 24) + "px";
+    navHeight() + (bar.hidden ? 0 : bar.offsetHeight) + (phone.matches ? 8 : 16) + "px";
 }
 // Measures each bookmark at its largest: in the home state, and open in the smaller row.
 function sizePictures() {

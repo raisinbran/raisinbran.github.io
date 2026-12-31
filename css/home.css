@@ -511,9 +511,9 @@
 }
 
 .bookmark-bar .bookmarks {
-  height: clamp(160px, 25vh, 210px);
+  height: calc(clamp(160px, 25vh, 210px) + 8px);
   margin: 0 auto;
-  padding-block: 4px 8px;
+  padding-block: 4px 16px;
   border: 0;
 }
 
@@ -539,18 +539,15 @@
   }
 }
 
-/* Below its edge the bar fades out over the page. The white hides photos and text gradually, and the
-   light shade marks the edge where the page is white too. Clicks go through to the page. */
+/* The page is as white as the bar, so a line in the bookmarks' own gray and a soft shadow set the bar
+   apart, over text and photos alike. Its open bookmark stays clear of the line. The large shadow is
+   spread by its own blur, so that it doesn't thin out at the sides of the window. */
 @media (min-width: 721px) and (min-height: 501px) {
-  .bookmark-bar::after {
-    content: "";
-    position: absolute;
-    inset: 100% 0 auto;
-    height: 24px;
-    background:
-      linear-gradient(rgba(10, 18, 23, .14), rgba(10, 18, 23, .06) 6px, rgba(10, 18, 23, .02) 12px, rgba(10, 18, 23, 0) 18px),
-      linear-gradient(#fff, rgba(255, 255, 255, .74) 30%, rgba(255, 255, 255, .3) 65%, rgba(255, 255, 255, 0));
-    pointer-events: none;
+  .bookmark-bar {
+    box-shadow:
+      0 1px 0 rgba(10, 18, 23, .6),
+      0 3px 6px rgba(10, 18, 23, .16),
+      0 -20px 32px 32px rgba(10, 18, 23, .34);
   }
 }
 
@@ -562,7 +559,7 @@
 
   .bookmark-bar .bookmark[aria-current] {
     margin-bottom: 0;
-    box-shadow: 0 3px 14px rgba(10, 18, 23, .55);
+    box-shadow: 0 2px 6px rgba(10, 18, 23, .4);
   }
 
   .has-bookmarks .bookmark-bar .bookmark--logo img {

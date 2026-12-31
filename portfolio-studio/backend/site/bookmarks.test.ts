@@ -682,14 +682,19 @@ describe("project bookmarks on the Home page", () => {
       await page.evaluate(() => scrollBy(0, 700));
       await settled(() => page.locator(".bookmark-bar").isVisible()).toBe(true);
       expect((await behind(".bookmark-bar"))[0]).toBe((await behind("body"))[0]);
-      // The fade below the bar covers the page only to the eye: a click still reaches the page.
-      const below = await page.locator(".bookmark-bar").evaluate((bar) => {
-        const { height, pointerEvents } = getComputedStyle(bar, "::after");
+      // The line and the shadow set the bar apart. The open bookmark stays clear of the line, and a
+      // click in the shadow still reaches the page.
+      const edge = await page.locator(".bookmark-bar").evaluate((bar) => {
         const { bottom, width } = bar.getBoundingClientRect();
+        const open = bar.querySelector("[aria-current]")!.getBoundingClientRect();
         const hit = document.elementFromPoint(width / 2, bottom + 5);
-        return { height: parseFloat(height), pointerEvents, throughToPage: !bar.contains(hit) };
+        return {
+          line: getComputedStyle(bar).boxShadow.startsWith("rgba(10, 18, 23, 0.6) 0px 1px 0px 0px"),
+          gap: Math.round(bottom - open.bottom),
+          throughToPage: !bar.contains(hit),
+        };
       });
-      expect(below).toEqual({ height: 24, pointerEvents: "none", throughToPage: true });
+      expect(edge).toEqual({ line: true, gap: 16, throughToPage: true });
     } finally {
       await browser.close();
     }
