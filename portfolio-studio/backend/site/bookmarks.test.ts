@@ -545,6 +545,43 @@ describe("project bookmarks on the Home page", () => {
   }, 60_000);
 
   // The bar is low, so a third line of title would stick out of it.
+  it.each([
+    { width: 320, height: 454 },
+    { width: 375, height: 553 },
+    { width: 390, height: 664 },
+    { width: 430, height: 932 },
+    { width: 844, height: 390 },
+  ])(
+    "fills a phone's screen of $width x $height px without scrolling",
+    async (size) => {
+      const browser = await openHome();
+      try {
+        const page = await browser.firstWindow();
+        await page.setViewportSize(size);
+        await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
+        const look = () =>
+          page.evaluate(() => {
+            const page = document.scrollingElement!;
+            const box = (selector: string) =>
+              document.querySelector(selector)!.getBoundingClientRect();
+            return {
+              scrolls: [page.scrollWidth > innerWidth, page.scrollHeight > innerHeight],
+              footerEnd: Math.round(box(".footer-2026").bottom),
+              pictureHeight: box(".bookmark-stage").height,
+              buttonHeight: box(".footer-2026-social").height,
+            };
+          });
+        const seen = await look();
+        expect(seen).toMatchObject({ scrolls: [false, false], footerEnd: size.height });
+        expect(seen.pictureHeight).toBeGreaterThanOrEqual(150);
+        expect(seen.buttonHeight).toBeGreaterThanOrEqual(42);
+      } finally {
+        await browser.close();
+      }
+    },
+    60_000,
+  );
+
   it.each([320, 360, 390])(
     "fits every open title into the bar of a %i px wide phone",
     async (width) => {

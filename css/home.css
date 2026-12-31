@@ -693,10 +693,27 @@
 
   .bookmark-select {
     --shown-share: 1.6;
-    --small-height: 104px;
+    --small-height: clamp(72px, 16svh, 104px);
     --small-rise: 12px;
     --second-line: 0px;
-    --stage-height: clamp(200px, 100svh - 232px - var(--second-line), 500px);
+    --stage-height: 150px;
+  }
+
+  /* The home screen is exactly as high as the phone's, without scrolling: the large picture takes
+     the height that everything else leaves, and the page scrolls only where that is under 150 px. */
+  html.has-bookmarks:not(.has-open-project) body {
+    min-height: 100svh;
+  }
+
+  .has-bookmarks:not(.has-open-project) .home-main,
+  .has-bookmarks:not(.has-open-project) .home-main > .bookmark-select {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .has-bookmarks:not(.has-open-project) .home-main > .bookmark-select,
+  .has-bookmarks:not(.has-open-project) .home-main .bookmark-stage {
+    flex: 1 0 auto;
   }
 
   .bookmark-stage {
@@ -770,7 +787,7 @@
     flex-wrap: wrap;
     align-items: flex-start;
     height: auto;
-    margin: 12px 0 24px;
+    margin: 12px 0 14px;
     padding: var(--small-rise) 0 0;
     border: 0;
     background: none;
@@ -1153,12 +1170,16 @@
   }
 
   .bookmark-select {
-    --stage-height: clamp(150px, 100svh - 98px, 380px);
+    --stage-height: clamp(150px, 100svh - 166px, 380px);
     --small-height: calc(var(--stage-height) - var(--small-rise));
 
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 12px;
+  }
+
+  .has-bookmarks:not(.has-open-project) .home-main > .bookmark-select {
+    display: grid;
   }
 
   .has-bookmarks .bookmarks {

@@ -498,6 +498,13 @@ body > main {
   }
 }
 
+/* On phones the footer is the height of its buttons and little more. */
+@media (max-width:720px), (max-height:500px) {
+  .footer-2026 .footer-2026-inner {
+    padding-block: 6px;
+  }
+}
+
 main img, .photo-gallery img, .project-accordion img {
   -webkit-user-drag: none;
   user-select: none;
