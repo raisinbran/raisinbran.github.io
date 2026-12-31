@@ -2,12 +2,14 @@
 
 Date: 2026-12-24. Status: **proposal, waiting for independent review. The owner has decided numbers 1, 11 and 12 in section 6. The rest are open.** It contains no code and changes no other file.
 
+> **Read the [design record](261224_design-record.md) first: where the two differ, the record is right.** The owner has replaced these parts of the plan since: Photography on its own page (1.2), one Archive bookmark with a grid of cards (1.3), the sketches (1.4 and 1.5), and the wait for newer projects before launch (1.6). Each is marked below. The new main page went live on Dec 30.
+
 This plan turns the [design record](261224_design-record.md) into a page structure, a data model, Studio screens and a set of pull requests. Where the record says something is open, it stays open here: each gets options, a recommendation, and what would change that recommendation.
 
 ## Summary
 
-- **Structure (decided 2026-12-24).** One main page. Newest projects are bookmarks on the left, an Archive bookmark sits at the far right, and Photography keeps its own page.
-- **Strongest objection.** Do not publish that page yet. Only one project newer than 2016 has any material, and the owner has decided that project must stay small. The structure can be built now, but it should go live only when at least two newer projects have real content.
+- **Structure (decided 2026-12-24, changed 2026-12-25).** One main page, Photography included. Newest projects are bookmarks on the left. Photography and one slim bookmark for each archive project are at the right.
+- **Strongest objection. Answered by the owner on Dec 29: the launch does not wait for newer projects.** Do not publish that page yet. Only one project newer than 2016 has any material, and the owner has decided that project must stay small. The structure can be built now, but it should go live only when at least two newer projects have real content.
 - **Data.** One list of projects, each with a `place` of `main` or `archive`. This works for every structure option, so it stays valid if the structure is ever reopened.
 - **Delivery.** Six pull requests go straight to `master` and keep today's page structure. The visible changes in them are a pause button on videos, and a sound button on clips that keep their sound. Six more go to a feature branch, which reaches `master` as one final pull request.
 - **Videos.** Studio gets a built-in step that makes videos smaller with one fixed setting, and the owner approves each result (section 3.1).
@@ -30,6 +32,8 @@ This plan turns the [design record](261224_design-record.md) into a page structu
 - The prototype merges into `master` without text conflicts (`git merge-tree`). Nobody has checked that the result looks right.
 
 ### Where the design record is out of date
+
+> **No longer so.** The record has been updated since, and is the newer of the two.
 
 The record should be updated in its own change. Until then, this plan is the current one on these points.
 
@@ -61,7 +65,9 @@ B is also cheap to try and cheap to undo. The Home page is already stored as a l
 - The newer projects cannot be shown publicly. Then A is better, because a main page with one real project looks emptier than today's site.
 - A quick test. Show A and B to about five people and ask what the owner does and where the photos are. If they miss Photography in B, look at C again.
 
-### 1.2 Where Photography goes (own page; the bookmark is open)
+### 1.2 Where Photography goes (replaced: on the main page)
+
+> **Replaced.** On Dec 25 the owner made Photography part of the main page (P3): its bookmark expands into times of day. The record's [Photography](261224_design-record.md#photography) section has the decisions, which answer the objections to P3 here. The text below is kept as the reasoning of Dec 24.
 
 Option B keeps Photography on its own page, so P3 is ruled out unless the owner reopens it. P1 or P2 is still open.
 
@@ -79,7 +85,9 @@ Option B keeps Photography on its own page, so P3 is ruled out unless the owner 
 2. **Two decided rules collide.** The project page color stays light (record, line 44), while Photography darkens as you scroll (line 61). On one page, the background would have to switch when a bookmark is opened.
 3. **Two rows want the same spot.** Photography has its own section bookmarks, which also stick under the navigation bar (record, line 61). With the project bookmarks there too, a phone would lose three layers of space to menus.
 
-### 1.3 Where the archive goes (one bookmark; the card grid is open)
+### 1.3 Where the archive goes (replaced: one slim bookmark per project)
+
+> **Replaced.** The owner chose one slim bookmark per archive project over a grid of cards. Each opens its project below, like any other. The text below is kept as the reasoning of Dec 24.
 
 Option B puts older work under one Archive bookmark. How it looks once opened is still open.
 
@@ -96,6 +104,8 @@ Six pre-2017 projects and the two Design sections make eight items.
 One caution. "One menu" is decided (record, line 53), and a grid inside Archive is a second level. It is a different thing from the rejected layout, because the cards replace each other instead of repeating the row above. The owner should still see a picture before it is built.
 
 ### 1.4 Desktop
+
+> **Replaced.** The navigation bar, the single Archive bookmark, its cards and the thin strip after scrolling in this sketch are not what was decided. The text below is kept as the reasoning of Dec 24.
 
 > **DRAWING, not a screenshot.** Sizes are approximate. Project names are placeholders.
 
@@ -149,6 +159,8 @@ How it behaves:
 
 ### 1.5 Phone
 
+> **Replaced.** Since Dec 29 the phone has a character select screen, and no navigation bar. The text below is kept as the reasoning of Dec 24.
+
 > **DRAWING, not a screenshot.** Sizes are approximate.
 
 ```
@@ -181,7 +193,7 @@ Top of the page, 390 x 844      After scrolling              Bar tapped
 
 ### 1.6 Objections
 
-1. **The content is not ready.** Caltrain is the only project after 2016 with material. The three newer ones are placeholders that say "Material to come" (*Proto* `data/engineering-catalog.json`). Publishing now would give the most space to the one project that must not take much (record, line 34). Build it, and hold the last step until at least two newer projects have a picture the owner may publish, a paragraph and a year. The number two is **judgment**.
+1. **The content is not ready (replaced: the launch did not wait, Dec 29).** Caltrain is the only project after 2016 with material. The three newer ones are placeholders that say "Material to come" (*Proto* `data/engineering-catalog.json`). Publishing now would give the most space to the one project that must not take much (record, line 34). Build it, and hold the last step until at least two newer projects have a picture the owner may publish, a paragraph and a year. The number two is **judgment**.
 2. **"Unlisted" is not private.** The website serves `data/engineering-catalog.json` to anyone (checked on the live site), and the repository is public. A project hidden in Studio is still readable once pushed. Text or photos under an NDA must never enter a catalog, even unlisted. Studio should say so next to the control.
 3. **Weight.** Caltrain opens on load (`"expanded": true`) and `js/projects.js:154-159` plays its videos at once. Together they are 113 MB. One clip, `IMG_0225_stable3.mp4`, is 76 MB for 5.8 seconds, at about 104 Mbit/s. GitHub Pages has a soft limit of 100 GB a month [W2], which about 880 full loads would reach. **Fixed by pull request 1:** the three clips are now 19 MB.
 4. **Looping video has no stop control.** `js/projects.js:144` turns the controls off, and the clips loop. WCAG asks for a way to pause anything that moves for more than five seconds beside other content [W3]. **Fixed by pull request 1.**
@@ -436,7 +448,7 @@ The branch is a reference. Its commits are not merged. Each piece is moved into 
 | Reordering of two dusk photos (`data/media-catalog.json`) | Keep, with the owner's OK | They broke the run from light to dark |
 | `slicePosition`, `sliceImage` | Keep, renamed | See 2.3 |
 | Year read from the text (`generate.ts:63-68`) | Replace | See 2.3 |
-| "Before 2017" group (`generate.ts:99-119`) | Drop if R1 is chosen | See 1.3 |
+| "Before 2017" group (`generate.ts:99-119`) | Replaced by the "Archival Work" group | See 1.3 |
 | Swipe strip on phones (`css/daylight.css:300-335`) | Drop if M1 is chosen | See 1.5 |
 | `placeholder` projects | Drop | Placeholders should never reach the live site |
 | `!important` in `css/daylight.css:24` and `:51` | Drop | PR 88 removed it from `css/site.css`, so it has nothing left to beat |
@@ -472,9 +484,9 @@ The website deploys from `master`, so visible work collects on a feature branch.
 |---|---|---|---|---|
 | 5 | **Bookmark row.** The Home `projects` block, bookmark fields, years, and the row's look without scripts | About 650 | 4 | |
 | 6 | **Bookmark behavior.** Sticking, shrinking, hover, keyboard, links, Back, the phone list and bar, the one-row phone header. Includes a real-browser test | About 900 | 5 | 8 |
-| 7 | **Archive.** The last bookmark and its card grid | About 400 | 6 | 8, 9 |
+| 7 | **Archive.** Replaced: its projects open on the main page like any other, without a card grid | About 400 | 6 | 8, 9 |
 | 8 | **Bookmark editing in Studio.** Title, text, picture and crop, with preview | About 650 | 5 | 6 |
-| 9 | **Photography.** Page color, sections from data, and section headings in Studio's photo list | About 950 | 6 | 7 |
+| 9 | **Photography.** Now on the main page: its bookmark expands into times of day. Page color, sections from data, and section headings in Studio's photo list | About 950 | 6 | 7 |
 | 10 | **Switch-over.** The main page uses the row. The large photo at the top and the cards go. The two old pages become redirects that keep the `#project` part. Unused fields and styles are deleted | About 300, plus deletions | 7, 8, 9, and the content in 1.6 | |
 
 Numbers 1 to 12 are squash-merged and their branches deleted. Then one final pull request takes `feature/overhaul-4.0` to `master`, and merging it publishes the new site. That one should use a merge commit, so each reviewed part can still be undone by itself. Delete the feature branch afterwards. Its review can focus on how the parts work together, since each was already reviewed. It still needs its own approval at its final commit, as `AGENTS.md` requires.
@@ -507,14 +519,14 @@ Numbers 1, 11 and 12 are decided. Of the rest, 2 and 3 matter most. Pull request
 | # | Question | Recommendation | Blocks |
 |---|---|---|---|
 | 1 | One main page, or three? | **Decided 2026-12-24: one main page (B)** | None |
-| 2 | When may it go live? | When two newer projects have publishable content | 10 |
+| 2 | When may it go live? | **Decided 2026-12-29: without waiting for newer projects.** Live since Dec 30 | 10 |
 | 3 | Which projects are on the main page, and in what order? | The newer ones, then Caltrain. Everything before 2017 in Archive | 10 |
-| 4 | Should Archive open to a grid of cards? | Yes (R1) | 7 |
+| 4 | Should Archive open to a grid of cards? | **Decided: no, one slim bookmark per project** | 7 |
 | 5 | Should titles type in on load? | No. If yes: once per visit, under a second, off for reduced motion, with the full text already in the page | 6 |
-| 6 | Phone: list and slim bar, or swipe strip? | List and slim bar (M1) | 6 |
-| 7 | Photography bookmark with an arrow in the row? | Yes (P1) | 5 |
+| 6 | Phone: list and slim bar, or swipe strip? | **Decided 2026-12-29: a character select screen and a slim bar** | 6 |
+| 7 | Photography bookmark with an arrow in the row? | **Decided: no arrow. It opens on the main page** | 5 |
 | 8 | Photography colors: the dull mauve, and gold behind blue photos? | Compare two or three versions in screenshots | 9 |
-| 9 | Remove the large photo at the top with the switch-over? | Yes. The row replaces it | 10 |
+| 9 | Remove the large photo at the top with the switch-over? | Yes. The row replaces it. Done on Dec 30 | 10 |
 | 10 | Lift the hold on `npm ci`? | Yes, from pull request 2. Otherwise its tests first run on GitHub after a push | 2 |
 | 11 | Are the re-encoded Caltrain clips good enough? | **Decided 2026-12-24: yes, use the new clips** | None |
 | 12 | Ship ffmpeg inside Studio for the video step? | **Decided 2026-12-25: yes (V1).** It adds about 20 to 30 MB to the installer | None |

@@ -2,7 +2,7 @@
 
 The fourth major overhaul of this website, with changes to Portfolio Studio where the site depends on them. This record holds the design decisions, the reasoning behind them, and what is still undecided. It is updated until the overhaul is complete.
 
-Last updated: 2026-12-30, about 12:45 PM Pacific. All times below are Pacific. The [overhaul plan](261224_overhaul-plan.md) gives the build order. Where the two differ, this record is newer.
+Last updated: 2026-12-30, about 10:45 PM Pacific. All times below are Pacific. The [overhaul plan](261224_overhaul-plan.md) gives the build order. Where the two differ, this record is newer.
 
 ## How to read and update this
 
@@ -23,14 +23,29 @@ The owner approved building on Dec 25.
 | Smaller Caltrain videos ([PR 95](https://github.com/raisinbran/raisinbran.github.io/pull/95)) | Merged |
 | One projects catalog, one page template, one Projects section in Studio ([PR 96](https://github.com/raisinbran/raisinbran.github.io/pull/96), [PR 97](https://github.com/raisinbran/raisinbran.github.io/pull/97), [PR 99](https://github.com/raisinbran/raisinbran.github.io/pull/99)) | Merged |
 | Video step in Studio ([PR 98](https://github.com/raisinbran/raisinbran.github.io/pull/98)) | Merged |
-| Bookmark row, its behavior, loading bloom and logo bookmark ([PR 100](https://github.com/raisinbran/raisinbran.github.io/pull/100), [PR 101](https://github.com/raisinbran/raisinbran.github.io/pull/101), [PR 103](https://github.com/raisinbran/raisinbran.github.io/pull/103), [PR 104](https://github.com/raisinbran/raisinbran.github.io/pull/104)) | Merged into `feature/overhaul-4.0`, not on the live site |
+| Bookmark row, its behavior, loading bloom and logo bookmark ([PR 100](https://github.com/raisinbran/raisinbran.github.io/pull/100), [PR 101](https://github.com/raisinbran/raisinbran.github.io/pull/101), [PR 103](https://github.com/raisinbran/raisinbran.github.io/pull/103), [PR 104](https://github.com/raisinbran/raisinbran.github.io/pull/104)) | Live since the launch |
 | Studio shows every change to a video or image, and lets the owner keep hidden data, choose protections and choose the size ([PR 109](https://github.com/raisinbran/raisinbran.github.io/pull/109), [PR 110](https://github.com/raisinbran/raisinbran.github.io/pull/110), [PR 111](https://github.com/raisinbran/raisinbran.github.io/pull/111), [PR 114](https://github.com/raisinbran/raisinbran.github.io/pull/114), [PR 115](https://github.com/raisinbran/raisinbran.github.io/pull/115), [PR 116](https://github.com/raisinbran/raisinbran.github.io/pull/116)) | PR 109 is merged. The rest are open, in that order. The review of PR 110 asked for one change, which is made. The rest are not reviewed |
 | Watermarks on the six site videos ([PR 117](https://github.com/raisinbran/raisinbran.github.io/pull/117)) | Open. No review yet |
-| Phone layout, tablet logo and the open bookmark after scrolling ([PR 112](https://github.com/raisinbran/raisinbran.github.io/pull/112)), and the shortened row growing on hover ([PR 113](https://github.com/raisinbran/raisinbran.github.io/pull/113)) | Open against the feature branch. PR 112 is not reviewed, and PR 113 was approved before its latest changes |
-| Launch of the new home page, with the check for blank projects ([PR 123](https://github.com/raisinbran/raisinbran.github.io/pull/123)) | Draft against `master`. It contains PR 112 and PR 113, and waits for both |
+| Phone layout, tablet logo and the open bookmark after scrolling ([PR 112](https://github.com/raisinbran/raisinbran.github.io/pull/112)), and the shortened row growing on hover ([PR 113](https://github.com/raisinbran/raisinbran.github.io/pull/113)) | Live since the launch |
+| Launch of the new home page, with the check for blank projects ([PR 123](https://github.com/raisinbran/raisinbran.github.io/pull/123)) | Merged and live on Dec 30, 9:22 PM |
+| Archive projects open on the main page, and the old Engineering and Design addresses lead there ([PR 125](https://github.com/raisinbran/raisinbran.github.io/pull/125)) | Open. No review yet |
 | Bookmark editing and dragged crops in Studio ([PR 118](https://github.com/raisinbran/raisinbran.github.io/pull/118)) | Open against the feature branch. No review yet |
 | Moving content between projects in Studio ([PR 120](https://github.com/raisinbran/raisinbran.github.io/pull/120), [PR 121](https://github.com/raisinbran/raisinbran.github.io/pull/121)), and the gallery for adding files ([PR 122](https://github.com/raisinbran/raisinbran.github.io/pull/122)) | Open on top of PR 118, in that order. No review yet |
-| Photography inside the main page | Not built. Waiting for its layout to settle |
+| Photography inside the main page | Not built. Being drawn |
+
+### Decided, but not on the live site
+
+The launch went out without these, and the owner was not told beforehand. Before any later launch or merge, name what is decided and not in it.
+
+| What | State |
+|---|---|
+| Art and Industrial Design open on the main page, in the same layout as every project. Today their bookmarks lead to the old Design page, with a navigation bar and accordion strips | Built in [PR 125](https://github.com/raisinbran/raisinbran.github.io/pull/125) |
+| The old project pages lead to the same project on the main page. "The old pages stay at their addresses" was a suggestion, never the owner's decision | Built in [PR 125](https://github.com/raisinbran/raisinbran.github.io/pull/125) |
+| [Photography](#photography) on the main page, with everything decided for it: times of day as sub-bookmarks, no visible headings, tags in their own bar below, no Day, Dusk or Night tags, and a background that darkens from morning to night | Planned. Drawings first |
+| No navigation bar on any page | Gone with [PR 125](https://github.com/raisinbran/raisinbran.github.io/pull/125), but for `photography.html`, which goes with Photography |
+| The corner watermark on every video | Built in [PR 117](https://github.com/raisinbran/raisinbran.github.io/pull/117) |
+| The tiled watermark on the photos already on the site, and the quieter corner mark on light ones | Studio can do it with [PR 115](https://github.com/raisinbran/raisinbran.github.io/pull/115). Converting the published photos again is not planned yet |
+| Studio: exact changes to files, hidden data, protections, sizes, bookmark editing, and moving content between projects | Built in the open Studio pull requests above |
 
 ## Decided
 
@@ -52,7 +67,8 @@ The owner approved building on Dec 25.
 | One main page of projects. | No separate reason stated. The case made: it puts projects one click from the front page and drops a page with nothing new. |
 | Projects run from left to right, newest and most important first. | No reason stated. |
 | Portfolio Studio can move projects between the main page and the archive, as an ongoing activity. | Which projects are current will keep changing. |
-| Photography is part of that page, not a page of its own. This replaces the Dec 24 choice to keep it separate, which the plan still shows. | No reason stated. |
+| Photography is part of that page, not a page of its own. This replaces the Dec 24 choice to keep it separate. Its page and the archive projects must look exactly like the rest of the main page (Dec 30). | "That was the purpose of the 4.0 overhaul." |
+| The old project addresses lead to the main page, with the linked project open, wherever it is now (Dec 30). They show their own copy only where scripts are off. | Links to a project must survive its move between the current work and the archive. |
 | Older work is grouped as "Archival Work", one slim bookmark per project. The name must be editable in Studio. "Before 2017" is not used. | Chosen over a grid of cards. "Before 2017" was never asked for. |
 | "Archival Work" is a small label on the page's light background, with no strip of its own, on computers, tablets and phones (Dec 29). This replaces the dark strip asked for earlier that day. On a phone the icons took its place later on Dec 30: there the words are in the large picture when it shows an archive bookmark, and in what a screen reader says. | The dark one "calls too much attention to it". |
 | Engineering, Photography and Archival Work have a slightly wider gap between them. | To show they are separate groups. |
@@ -72,8 +88,8 @@ The owner approved building on Dec 25.
 | The open project's bookmark is wider than the others. | To make the selection stand out. |
 | The project area is plain light, with no tone accent. | No reason stated. It was chosen over a suggested thin line in the project's color. |
 | On scroll or after opening a bookmark, the bar stays at the top, shorter but looking like it did on first load, group titles included. This replaces the Dec 24 shrink to a narrow strip. Growing to full height on hover, also decided Dec 24, has not been withdrawn. | Keeping some height is more striking. |
-| Nothing is behind the row but the page: no fill, no line, and none behind "Archival Work" (Dec 30). The bar that stays on scroll is the page's own white. On computers and tablets a thin line and a soft shadow set it apart from the page (Dec 31). The line is solid `#6c7174`, the gray that the bookmarks' edges have on white, so that the shadow doesn't darken it, and the open bookmark stays 16 px clear of the line. This replaces a fade of 24 px, tried on Dec 30, and the off-white fill and stripe before it. | The gray fill had not been asked for. The white keeps page content from showing through the gaps. The bar "still blends in with the content below". The fade began 8 px under the open bookmark, was short, and was white on a white page: "not happy with it". Of a line with a shadow, a floating panel and a long fade, the owner chose the first, "but increase the shadow a bit". Stripe's docs use such a line, and the Google Store such a shadow. |
-| Every picture has a thin gray edge inside it, the same on computers and phones (Dec 30, darker on Dec 31): 1 px of `rgba(10, 18, 23, .6)`, was .3. | The white picture ran into the page once the gray fill was gone. At .3 the edges "seem too light". The owner chose darker gray over thin black. |
+| Nothing is behind the row but the page: no fill, no line, and none behind "Archival Work" (Dec 30). The bar that stays on scroll is the page's own white. On computers and tablets a thin line and a soft shadow set it apart from the page (Dec 30). The line is solid `#6c7174`, the gray that the bookmarks' edges have on white, so that the shadow doesn't darken it, and the open bookmark stays 16 px clear of the line. This replaces a fade of 24 px, tried on Dec 30, and the off-white fill and stripe before it. | The gray fill had not been asked for. The white keeps page content from showing through the gaps. The bar "still blends in with the content below". The fade began 8 px under the open bookmark, was short, and was white on a white page: "not happy with it". Of a line with a shadow, a floating panel and a long fade, the owner chose the first, "but increase the shadow a bit". Stripe's docs use such a line, and the Google Store such a shadow. |
+| Every picture has a thin gray edge inside it, the same on computers and phones (Dec 30): 1 px of `rgba(10, 18, 23, .6)`, was .3. | The white picture ran into the page once the gray fill was gone. At .3 the edges "seem too light". The owner chose darker gray over thin black. |
 | The open bookmark is slightly larger on the left, right and bottom, and has a drop shadow, not a light border. | Visitors need to tell it apart. |
 | Changing the open bookmark is animated: one shrinks as the other grows. | The instant switch was not wanted. |
 | Closed bookmarks' photos are grey until the pointer is over the bar. Titles are never grey. | To mark which bookmark is open. |
@@ -133,7 +149,7 @@ Sizes in the approved drawing, 1440 px wide: the logo bookmark is 82 px wide wit
 | Each bookmark on a phone has a small icon of its own at the bottom (Dec 30): a train, a car, a peeler, an outlet, a surgical mask, a sombrero, a binder clip, a camera, a paintbrush and a pencil. They are simple, upright and drawn for this site, and the catalog names one for each project. A project without one gets a wrench, or a box in the archive. | The owner's idea, in place of text and the Archival Work label, and chosen over one icon per kind of work. The first car, peeler, mask and clip were a funnel, a fruit, a thermometer and a mug, which did not say what the project is. The train stands on a track with ties: without them the rails looked like slanted wheels. Redrawn once more the same day: the train has two front windows and a roof light, the peeler its blade between two arms, the clip its wire over the body, the camera rounder corners, and the paintbrush a handle on its center line. In the last round the peeler's blade became a single line, because the shape looked like a head and a tie, and the first outline of the paintbrush came back with its handle centered. The train and clip are accepted too. |
 | The phone keeps one row of tall bookmarks that look alike (Dec 30). Two drawings with Photography wide on a second row were turned down. | They "disrupt the normal bookmark look". |
 | On a phone the large picture changes by itself, once through the projects, until the first touch. It never does for visitors who ask for less motion. | The change is part of the chosen drawing. Stopping after one round was chosen while building, not by the owner. |
-| No bookmark or menu may blend into what is behind it on a phone (Dec 29). Every picture has the thin gray edge of the computer version, and the menu is light, `#cfd9df`, over a dimmed page. The edge has a contrast of at least 4.9 at home and 4.0 in the menu (Dec 31). A lighter one had 2.0 and 1.7. The dark border before them had 17.9 and 12.5, and was withdrawn on Dec 30: "a dark thick black border". The list had 1.2 and 1.1. | The old menu "completely blends into the opened bookmark/project", and the list still had "issues with background and foreground colors blending together". |
+| No bookmark or menu may blend into what is behind it on a phone (Dec 29). Every picture has the thin gray edge of the computer version, and the menu is light, `#cfd9df`, over a dimmed page. The edge has a contrast of at least 4.9 at home and 4.0 in the menu (Dec 30). A lighter one had 2.0 and 1.7. The dark border before them had 17.9 and 12.5, and was withdrawn on Dec 30: "a dark thick black border". The list had 1.2 and 1.1. | The old menu "completely blends into the opened bookmark/project", and the list still had "issues with background and foreground colors blending together". |
 | The phone follows every decision made for the computer, unless a reason is written here (Dec 29). See [phone and computer compared](#phone-and-computer-compared). | The owner should not have to find each difference. |
 | On a phone, the logo sits beside that line and leads home. On first load it is beside the name, since there is no navigation bar there either. On a tablet, 721 px wide or more, it is a bookmark in the row, as on a computer. | Chosen on Dec 28 from pictures of both ways. **Suggested** reason: it matches the computer layout and leaves more room for the work. |
 
@@ -209,7 +225,7 @@ The build must also keep titles readable without JavaScript, if the script fails
 | Photo sections have no visible headings. They exist only as targets for the sub-bookmarks. | No reason stated. |
 | Tags filter the photos under the times of day. The Day, Dusk and Night tags are dropped. | They repeat the times. |
 | Tag filters must not make the bookmarks shorter. They sit in their own floating bar just below, not touching. | The bookmarks should keep their height. |
-| The background starts at the site's default color in the morning. | The morning brown was not liked and reads as dusk. |
+| The background darkens from morning to night while scrolling, and starts at the site's default color. | The morning brown was not liked and reads as dusk. |
 
 ### Files that Studio converts
 
@@ -298,19 +314,16 @@ Chosen while building, not by the owner:
 
 | Question | State |
 |---|---|
-| Do the large picture and the three cards under the bookmarks stay at launch? | **Suggested**, and built in PR 123: no. They are left from the current home page, and the bookmarks lead to the same work. The old pages stay at their addresses. |
 | Is the owner happy with the redrawn icons? | Built on Dec 30 and shown. A scalpel was tried for the warming pad and looks like a kitchen knife at that size. All but the peeler and the paintbrush are accepted, and those two are redrawn and shown. The choice of an icon in Studio is built, in PR 118. |
 | Does the computer version get the same icons? | **Suggested:** no. Its bookmarks have their titles. |
 | How wide is the bookmark bar? | Leaning slightly wider than the page content, so it does not blend in. Narrower is not ruled out. **Suggested:** wider. |
 | Is there something better than sideways titles on slim bookmarks? | **Suggested:** keep them, and widen the one pointed at. |
 | Should bookmarks have a shape, such as a notched ribbon? | **Suggested:** keep them square. |
-| Do title strips stay on every group, "Archival Work" included? | Not decided. |
 | Are the photos at home in color? | Drawn in color, since nothing is selected. No answer yet. |
 | Does a dark open bookmark blend into dark content below? | Raised. Height and shadow have been adjusted since. A thin light outline was proposed, and a white border was then rejected. |
 | How does the Photography background get its colors? | It should follow the photos, perhaps as a moving average, and Spotify's album colors were raised as a model. **Suggested:** pick strong colors the way Android's Palette tool does, in the darker variant. It can work in the visitor's browser without Studio. |
 | How can Studio releases that include ffmpeg be published? | [PR 98](https://github.com/raisinbran/raisinbran.github.io/pull/98) stops version tags from publishing a release until ffmpeg's complete source can go with it. **Suggested:** have the automated build make a small ffmpeg with only what is needed. |
 | When is `npm ci` run in `portfolio-studio/` locally? | Approved on Dec 24, "potentially only after" the app is overhauled. On hold until then. |
-| A link to one project leaves it closed on the live page. | Fixed on the prototype branch. Opening projects from the bookmarks is in the draft [PR 101](https://github.com/raisinbran/raisinbran.github.io/pull/101). |
 
 ### Title colors, measured
 
@@ -377,4 +390,5 @@ Read while comparing the project area and long-project navigation:
 | 2026-12-30 | Decided for phones: no sideways text, no titles on the small bookmarks, and one row that keeps the bookmark look. The question about short titles closes. Icons are drawn for how Photography stands out. |
 | 2026-12-30 | Decided: an icon on each phone bookmark, and even widths on every screen, with Photography at one and a half. Both are built. The question of how Photography stands out closes. |
 | 2026-12-30 | Decided: nothing behind the bookmark row, one thin gray edge on every picture on computers and phones, and a fade below the bar on scroll. The dark border on phones is withdrawn. |
-| 2026-12-31 | Decided: a line and a soft shadow under the bar on scroll in place of the fade, and a darker gray edge on every picture. Both are built. |
+| 2026-12-30 | Decided: a line and a soft shadow under the bar on scroll in place of the fade, and a darker gray edge on every picture. Both are built. |
+| 2026-12-30 | The new main page is live. Added the list of what is decided and not live, after the owner found Photography and the archive on their old pages. Closed the questions about the large picture and cards, title strips, and links to one project. Marked the replaced parts of the plan. |
