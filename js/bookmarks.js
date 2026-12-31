@@ -8,7 +8,7 @@ const row = document.querySelector(".bookmarks");
 const mount = document.getElementById("pilot-projects");
 if (!row || !mount) return;
 
-const idOf = link => link.getAttribute("href").match(/^engineeringdesign\.html#(.+)$/)?.[1];
+const idOf = link => link.getAttribute("href").match(/^#(.+)$/)?.[1];
 const here = id => [...mount.querySelectorAll("details.project")].find(project => project.id === id);
 const links = [...row.querySelectorAll("a.bookmark")].filter(link => here(idOf(link)));
 if (!links.length) return;
@@ -47,16 +47,20 @@ const rowLinks = [...row.querySelectorAll("a.bookmark:not(.bookmark--logo)")];
 const items = rowLinks.map(link => {
   const text = link.querySelector(".bookmark-text");
   const project = here(idOf(link));
+  const archive = link.closest(".bookmarks-archive");
   const about = [...project?.querySelectorAll(".project-body > h2, .project-body > .lead") ?? []]
     .map(line => line.textContent.trim()).filter(Boolean).join(", ");
   return {
     id: project && idOf(link),
+    isArchive: !!archive,
     href: link.getAttribute("href"),
     title: text.firstChild.textContent,
     about: text.querySelector("small")?.textContent
-      ?? (link.closest(".bookmarks-archive")?.getAttribute("aria-label") || about),
+      ?? (archive?.getAttribute("aria-label") || about),
   };
 });
+// Photography and the archive stand apart from these, and move to a second line when it gets tight.
+const inFirstLine = item => !!item?.id && !item.isArchive;
 const pictureOf = link => {
   const picture = link.querySelector("img").cloneNode();
   picture.draggable = false;
@@ -84,7 +88,7 @@ function makeSelect(bookmarks) {
   bookmarks.replaceWith(element);
   element.append(stage, bookmarks);
   // For css/home.css, which gives a second line's bookmarks the width of the first line's.
-  bookmarks.style.setProperty("--project-count", items.filter(item => item.id).length);
+  bookmarks.style.setProperty("--project-count", items.filter(inFirstLine).length);
   const select = {
     element, stage, small, pictures, bookmarks, shown: 0,
     show(index) {
@@ -102,7 +106,7 @@ function makeSelect(bookmarks) {
       if (!phone.matches) return;
       bookmarks.style.setProperty("--small-moves", "none");
       bookmarks.classList.remove("is-wrapped");
-      const rest = small.find((link, at) => at !== select.shown && items[at].id);
+      const rest = small.find((link, at) => at !== select.shown && inFirstLine(items[at]));
       bookmarks.classList.toggle("is-wrapped", rest?.offsetWidth > 0 && rest.offsetWidth < 20);
       // Reading a size applies the change before the pictures may move again.
       void bookmarks.offsetHeight;
@@ -297,12 +301,12 @@ addEventListener("scroll", update, { passive: true });
 const fit = () => { pageSelect.fit(); menuSelect.fit(); };
 addEventListener("resize", () => { sizePictures(); update(); fit(); }, { passive: true });
 
-// On a phone the large picture changes by itself, once through the projects, until the first touch
+// On a phone the large picture changes by itself, once through the current projects, until the first touch
 // or key. It never does for visitors who ask for less motion.
 let touchedAt = 0;
 const turning = setInterval(() => {
   if (!phone.matches || lessMotion.matches || document.hidden || openId) return;
-  const next = items[pageSelect.shown + 1]?.id ? pageSelect.shown + 1 : 0;
+  const next = inFirstLine(items[pageSelect.shown + 1]) ? pageSelect.shown + 1 : 0;
   if (!pageSelect.pictures[next].complete) return;
   pageSelect.show(next);
   if (next === 0) clearInterval(turning);

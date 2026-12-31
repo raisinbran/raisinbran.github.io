@@ -299,6 +299,10 @@
     transition: flex-grow .35s ease, margin .35s ease, box-shadow .35s ease, transform .35s ease;
   }
 
+  .bookmarks-animate .bookmarks-archive {
+    transition: flex-grow .35s ease;
+  }
+
   .bookmarks-animate .bookmark img {
     transition: filter .35s ease, transform .35s ease;
   }
@@ -494,6 +498,20 @@
     flex-grow: 2;
     margin: 0 -4px;
     box-shadow: 0 2px 10px rgba(10, 18, 23, .35);
+  }
+
+  /* An archive bookmark opens as wide as any other, so its group takes that much more of the row. */
+  .has-bookmarks .bookmarks-archive:has([aria-current]) {
+    flex-grow: calc((var(--archive-count, 2) - 1) * var(--archive-share) + 2);
+  }
+
+  .has-bookmarks .bookmark--archive[aria-current] {
+    flex-grow: calc(2 / var(--archive-share));
+  }
+
+  /* The last one has no neighbour to overlap, and stays within the page's edge. */
+  .has-bookmarks .bookmark--archive[aria-current]:last-child {
+    margin-right: 0;
   }
 }
 
@@ -733,7 +751,7 @@
     font-weight: 600;
   }
 
-  /* Only where the project opens below: the other bookmarks lead to pages of their own. */
+  /* Only where the project opens below: Photography has a page of its own. */
   .bookmark-stage.opens-below .bookmark-stage-open::after,
   .bookmark-line-title::after {
     content: "";

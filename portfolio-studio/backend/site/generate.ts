@@ -166,7 +166,7 @@ function bookmark(
   );
 }
 
-/** Main projects in list order, the first twice as wide, then Photography and the archive group. */
+/** Main projects in list order, then Photography and the archive group. Each project opens below. */
 function bookmarkRow(
   block: ProjectsBlock,
   photography: Catalogs["photography"],
@@ -177,10 +177,10 @@ function bookmarkRow(
   const shown = listed("main");
   const archived = listed("archive");
   const photo = photography.photos.find((each) => each.visible);
-  const projectBookmark = (project: Project, kind: string, page: string) =>
+  const projectBookmark = (project: Project, kind: string) =>
     bookmark(
       kind,
-      `${page}#${project.id}`,
+      `#${project.id}`,
       project.bookmark?.image || project.cover,
       project.bookmark?.position || project.coverPosition,
       project.bookmark?.title || project.title,
@@ -189,7 +189,7 @@ function bookmarkRow(
     );
   return [
     `<nav class="bookmarks" aria-label="Projects">`,
-    ...shown.map((project) => projectBookmark(project, "", "engineeringdesign.html")),
+    ...shown.map((project) => projectBookmark(project, "")),
     ...(block.photography
       ? [
           bookmark(
@@ -209,9 +209,7 @@ function bookmarkRow(
           `<div class="bookmarks-archive" role="group" aria-label="${escapeAttribute(block.archiveTitle)}" style="--archive-count:${archived.length}">`,
           `<span class="bookmarks-archive-title" aria-hidden="true">${escapeText(block.archiveTitle)}</span>`,
           `<div class="bookmarks-archive-row">`,
-          ...archived.map((project) =>
-            projectBookmark(project, " bookmark--archive", "creativedesign.html"),
-          ),
+          ...archived.map((project) => projectBookmark(project, " bookmark--archive")),
           `</div>`,
           `</div>`,
         ]
@@ -219,7 +217,9 @@ function bookmarkRow(
     `</nav>`,
     // js/projects.js lays out the galleries and videos; the first project starts open.
     `<div id="pilot-projects" class="bookmark-projects">`,
-    ...shown.map((project, at) => projectMarkup({ ...project, expanded: at === 0 })),
+    ...[...shown, ...archived].map((project, at) =>
+      projectMarkup({ ...project, expanded: at === 0 }),
+    ),
     `</div>`,
   ];
 }

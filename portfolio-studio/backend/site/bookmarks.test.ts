@@ -1,3 +1,6 @@
+import { createReadStream, existsSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { _electron as electron } from "playwright";
 import { describe, expect, it } from "vitest";
@@ -70,6 +73,98 @@ describe("project bookmarks on the Home page", () => {
       expect(page.url()).not.toContain("#");
     } finally {
       await browser.close();
+    }
+  }, 60_000);
+
+  // The archive is part of the same page: its projects may not look or act like a page of their own.
+  it.each([
+    { width: 820, height: 1180 },
+    { width: 1440, height: 900 },
+  ])(
+    "opens an archive project like any other on a $width px wide screen",
+    async (size) => {
+      const browser = await openHome();
+      try {
+        const page = await browser.firstWindow();
+        await page.setViewportSize(size);
+        await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
+        const row = page.locator(".bookmarks--page");
+        const look = async (link: ReturnType<typeof row.locator>) => {
+          const id = (await link.getAttribute("href"))!.slice(1);
+          await link.click();
+          await settled(() =>
+            page
+              .locator("#pilot-projects details[open]")
+              .evaluateAll((all) => all.map((one) => one.id)),
+          ).toEqual([id]);
+          expect(page.url()).toContain(`index.html#${id}`);
+          // The bookmark takes a third of a second to grow.
+          await page.waitForTimeout(600);
+          return page.evaluate((open) => {
+            const box = (element: Element) => element.getBoundingClientRect();
+            const bookmark = box(document.querySelector(".bookmarks--page [aria-current]")!);
+            const body = box(document.getElementById(open)!.querySelector(".project-body")!);
+            const { left, width, top } = body;
+            return {
+              bookmark: { width: bookmark.width, bottom: bookmark.bottom },
+              project: { left, width, top },
+            };
+          }, id);
+        };
+        const current = await look(row.locator("a.bookmark:not(.bookmark--logo)").first());
+        for (const link of await row.locator("a.bookmark--archive").all()) {
+          const archived = await look(link);
+          expect(archived.project).toEqual(current.project);
+          expect(archived.bookmark.bottom).toBeCloseTo(current.bookmark.bottom, 0);
+          expect(archived.bookmark.width / current.bookmark.width).toBeGreaterThan(0.95);
+          expect(archived.bookmark.width / current.bookmark.width).toBeLessThan(1.05);
+        }
+      } finally {
+        await browser.close();
+      }
+    },
+    60_000,
+  );
+
+  // Links to these pages are out in the world, and Studio can move a project between them.
+  it("leads the old project pages to the same project on the main page", async () => {
+    const server = createServer((request, response) => {
+      const { pathname } = new URL(request.url!, "http://localhost");
+      const file = path.join(
+        repositoryDir,
+        decodeURIComponent(pathname).replace(/\/$/, "/index.html"),
+      );
+      if (!existsSync(file)) return void response.writeHead(404).end();
+      const type = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript" };
+      response.setHeader(
+        "Content-Type",
+        type[path.extname(file) as keyof typeof type] ?? "application/octet-stream",
+      );
+      createReadStream(file).pipe(response);
+    });
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+    const site = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
+    const browser = await openHome();
+    try {
+      const page = await browser.firstWindow();
+      const open = () =>
+        page.locator("details[open]").evaluateAll((items) => items.map((item) => item.id));
+      for (const [address, id] of [
+        ["engineeringdesign.html#collapseBolt", "collapseBolt"],
+        ["creativedesign.html#collapseID", "collapseID"],
+        // A project that has moved since the link was made.
+        ["engineeringdesign.html#collapseArt", "collapseArt"],
+        ["creativedesign.html", ""],
+      ]) {
+        await page.goto("about:blank");
+        await page.goto(site + address).catch(() => undefined);
+        await settled(() => page.url()).toBe(site + (id && `#${id}`));
+        await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
+        await settled(open).toEqual(id ? [id] : []);
+      }
+    } finally {
+      await browser.close();
+      server.close();
     }
   }, 60_000);
 
@@ -220,7 +315,7 @@ describe("project bookmarks on the Home page", () => {
         await page.waitForFunction(() => !document.querySelector(".is-moving"));
         const end = await menu.evaluate((element) => element.getBoundingClientRect().bottom);
         expect(end).toBeLessThan(height);
-        for (const link of ["photography.html", "creativedesign.html"])
+        for (const link of ["photography.html", "#collapseArt"])
           expect(await menu.locator(`a.bookmark[href^="${link}"]`).first().isVisible()).toBe(true);
         expect(await place()).toBe(before);
         await page.keyboard.press("Escape");
@@ -362,7 +457,7 @@ describe("project bookmarks on the Home page", () => {
               copy.id = `${id}-more`;
               project.after(copy);
               const more = link.cloneNode(true) as HTMLElement;
-              more.setAttribute("href", `engineeringdesign.html#${id}-more`);
+              more.setAttribute("href", `#${id}-more`);
               document.querySelector(".bookmark--photography")!.before(more);
             }
           });
@@ -426,7 +521,7 @@ describe("project bookmarks on the Home page", () => {
     try {
       const page = await browser.firstWindow();
       await page.setViewportSize({ width: 320, height: 640 });
-      await page.route("**/bookmarks.js", (route) => route.abort());
+      await page.route("**/bookmarks.js*", (route) => route.abort());
       await page.reload();
       const links = page.locator(".bookmarks a.bookmark");
       expect(await links.count()).toBe(10);
@@ -456,7 +551,7 @@ describe("project bookmarks on the Home page", () => {
         const page = await browser.firstWindow();
         await page.setViewportSize({ width, height: 700 });
         await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
-        const links = page.locator(".bookmarks--page a.bookmark[href^='engineeringdesign']");
+        const links = page.locator(".bookmarks--page a.bookmark[href^='#']");
         const ids = await links.evaluateAll((all) =>
           all.map((link) => link.getAttribute("href")!.split("#")[1]),
         );
@@ -486,7 +581,7 @@ describe("project bookmarks on the Home page", () => {
       const page = await browser.firstWindow();
       await page.setViewportSize({ width: 390, height: 844 });
       await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
-      const projects = page.locator(".bookmarks--page a.bookmark[href^='engineeringdesign']");
+      const projects = page.locator(".bookmarks--page a.bookmark[href^='#']");
       for (let at = 0; at < (await projects.count()); at++) {
         await page.evaluate(() => (location.hash = ""));
         await page.locator(".bookmark-bar-logo").evaluate((logo) => (logo as HTMLElement).click());
@@ -557,6 +652,9 @@ describe("project bookmarks on the Home page", () => {
         await settled(() => room(row)).toBeGreaterThan(1);
 
         await row.locator("a.bookmark:not(.bookmark--logo)").nth(1).click();
+        await settled(() => room(row)).toBeGreaterThan(1);
+        // An open archive bookmark leaves the others the least room.
+        await row.locator("a.bookmark--archive").last().click();
         await settled(() => room(row)).toBeGreaterThan(1);
         await page.evaluate(() => scrollBy(0, 700));
         const bar = page.locator(".bookmark-bar");

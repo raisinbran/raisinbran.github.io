@@ -101,8 +101,12 @@ describe("homePage", () => {
     });
 
     expect([...html.matchAll(/href="([^"]+)"/g)].map((match) => match[1])).toEqual([
-      "engineeringdesign.html#new",
-      "creativedesign.html#old",
+      "#new",
+      "#old",
+    ]);
+    expect([...html.matchAll(/<details[^>]* id="([^"]+)"/g)].map((match) => match[1])).toEqual([
+      "new",
+      "old",
     ]);
     expect(html).toContain("new<small>Caltrain</small>");
     // No icon chosen: never a blank, but the one for the kind of work.

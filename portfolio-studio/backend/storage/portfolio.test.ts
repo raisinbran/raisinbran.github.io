@@ -88,6 +88,10 @@ describe("savePortfolio", () => {
           '<span class="caption-main">Deering Library</span>',
           '<span class="caption-main">Deering Library, Evanston</span>',
         ],
+        "index.html": [
+          '<span class="caption-main">Deering Library</span>',
+          '<span class="caption-main">Deering Library, Evanston</span>',
+        ],
       },
     },
   ])("changes only the edited sections ($name)", async ({ edit, changes }) => {
