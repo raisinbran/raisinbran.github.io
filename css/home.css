@@ -548,13 +548,14 @@
   }
 }
 
-/* The page is as white as the bar, so a line in the bookmarks' own gray and a soft shadow set the bar
-   apart, over text and photos alike. Its open bookmark stays clear of the line. The large shadow is
-   spread by its own blur, so that it doesn't thin out at the sides of the window. */
+/* The page is as white as the bar, so a thin line and a soft shadow set the bar apart, over text and
+   photos alike. The line is the bookmarks' edge color on white, but solid: a see-through one would
+   darken over the shadow. The open bookmark stays clear of it. The large shadow is spread by its own
+   blur, so that it doesn't thin out at the sides of the window. */
 @media (min-width: 721px) and (min-height: 501px) {
   .bookmark-bar {
     box-shadow:
-      0 1px 0 rgba(10, 18, 23, .6),
+      0 1px 0 #6c7174,
       0 3px 6px rgba(10, 18, 23, .16),
       0 -20px 32px 32px rgba(10, 18, 23, .34);
   }
