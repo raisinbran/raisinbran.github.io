@@ -151,6 +151,7 @@
         "last": 2016
       },
       "bookmark": {
+        "position": "40% 55%",
         "icon": "peeler"
       },
       "coverSize": "125%",
@@ -361,6 +362,7 @@
         "last": 2015
       },
       "bookmark": {
+        "position": "42% 55%",
         "icon": "mask"
       },
       "coverSize": "100%",
@@ -483,6 +485,7 @@
       "cover": "images/HCPD/13410515_10154350748446414_1352083497_o.jpg",
       "coverPosition": "0% 35%",
       "bookmark": {
+        "position": "25% 35%",
         "icon": "clip"
       },
       "coverSize": "100%",

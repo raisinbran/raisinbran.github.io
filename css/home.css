@@ -115,8 +115,7 @@
 /* A thin gray edge inside every picture, on phones too, so that a white one does not run into the
    page. The logo bookmark has its own. */
 .has-bookmarks .bookmark:not(.bookmark--logo)::after,
-.bookmark-stage::after,
-.bookmark-line-part::after {
+.bookmark-stage::after {
   content: "";
   position: absolute;
   z-index: 3;
@@ -314,31 +313,67 @@
   scroll-margin-top: 0;
 }
 
-/* Nothing open, as on first load: a wider, taller row. */
+/* On a computer or tablet the row keeps one width, a little wider than a project, and only its height
+   changes: with nothing open it fills the window down to the footer, and never makes it scroll. */
 @media (min-width: 721px) and (min-height: 501px) {
-  .has-bookmarks .bookmarks--home {
-    width: min(1600px, 100vw - 48px);
-    margin-left: calc(50% - min(800px, 50vw - 24px));
+  .has-bookmarks {
+    --row-width: min(1220px, 100vw - 48px);
+    /* A closed bookmark with a project open. The open one is 1.129 times as tall. */
+    --row-height: clamp(184px, 29svh, 232px);
+    --open-height: calc(var(--row-height) * 1.129);
+    --name-height: clamp(40px, 6.2svh, 56px);
+    --page-footer: 56px;
   }
-}
 
-/* The logo bookmark has the name, so the heading above the row is for screen readers only.
-   The line that is left, and the footer, share the row's edges. */
-@media (min-width: 721px) and (min-height: 501px) {
-  .has-bookmarks .site-section-intro > h1 {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+  html.has-bookmarks body {
+    min-height: 100svh;
+  }
+
+  .has-bookmarks .bookmark-select {
+    width: var(--row-width);
+    margin-left: calc(50% - var(--row-width) / 2);
+  }
+
+  /* The name stands above the row, and the line about the work beside it on first load only. */
+  html.has-bookmarks body .site-section-intro,
+  html.has-bookmarks body .footer-2026 .footer-2026-inner {
+    width: var(--row-width);
+    max-width: none;
+    padding-inline: 0;
+  }
+
+  html.has-bookmarks body .site-section-intro {
+    display: flex;
+    gap: 26px;
+    align-items: baseline;
+    height: var(--name-height);
+    margin-block: 20px 14px;
+  }
+
+  html.has-bookmarks body .site-section-intro > h1 {
+    margin: 0;
+    font-size: calc(var(--name-height) * .86);
     white-space: nowrap;
   }
 
-  html.has-bookmarks:not(.has-open-project) body .site-section-intro,
-  html.has-bookmarks:not(.has-open-project) body .footer-2026 .footer-2026-inner {
-    width: min(1600px, 100vw - 48px);
-    max-width: none;
-    padding-inline: 0;
+  html.has-bookmarks body .site-section-intro > .site-section-description {
+    font-size: clamp(15px, 2.1vw, 19px);
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+
+  html.has-open-project body .site-section-intro > .site-section-description {
+    display: none;
+  }
+
+  html.has-bookmarks body .footer-2026 {
+    box-sizing: border-box;
+    height: var(--page-footer);
+  }
+
+  html.has-bookmarks body .footer-2026 .footer-2026-inner {
+    height: 100%;
+    padding-block: 0;
   }
 }
 
@@ -376,7 +411,7 @@
   display: none;
 }
 
-/* On phones the logo is beside the name, then in the line. */
+/* On phones the logo is beside the name, then beside the bookmarks. */
 @media (max-width: 720px), (max-height: 500px) {
   .has-bookmarks .bookmark.bookmark--logo {
     display: none;
@@ -395,6 +430,16 @@
     margin-left: -4px;
   }
 
+  /* The project starts at the top of the screen, and the name stays for screen readers. */
+  html.has-open-project body .site-section-intro:has(.home-logo) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
   .has-open-project .home-logo {
     display: none;
   }
@@ -405,7 +450,6 @@
     height: 40px;
   }
 
-  /* The same size in the open menu's bar: this screen and that one read as the same place. */
   html body .site-section-intro > .home-logo ~ h1 {
     margin: 0;
     font-size: 24px;
@@ -417,30 +461,71 @@
   }
 }
 
-/* A project open makes the row 232 px tall, the open bookmark 262. */
 @media (min-width: 721px) and (min-height: 501px) {
-
   .has-bookmarks .bookmarks--page {
-    height: 271px;
+    height: calc(var(--open-height) + 9px);
   }
 
   .has-bookmarks .bookmarks--page .bookmark:not([aria-current]) {
-    margin-bottom: 30px;
+    margin-bottom: calc(var(--open-height) - var(--row-height));
   }
 
   .has-bookmarks .bookmarks--page.bookmarks--home {
-    height: 429px;
+    height: calc(100svh - 34px - var(--name-height) - 22px - var(--page-footer));
+    margin-bottom: 22px;
+    padding-bottom: 0;
   }
 
   .has-bookmarks .bookmarks--home .bookmark:not([aria-current]) {
     margin-bottom: 0;
   }
-}
 
-/* With a project open, hover scales a closed bookmark from 232 px to the open one's 262. */
-@media (min-width: 721px) and (min-height: 501px) {
+  /* The large name is right above. */
+  .bookmarks--page .bookmark-name {
+    display: none;
+  }
+
+  /* With a project open, hover scales a closed bookmark to the open one's height. */
   .has-bookmarks .bookmarks--page:not(.bookmarks--home) .bookmark {
     --hover-scale: 1.129;
+  }
+
+  /* The row is far taller at home than any title is long, so a sideways one leaves the rest of its
+     picture without a shade. The text is turned half way round, and the shade with it. */
+  .bookmarks--home .bookmark-text {
+    background: linear-gradient(180deg, rgba(10, 18, 23, .72), rgba(10, 18, 23, .62) 340px, rgba(10, 18, 23, 0) 460px);
+  }
+
+  /* A title is level wherever its longest word fits, and Photography's where the projects' are. */
+  @container (min-width: 96px) {
+    .bookmarks--home .bookmark:not(.bookmark--photography) .bookmark-text {
+      inset: auto 0 0;
+      justify-content: flex-end;
+      writing-mode: horizontal-tb;
+      transform: none;
+      padding: 40px 5px 14px;
+      background: linear-gradient(0deg, rgba(10, 18, 23, .82), rgba(10, 18, 23, .66) calc(100% - 40px), rgba(10, 18, 23, 0));
+      font-size: clamp(13px, 13.5cqw, 17px);
+    }
+  }
+
+  @container (min-width: 144px) {
+    .bookmarks--home .bookmark--photography .bookmark-text {
+      inset: auto 0 0;
+      justify-content: flex-end;
+      writing-mode: horizontal-tb;
+      transform: none;
+      padding: 40px 5px 14px;
+      background: linear-gradient(0deg, rgba(10, 18, 23, .82), rgba(10, 18, 23, .66) calc(100% - 40px), rgba(10, 18, 23, 0));
+      font-size: clamp(13px, 9cqw, 17px);
+      text-align: center;
+    }
+  }
+}
+
+@media (min-width: 721px) and (min-height: 501px) and (prefers-reduced-motion: no-preference) {
+  .bookmarks-animate .bookmarks--page {
+    transition: height .4s ease;
   }
 }
 
@@ -527,9 +612,7 @@
   display: none;
 }
 
-.bookmark-bar > button,
-.bookmark-bar-name,
-.bookmark-bar-logo,
+.bookmark-select-logo,
 .bookmark-stage {
   display: none;
 }
@@ -608,22 +691,22 @@
 
 /* A hovered bookmark scales as a whole, so its picture grows exactly as much as it does. */
 @media (min-width: 721px) and (min-height: 501px) and (hover: hover) {
-  .has-bookmarks .bookmark:not([aria-current], .bookmark--logo):hover {
+  .has-bookmarks .bookmark:not([aria-current]):hover {
     z-index: 1;
-    transform: scale(var(--hover-scale, 1.02));
+    transform: scale(var(--hover-scale, 1.03));
   }
 }
 
 /* Under the pointer or keyboard focus the bar grows over the page to the row's own size with a
-   project open: 232 px, the open bookmark 262. A choice settles it back, so the project shows. */
+   project open: the open bookmark is as tall as there. A choice settles it back, so the project shows. */
 @media (min-width: 721px) and (min-height: 501px) {
   .bookmark-bar:not(.is-settled) .bookmarks:is(:hover, :has(:focus-visible)) {
-    height: 282px;
+    height: calc(var(--open-height) + 20px);
   }
 
   .has-open-project .bookmark-bar:not(.is-settled) .bookmarks:is(:hover, :has(:focus-visible)) .bookmark:not([aria-current]) {
     --hover-scale: 1.129;
-    margin-bottom: 30px;
+    margin-bottom: calc(var(--open-height) - var(--row-height));
   }
 }
 
@@ -676,19 +759,11 @@
   }
 }
 
-/* The page stays put under the open menu. Not with a mouse, where the scroll bar would come and go. */
-@media (hover: none) and (max-width: 720px), (hover: none) and (max-height: 500px) {
-  html:has(.bookmark-bar.is-open) {
-    overflow: hidden;
-  }
-}
-
 /* Phones and short screens: one large picture over a row of small ones, as on a character select
    screen. The small ones choose what the large one shows, and the large one opens it. */
 @media (max-width: 720px), (max-height: 500px) {
   .has-bookmarks {
     --site-shell-gutter: 12px;
-    --line-height: 40px;
   }
 
   .bookmark-select {
@@ -769,8 +844,7 @@
   }
 
   /* Only where the project opens below: Photography has a page of its own. */
-  .bookmark-stage.opens-below .bookmark-stage-open::after,
-  .bookmark-line-title::after {
+  .bookmark-stage.opens-below .bookmark-stage-open::after {
     content: "";
     display: inline-block;
     flex: none;
@@ -932,34 +1006,72 @@
     flex-basis: calc(var(--one-share) * (var(--archive-count, 2) - 1 + var(--shown-share)) + (var(--archive-count, 2) - 1) * 4px);
   }
 
-  /* With a project open, its bookmark stays at the top of the screen between slivers of the others. */
-  .has-bookmarks .bookmark-select:has(> .bookmarks--page:not(.bookmarks--home)) {
+  /* With a project open the bookmarks stay, lower, at the bottom of the screen beside the logo. One
+     tap opens another project. */
+  .has-open-project .bookmark-select {
+    --small-height: 52px;
+    --small-rise: 8px;
+
+    position: fixed;
+    z-index: 1040;
+    inset: auto 0 0;
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+    padding: 4px var(--site-shell-gutter) max(8px, env(safe-area-inset-bottom));
+    background: #cfd9df;
+    box-shadow: 0 -2px 10px rgba(10, 18, 23, .35);
+  }
+
+  .has-open-project .bookmark-select > .bookmark-stage {
     display: none;
   }
 
-  .bookmark-bar:not([hidden]) {
-    position: sticky;
-    display: flex;
-    gap: 8px;
-    /* The space below is the script's scroll margin, so a choice puts the line right at the top. */
-    margin: 0 calc(-1 * var(--site-shell-gutter)) 8px;
-    padding: 5px var(--site-shell-gutter);
-    border: 0;
-    background: #cfd9df;
-    box-shadow: 0 2px 10px rgba(10, 18, 23, .35);
+  .has-open-project .bookmark-select > .bookmarks {
+    flex: 1;
+    flex-wrap: nowrap;
+    min-width: 0;
+    margin: 0;
+    /* More projects than fit scroll sideways, with room for the shadows. */
+    padding-inline: 4px;
+    margin-inline: -4px;
+    overflow: auto hidden;
+    scrollbar-width: none;
+    touch-action: auto;
   }
 
-  .bookmark-bar-logo {
+  .has-open-project .bookmark-select .bookmark {
+    --narrowest: 18px;
+    min-width: var(--narrowest);
+  }
+
+  .has-open-project .bookmark-select .bookmark--photography {
+    min-width: calc(var(--narrowest) * var(--photography-share));
+  }
+
+  .has-open-project .bookmark-select .bookmarks-archive {
+    min-width: auto;
+  }
+
+  .has-open-project .bookmark-select .bookmark::before {
+    height: 28px;
+  }
+
+  .has-open-project .bookmark-select .bookmark-icon {
+    bottom: 5px;
+  }
+
+  .has-open-project .bookmark-select-logo {
     display: grid;
     flex: none;
     place-items: center;
     width: 38px;
-    height: var(--line-height);
+    height: 52px;
     background: #e9eef1;
     box-shadow: inset 0 0 0 1.5px #8fa1ab;
   }
 
-  .bookmark-bar-logo img {
+  .bookmark-select-logo img {
     /* The grape as large as beside the name at home: the picture's empty rim may overlap the box. */
     width: 40px;
     max-width: none;
@@ -967,189 +1079,27 @@
     transform: translate(3.1%, 1.2%);
   }
 
-  .bookmark-bar > .bookmark-line {
-    display: flex;
-    flex: 1;
-    gap: 2px;
-    min-width: 0;
-    height: var(--line-height);
-    padding: 0;
-    border: 0;
-    color: #fff;
-    background: none;
-    font: 400 clamp(12px, 3.4vw, 13px) / 1.2 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    text-align: left;
-    cursor: pointer;
+  /* The page ends, and a focused link stops, clear of the bookmarks. */
+  .has-open-project .footer-2026 {
+    padding-bottom: calc(72px + env(safe-area-inset-bottom));
   }
 
-  /* A touch on the bar's own edge counts too. */
-  .bookmark-line,
-  .bookmark-bar-logo {
-    position: relative;
+  html.has-open-project {
+    scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom));
   }
 
-  .bookmark-line::before,
-  .bookmark-bar-logo::before {
-    content: "";
-    position: absolute;
-    inset: -5px -4px;
+  /* Its bookmark shows no title on a phone. */
+  .has-bookmarks .bookmark-projects details {
+    scroll-margin-top: 60px;
   }
 
-  .bookmark-line-part {
-    position: relative;
-    flex: 0 1 11px;
-    align-self: stretch;
-    overflow: hidden;
-    background: #24333c;
-  }
-
-  .bookmark-line-part.is-photography {
-    flex-basis: 16.5px;
-  }
-
-  .bookmark-line-part img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .bookmark-line-part:not(.is-open) img {
-    filter: grayscale(1) brightness(.9);
-  }
-
-  .bookmark-line-part.is-open {
-    z-index: 1;
-    /* Wide enough for the longest title in two lines, on the narrowest phone too. */
-    flex: 1 0 max(56%, 170px);
-    margin: -2px 0 -3px;
-    box-shadow: 0 3px 9px rgba(10, 18, 23, .5);
-  }
-
-  .bookmark-line-title {
-    position: absolute;
-    z-index: 1;
-    inset: 0;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0 5px 0 7px;
-    background: rgba(10, 18, 23, .62);
-  }
-
-  .bookmark-line-title::after {
-    margin-left: 5px;
-  }
-
-  /* The menu's bookmarks take the place of the line's, so the bar shows the name instead, as on
-     first load. The line keeps its room: the bar's height never changes. */
-  .bookmark-bar:is(.is-open, .is-closing) > .bookmark-line {
-    opacity: 0;
-  }
-
-  .bookmark-bar:is(.is-open, .is-closing) .bookmark-bar-name {
-    position: absolute;
-    z-index: 1;
-    top: -5px;
-    left: calc(100% + 8px);
+  .bookmark-projects[data-title]:not([data-title=""])::before {
+    content: attr(data-title);
     display: block;
-    color: #1f2a30;
-    font: 300 24px / calc(var(--line-height) + 10px) Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    letter-spacing: -.03em;
-    white-space: nowrap;
-  }
-
-  .bookmark-bar.is-open > .bookmark-menu-close {
-    position: absolute;
-    z-index: 1;
-    top: 0;
-    right: calc(var(--site-shell-gutter) - 12px);
-    display: block;
-    width: 44px;
-    height: calc(var(--line-height) + 10px);
-    padding: 0;
-    border: 0;
-    background: none;
-    color: #1f2a30;
-    cursor: pointer;
-  }
-
-  .bookmark-menu-close::before,
-  .bookmark-menu-close::after {
-    content: "";
-    position: absolute;
-    top: calc(50% - 1px);
-    left: 13px;
-    width: 20px;
-    height: 2px;
-    background: currentColor;
-    transform: rotate(45deg);
-  }
-
-  .bookmark-menu-close::after {
-    transform: rotate(-45deg);
-  }
-
-  /* The sticky line is always in view: without this, keyboard focus on it scrolls the page
-     to clear the scroll padding the line itself caused. */
-  .bookmark-bar :is(button, a) {
-    scroll-margin-top: -100vh;
-  }
-
-  /* The menu is the same screen, smaller, over a dimmed page. */
-  .bookmark-bar:is(.is-open, .is-closing)::before {
-    content: "";
-    position: fixed;
-    z-index: -2;
-    inset: 0;
-    background: rgba(10, 18, 23, .66);
-  }
-
-  .bookmark-bar:is(.is-open, .is-closing)::after {
-    content: "";
-    position: absolute;
-    z-index: -2;
-    inset: 0;
-    background: #cfd9df;
-  }
-
-  .bookmark-bar .bookmark-select {
-    --small-height: 88px;
-    --stage-height: clamp(130px, var(--list-room, 460px) - 150px - var(--second-line), 300px);
-
-    position: absolute;
-    z-index: -1;
-    inset: 100% 0 auto;
-    display: none;
-    max-height: var(--list-room, 70vh);
-    box-sizing: border-box;
-    padding: 6px var(--site-shell-gutter) 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    background: linear-gradient(#cfd9df, #cfd9df) 0 0 / 100% 100% no-repeat;
-    box-shadow: 0 14px 30px rgba(10, 18, 23, .5);
-  }
-
-  .bookmark-bar .bookmark-select:has(.is-wrapped) {
-    --small-height: 72px;
-  }
-
-  .has-bookmarks .bookmark-bar .bookmarks {
-    min-height: 0;
-    margin-bottom: 12px;
-  }
-
-  .bookmark-bar:is(.is-open, .is-closing) .bookmark-select {
-    display: block;
-  }
-
-  /* On its way from and to the line the pictures cross the menu's upper edge. */
-  .bookmark-bar.is-moving .bookmark-select {
-    overflow: visible;
-    /* Not past the screen's side, which would make the page scroll sideways. */
-    overflow-x: clip;
-    pointer-events: none;
+    margin-top: 16px;
+    color: #55636a;
+    font-size: 14px;
+    line-height: 1.4;
   }
 
   /* The project needs no box of its own under the line. */
@@ -1159,16 +1109,12 @@
   }
 
   .has-bookmarks .bookmark-projects .project-body {
-    padding: 22px 0 30px;
+    padding: 6px 0 30px;
   }
 }
 
 /* Held sideways there is width to spare and no height: the small pictures stand beside the large one. */
 @media (max-height: 500px) and (min-width: 560px) {
-  .has-bookmarks {
-    --line-height: 36px;
-  }
-
   .bookmark-select {
     --stage-height: clamp(150px, 100svh - 166px, 380px);
     --small-height: calc(var(--stage-height) - var(--small-rise));
@@ -1188,19 +1134,6 @@
 
   .bookmark-select:has(.is-wrapped) {
     --small-height: calc(var(--stage-height) - 72px - 2 * var(--small-rise) - 8px);
-  }
-
-  .bookmark-bar .bookmark-select {
-    --stage-height: clamp(130px, var(--list-room, 300px) - 18px, 300px);
-    --small-height: calc(var(--stage-height) - var(--small-rise));
-  }
-
-  .bookmark-bar .bookmark-select:has(.is-wrapped) {
-    --small-height: calc(var(--stage-height) - 72px - 2 * var(--small-rise) - 8px);
-  }
-
-  .bookmark-bar:is(.is-open, .is-closing) .bookmark-select {
-    display: grid;
   }
 
   .bookmark-stage-text {
@@ -1229,5 +1162,65 @@
   .bookmark-stage img.is-shown {
     transform: none;
     transition: opacity .35s, transform 5s linear;
+  }
+}
+
+/* Phones: home and a project change places (js/bookmarks.js). The project slides up over the large
+   picture and down again, with the bookmarks in front all the way. */
+@media (max-width: 720px), (max-height: 500px) {
+  html:is(.is-opening, .is-closing):not(.has-open-project) .bookmarks--page,
+  html:is(.is-opening, .is-closing).has-open-project .bookmark-select {
+    view-transition-name: bookmarks;
+  }
+}
+
+.is-opening .bookmark,
+.is-closing .bookmark {
+  transition: none;
+}
+
+.is-opening::view-transition-group(bookmarks),
+.is-closing::view-transition-group(bookmarks) {
+  animation-duration: .4s;
+  animation-timing-function: cubic-bezier(.3, .8, .3, 1);
+}
+
+/* The bookmarks look as they will from the start, and the project never shows through or below them. */
+.is-opening::view-transition-new(bookmarks),
+.is-closing::view-transition-new(bookmarks) {
+  animation: none;
+}
+
+.is-opening::view-transition-old(bookmarks),
+.is-closing::view-transition-old(bookmarks) {
+  display: none;
+}
+
+.is-opening::view-transition-group(bookmarks) {
+  background: #cfd9df;
+  box-shadow: 0 50px 0 #cfd9df, 0 100px 0 #cfd9df;
+}
+
+.is-closing::view-transition-group(bookmarks) {
+  background: var(--site-canvas, #fff);
+}
+
+.is-opening::view-transition-old(root),
+.is-closing::view-transition-new(root) {
+  animation: none;
+}
+
+.is-opening::view-transition-new(root) {
+  animation: project-rise .4s cubic-bezier(.3, .8, .3, 1) both;
+}
+
+.is-closing::view-transition-old(root) {
+  z-index: 1;
+  animation: project-rise .3s ease-out reverse both;
+}
+
+@keyframes project-rise {
+  from {
+    transform: translateY(100%);
   }
 }
