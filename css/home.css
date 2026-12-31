@@ -511,7 +511,10 @@
 }
 
 .bookmark-bar .bookmarks {
-  height: calc(clamp(160px, 25vh, 210px) + 8px);
+  --resting-height: calc(clamp(160px, 25vh, 210px) + 8px);
+  /* js/bookmarks.js reads this one: it stays put while the height below grows. */
+  min-height: var(--resting-height);
+  height: var(--resting-height);
   margin: 0 auto;
   padding-block: 4px 16px;
   border: 0;
@@ -584,6 +587,26 @@
   .has-bookmarks .bookmark:not([aria-current], .bookmark--logo):hover {
     z-index: 1;
     transform: scale(var(--hover-scale, 1.02));
+  }
+}
+
+/* Under the pointer or keyboard focus the bar grows over the page to the row's own size with a
+   project open: 232 px, the open bookmark 262. A choice settles it back, so the project shows. */
+@media (min-width: 721px) and (min-height: 501px) {
+  .bookmark-bar:not(.is-settled) .bookmarks:is(:hover, :has(:focus-visible)) {
+    height: 282px;
+  }
+
+  .has-open-project .bookmark-bar:not(.is-settled) .bookmarks:is(:hover, :has(:focus-visible)) .bookmark:not([aria-current]) {
+    --hover-scale: 1.129;
+    margin-bottom: 30px;
+  }
+}
+
+/* The short wait keeps the bar still when the pointer only passes over it. */
+@media (min-width: 721px) and (min-height: 501px) and (prefers-reduced-motion: no-preference) {
+  .bookmarks-animate .bookmark-bar .bookmarks {
+    transition: height .35s ease .1s;
   }
 }
 
@@ -1072,6 +1095,7 @@
   }
 
   .has-bookmarks .bookmark-bar .bookmarks {
+    min-height: 0;
     margin-bottom: 12px;
   }
 

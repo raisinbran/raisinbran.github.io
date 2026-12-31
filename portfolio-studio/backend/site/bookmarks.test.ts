@@ -73,6 +73,61 @@ describe("project bookmarks on the Home page", () => {
     }
   }, 60_000);
 
+  // The grown row covers the page, so it must never push the page or hide a project just chosen.
+  it("grows the shortened row under the pointer and settles it after a choice", async () => {
+    const browser = await openHome();
+    try {
+      const page = await browser.firstWindow();
+      await page.setViewportSize({ width: 1200, height: 800 });
+      await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
+      await page.locator(".bookmarks--page a.bookmark:not(.bookmark--logo)").first().click();
+      await page.mouse.move(600, 700);
+      await page.evaluate(() => scrollTo(0, 700));
+      const strip = page.locator(".bookmark-bar .bookmarks");
+      const tall = (part: typeof strip) =>
+        part.evaluate((element) => (element as HTMLElement).offsetHeight);
+      const height = () => tall(strip);
+      const open = strip.locator("[aria-current]");
+      const closed = strip.locator("a.bookmark:not([aria-current], .bookmark--logo)").first();
+      const slow = { timeout: 15_000 };
+      await expect.poll(height, slow).toBe(208);
+      const pageHeight = () => page.evaluate(() => document.documentElement.scrollHeight);
+      const before = await pageHeight();
+
+      // A hand is never quite still. Photos that load late move the page, and Chromium then
+      // forgets a pointer that does not move again.
+      let step = 0;
+      const pointing = async (part: typeof strip) => {
+        await page.mouse.move(600 + (step = 1 - step), 100);
+        return tall(part);
+      };
+      await expect.poll(() => pointing(strip), slow).toBe(282);
+      await expect.poll(() => pointing(open), slow).toBe(262);
+      await expect.poll(() => pointing(closed), slow).toBe(232);
+      expect(await pageHeight()).toBe(before);
+
+      const link = await closed.boundingBox();
+      await page.mouse.click(link!.x + link!.width / 2, 100);
+      await expect.poll(height, slow).toBe(208);
+      const top = await page
+        .locator("#pilot-projects")
+        .evaluate((element) => element.getBoundingClientRect().top);
+      expect(top).toBeGreaterThanOrEqual(208);
+
+      await page.evaluate(() =>
+        addEventListener("pointermove", (event) =>
+          Object.assign(window, { pointerAt: event.clientY }),
+        ),
+      );
+      await page.mouse.move(600, 700);
+      // Two moves within one frame would count as one, and the pointer would never leave.
+      await expect.poll(() => page.evaluate("window.pointerAt"), slow).toBe(700);
+      await expect.poll(() => pointing(strip), slow).toBe(282);
+    } finally {
+      await browser.close();
+    }
+  }, 60_000);
+
   // The small pictures only choose; the large one opens. The menu is the same screen again.
   it.each([
     { name: "upright", width: 390, height: 844 },
