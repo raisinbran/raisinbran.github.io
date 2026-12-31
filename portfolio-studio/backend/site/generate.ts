@@ -1,4 +1,5 @@
 import type { Catalogs } from "../catalogs/schema";
+import { BOOKMARK_ICONS, type BookmarkIcon, defaultIcon } from "../../shared/bookmark-icons";
 import { photoSrc } from "../../shared/library";
 
 type Projects = Catalogs["projects"];
@@ -57,13 +58,24 @@ function projectMarkup(project: Project): string {
     `<span class="project-header-text">${escapeText(project.title)}</span>`,
     `<span class="project-chevron-wrap" aria-hidden="true"><span class="project-chevron"></span></span>`,
     `</summary>`,
-    `<div class="project-body"><h2>${escapeText(project.heading)}</h2>` +
+    `<div class="project-body">` +
+      (project.heading ? `<h2>${escapeText(project.heading)}</h2>` : "") +
       (project.context ? `<p class="lead">${escapeText(project.context)}</p>` : "") +
       `<hr class="project-title-divider">` +
-      (project.bodyHtml ? `<div class="project-prose">${project.bodyHtml}</div>` : "") +
+      (project.bodyHtml ? `<div class="project-prose">${proseHtml(project.bodyHtml)}</div>` : "") +
       `<div class="project-gallery" data-justified-gallery>${figures.join("\n")}</div></div>`,
     `</details>`,
   ].join("\n");
+}
+
+/** Marks the short facts ("Year ▸ 2016") and empty lines, which css/projects.css sets closer on phones. */
+function proseHtml(html: string): string {
+  return html
+    .replace(
+      /<p class="card-text">(?=<strong>[^<]*<\/strong>\s*(?:<br>)?\s*(?:&rtrif;|▸))/g,
+      '<p class="card-text project-fact">',
+    )
+    .replace(/<br>\s*<br>/g, '<br><span class="project-gap"><br></span>');
 }
 
 /** The home page's cards reuse the project banner, as links with a preview in place of the cover. */
@@ -132,12 +144,93 @@ export const archivePage = (page: string, catalog: Projects) =>
   projectsPage(page, "archive", catalog, "archive");
 
 type HomeBlock = Home["blocks"][number];
+type ProjectsBlock = Extract<HomeBlock, { type: "projects" }>;
+
+function bookmark(
+  kind: string,
+  href: string,
+  image: string | undefined,
+  position: string,
+  title: string,
+  text: string,
+  icon: BookmarkIcon,
+): string {
+  return (
+    `<a class="bookmark${kind}" href="${escapeAttribute(href)}">` +
+    (image
+      ? `<img src="${escapeAttribute(image)}" alt="" loading="lazy" decoding="async" style="object-position:${escapeAttribute(position)}">`
+      : "") +
+    `<span class="bookmark-text">${escapeText(title)}` +
+    (text ? `<small>${escapeText(text)}</small>` : "") +
+    `</span><svg class="bookmark-icon" viewBox="0 0 24 24" aria-hidden="true">${BOOKMARK_ICONS[icon]}</svg></a>`
+  );
+}
+
+/** Main projects in list order, the first twice as wide, then Photography and the archive group. */
+function bookmarkRow(
+  block: ProjectsBlock,
+  photography: Catalogs["photography"],
+  projects: Projects,
+): string[] {
+  const listed = (place: Project["place"]) =>
+    projects.projects.filter((project) => project.place === place && project.visible);
+  const shown = listed("main");
+  const archived = listed("archive");
+  const photo = photography.photos.find((each) => each.visible);
+  const projectBookmark = (project: Project, kind: string, page: string) =>
+    bookmark(
+      kind,
+      `${page}#${project.id}`,
+      project.bookmark?.image || project.cover,
+      project.bookmark?.position || project.coverPosition,
+      project.bookmark?.title || project.title,
+      project.bookmark?.text ?? "",
+      project.bookmark?.icon ?? defaultIcon(project.place),
+    );
+  return [
+    `<nav class="bookmarks" aria-label="Projects">`,
+    ...shown.map((project) => projectBookmark(project, "", "engineeringdesign.html")),
+    ...(block.photography
+      ? [
+          bookmark(
+            " bookmark--photography",
+            "photography.html",
+            photo && photoSrc(photo),
+            "50% 50%",
+            "Photography",
+            "",
+            "camera",
+          ),
+        ]
+      : []),
+    ...(archived.length
+      ? [
+          // The count lets css/home.css give each one its share of the row.
+          `<div class="bookmarks-archive" role="group" aria-label="${escapeAttribute(block.archiveTitle)}" style="--archive-count:${archived.length}">`,
+          `<span class="bookmarks-archive-title" aria-hidden="true">${escapeText(block.archiveTitle)}</span>`,
+          `<div class="bookmarks-archive-row">`,
+          ...archived.map((project) =>
+            projectBookmark(project, " bookmark--archive", "creativedesign.html"),
+          ),
+          `</div>`,
+          `</div>`,
+        ]
+      : []),
+    `</nav>`,
+    // js/projects.js lays out the galleries and videos; the first project starts open.
+    `<div id="pilot-projects" class="bookmark-projects">`,
+    ...shown.map((project, at) => projectMarkup({ ...project, expanded: at === 0 })),
+    `</div>`,
+  ];
+}
 
 function homeBlock(
   block: HomeBlock,
   photography: Catalogs["photography"],
   leading: boolean,
+  projects: Projects,
 ): string[] {
+  if (block.type === "projects") return bookmarkRow(block, photography, projects);
   if (block.type === "image")
     return [
       `<figure class="home-hero"><img src="${escapeAttribute(block.src)}" alt="${escapeAttribute(block.alt)}" width="${block.width}" height="${block.height}" style="object-position:${escapeAttribute(block.position)}" ${leading ? 'fetchpriority="high"' : 'loading="lazy" decoding="async"'}></figure>`,
@@ -156,6 +249,7 @@ export function homePage(
   page: string,
   catalog: Home,
   photography: Catalogs["photography"],
+  projects: Projects,
 ): string {
   const intro = catalog.blocks.find((block) => block.type === "intro");
   const header = intro
@@ -172,7 +266,9 @@ export function homePage(
   return replaceRegion(page, "home", "data/home-catalog.json", [
     ...header,
     `<main id="main" class="pilot-main home-main">`,
-    ...catalog.blocks.flatMap((block) => homeBlock(block, photography, block === firstImage)),
+    ...catalog.blocks.flatMap((block) =>
+      homeBlock(block, photography, block === firstImage, projects),
+    ),
     `</main>`,
   ]);
 }

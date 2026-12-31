@@ -73,6 +73,12 @@ export function usesByFile(content: Content): Map<string, Use[]> {
   for (const project of byPage(content)) {
     const page = PLACE_PAGE[project.place];
     add(project.cover, { page, kind: "cover", where: project.title, carriesAlt: false });
+    add(project.bookmark?.image ?? "", {
+      page,
+      kind: "cover",
+      where: project.title,
+      carriesAlt: false,
+    });
     for (const media of project.media) {
       add(media.src, { page, kind: media.kind, where: project.title, carriesAlt: true });
       if (media.poster)
@@ -334,6 +340,9 @@ export function repointUses(catalogs: Catalogs, from: string, to: string): Catal
       projects: catalogs.projects.projects.map((project) => ({
         ...project,
         cover: swap(project.cover),
+        ...(project.bookmark?.image
+          ? { bookmark: { ...project.bookmark, image: swap(project.bookmark.image) } }
+          : {}),
         media: project.media.map((media) => ({
           ...media,
           src: swap(media.src),
