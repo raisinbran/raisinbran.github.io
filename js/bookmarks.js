@@ -64,6 +64,12 @@ const part = (name, ...content) => {
   element.append(...content);
   return element;
 };
+// A large title doesn't end a line inside "Low-Cost".
+const unbroken = text => text.split(/(\S+-\S+)/).map(words => {
+  const element = part("", words);
+  if (words.includes("-")) element.style.whiteSpace = "nowrap";
+  return element;
+});
 
 // The large picture above the row of bookmarks. It is a link to whatever it shows.
 const stage = document.createElement("a");
@@ -77,6 +83,21 @@ const title = part("bookmark-stage-title");
 const about = part("bookmark-stage-about");
 stage.append(...pictures,
   part("bookmark-stage-text", title, about, part("bookmark-stage-open", "Open")));
+// On phones the large picture stays as a project's first photo, in the size css/home.css gives it.
+// js/projects.js leaves the same photo out of the gallery there, so its caption moves up with it.
+const leads = new Map(rowLinks.flatMap((link, at) => {
+  const project = items[at].id && here(items[at].id);
+  if (!project) return [];
+  const picture = link.querySelector("img").cloneNode();
+  const same = [...project.querySelectorAll(".project-gallery img")].find(photo => photo.src === picture.src);
+  if (same) picture.alt = same.alt;
+  same?.closest("figure").setAttribute("data-lead", "");
+  const lead = part("project-lead", picture, part("project-lead-title", ...unbroken(items[at].title)));
+  const lines = [...same?.closest("figure").querySelectorAll("figcaption > *") ?? []];
+  const caption = part("project-lead-caption", lines.map(line => line.textContent.trim()).filter(Boolean).join(", "));
+  project.querySelector(".project-body").prepend(lead, caption);
+  return [[items[at].id, lead]];
+}));
 const chooser = document.createElement("div");
 chooser.className = "bookmark-select";
 row.replaceWith(chooser);
@@ -91,7 +112,7 @@ function show(index) {
   stage.setAttribute("href", items[index].href);
   stage.classList.toggle("opens-below", !!items[index].id);
   // Spaces keep the three parts apart in what a screen reader says.
-  title.textContent = items[index].title + " ";
+  title.replaceChildren(...unbroken(items[index].title), " ");
   about.textContent = items[index].about + " ";
 }
 // Too many projects for one line of pictures wide enough to touch: a second line. With a project
@@ -109,7 +130,7 @@ function fit() {
 show(0);
 
 // The same condition as the phone layout in css/home.css.
-const phone = matchMedia("(max-width: 720px), (max-height: 500px)");
+const phone = matchMedia("(max-width: 1249px), (max-height: 500px)");
 const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
 if (brand) {
   // On phones the logo is beside the name, and beside the bookmarks with a project open.
@@ -134,6 +155,7 @@ function select(id) {
   const project = here(id);
   const wasOpen = !!openId;
   openId = project ? id : "";
+  widen(null);
   for (const other of mount.querySelectorAll("details.project")) other.open = other === project;
   row.classList.toggle("bookmarks--home", !project);
   document.documentElement.classList.toggle("has-open-project", !!project);
@@ -142,17 +164,8 @@ function select(id) {
     else link.removeAttribute("aria-current");
   }
   const at = items.findIndex(item => project && item.id === id);
-  // The opened bookmark has no title on a phone, so the project shows it there. An archive project's
-  // own heading says the same, so it shows the archive's name.
-  mount.dataset.title = items[at]?.[items[at].isArchive ? "about" : "title"] ?? "";
   if (at >= 0) show(at);
-  if (wasOpen === !!project) return;
-  fit();
-  // The titles turn between level and sideways, too abrupt without a fade.
-  const { classList } = document.documentElement;
-  if (phone.matches || lessMotion.matches || !classList.contains("bookmarks-animate")) return;
-  for (const text of row.querySelectorAll(".bookmark-text"))
-    text.animate([{ opacity: 0 }, { opacity: 0, offset: .4 }, { opacity: 1 }], 400);
+  if (wasOpen !== !!project) fit();
 }
 
 // The site's navigation bar is sticky on some screens; the bookmark bar sits under it.
@@ -173,32 +186,91 @@ function update() {
   document.documentElement.style.scrollPaddingTop =
     navHeight() + (bar.hidden ? 0 : restingHeight()) + 16 + "px";
 }
-// Measures each bookmark at its largest: in the home state, and open in the smaller row.
+// Measures how wide each bookmark gets, and sizes its picture once for its largest frame: wide, in
+// the tall row at home.
 function sizePictures() {
   const originals = [...row.querySelectorAll("a.bookmark")];
   const copies = [...strip.querySelectorAll("a.bookmark")];
-  const home = row.classList.contains("bookmarks--home");
-  const open = originals.find(link => link.hasAttribute("aria-current"));
+  const home = isHome();
+  const open = rowLinks.find(link => link.hasAttribute("aria-current"));
   const animated = document.documentElement.classList.contains("bookmarks-animate");
   document.documentElement.classList.remove("bookmarks-animate");
   open?.removeAttribute("aria-current");
   row.classList.add("bookmarks--home");
-  const sizes = originals.map(link => [link.offsetWidth, link.offsetHeight]);
-  row.classList.remove("bookmarks--home");
-  links[0].setAttribute("aria-current", "true");
-  const openWidth = links[0].offsetWidth;
-  links[0].removeAttribute("aria-current");
+  widen(null);
+  measureShares();
+  const set = (at, name, value) => {
+    for (const element of [originals[at], copies[at]]) element.style.setProperty(name, value + "px");
+  };
+  const least = originals.map(() => Infinity);
+  originals.forEach((link, at) => {
+    widen(link);
+    set(at, "--picture-width", link.offsetWidth);
+    set(at, "--picture-height", link.offsetHeight);
+    originals.forEach((other, index) => least[index] = Math.min(least[index], other.offsetWidth));
+  });
+  least.forEach((width, at) => set(at, "--title-width", width));
+  sizeTitles();
+  widen(null);
   open?.setAttribute("aria-current", "true");
   row.classList.toggle("bookmarks--home", home);
-  originals.forEach((link, index) => {
-    const [width, height] = sizes[index];
-    for (const element of [link, copies[index]]) {
-      element.style.setProperty("--picture-width",
-        (links.includes(link) ? Math.max(width, openWidth) : width) + "px");
-      element.style.setProperty("--picture-height", height + "px");
-    }
-  });
+  // Applied before transitions are back on, so that nothing moves when the window changes its size.
+  void row.offsetWidth;
   if (animated) document.documentElement.classList.add("bookmarks-animate");
+}
+// One size for every level title: the largest, up to 13 px, at which the longest word fits its
+// bookmark. Below 12 px they are all sideways instead.
+const pen = document.createElement("canvas").getContext("2d");
+function sizeTitles() {
+  const level = [...row.querySelectorAll(".bookmark:not(.bookmark--archive) > .bookmark-text")];
+  const { fontFamily, fontWeight } = getComputedStyle(level[0]);
+  pen.font = `${fontWeight} 100px ${fontFamily}`;
+  const size = Math.min(13, ...level.flatMap(text =>
+    text.textContent.match(/[^\s-]+-?/g).map(word =>
+      // The same room beside the title and between its letters as in css/home.css.
+      (parseFloat(text.parentElement.style.getPropertyValue("--title-width")) - 5)
+        / (pen.measureText(word).width / 100 - .015 * word.length))));
+  for (const list of [row, strip]) {
+    list.style.setProperty("--title-size", size + "px");
+    list.classList.toggle("has-sideways-titles", size < 12);
+  }
+}
+// At home the bookmark under the pointer or the keyboard's focus grows to three times its width, and
+// the others give it theirs in proportion. In the gaps the last one stays, so nothing flickers.
+const WIDER = 3;
+const isHome = () => row.classList.contains("bookmarks--home");
+function widen(link) {
+  for (const one of rowLinks) one.classList.toggle("is-wide", one === link);
+}
+row.addEventListener("pointermove", event => {
+  if (event.pointerType !== "mouse" || phone.matches || !isHome()) return;
+  const link = event.target.closest("a.bookmark");
+  if (link) widen(link);
+});
+row.addEventListener("pointerleave", () => widen(null));
+row.addEventListener("focusin", event => {
+  if (event.target.matches(":focus-visible") && !phone.matches && isHome()) widen(event.target);
+});
+row.addEventListener("focusout", () => widen(null));
+// The share of the row that makes a bookmark that wide, from what each has with none of them wide.
+function measureShares() {
+  const copies = [...strip.querySelectorAll("a.bookmark:not(.bookmark--logo)")];
+  const set = (at, find, name, value) => {
+    for (const link of [rowLinks[at], copies[at]]) find(link)?.style.setProperty(name, value);
+  };
+  const grow = element => parseFloat(getComputedStyle(element).flexGrow);
+  const groupOf = link => link.closest(".bookmarks-archive");
+  const shares = rowLinks.map(link =>
+    groupOf(link) ? grow(groupOf(link)) / items.filter(item => item.isArchive).length : grow(link));
+  const all = shares.reduce((sum, share) => sum + share, 0);
+  // Photography, wider to begin with, stops where a project does.
+  const most = WIDER * shares.find((share, at) => inFirstLine(items[at]));
+  shares.forEach((share, at) => {
+    const wide = Math.min(WIDER * share, most);
+    const needed = wide * (all - share) / (all - wide);
+    set(at, link => link, "--wide-share", items[at].isArchive ? needed / share : needed);
+    if (items[at].isArchive) set(at, groupOf, "--wide-group", grow(groupOf(rowLinks[at])) - share + needed);
+  });
 }
 addEventListener("scroll", update, { passive: true });
 addEventListener("resize", () => { sizePictures(); update(); fit(); }, { passive: true });
@@ -284,16 +356,30 @@ chooser.addEventListener("contextmenu", event => {
   if (press?.byTouch && !press.onStage) event.preventDefault();
 });
 
-// Between home and a project, a phone's new page slides over the old one while the bookmarks stay
-// in view, so that nobody loses them. A computer's row changes its height instead, in css/home.css.
-function move(name, change) {
-  const root = document.documentElement;
-  if (!phone.matches || lessMotion.matches || !document.startViewTransition) return change();
-  root.classList.add(name);
-  const moving = document.startViewTransition(change);
-  // Not animated after all, as in a hidden tab: the change itself is made all the same.
-  moving.ready.catch(() => {});
-  moving.finished.finally(() => root.classList.remove(name));
+// Between home and a project on a phone, the large picture becomes the project's first and back, and
+// the bookmarks glide between their two places. A computer's row changes its height, in css/home.css.
+let moves = [];
+function move(change) {
+  if (!phone.matches || lessMotion.matches) return change();
+  for (const one of moves) one.cancel();
+  const picture = () => openId ? leads.get(openId) : stage;
+  const from = picture().getBoundingClientRect();
+  const low = row.getBoundingClientRect().bottom;
+  change();
+  const target = picture();
+  const to = target.getBoundingClientRect();
+  const timing = { duration: 420, easing: "cubic-bezier(.3, .8, .3, 1)" };
+  const isSeen = from.bottom > 0;
+  moves = [
+    target.animate([isSeen
+      ? { height: from.height + "px", width: from.width + "px", transform: `translate(${from.left - to.left}px, ${from.top - to.top}px)` }
+      : { opacity: 0 }, {}], timing),
+    chooser.animate([{ transform: `translateY(${low - row.getBoundingClientRect().bottom}px)` }, {}], timing),
+  ];
+  const others = openId ? [...target.parentElement.children].filter(one => one !== target)
+    : [document.querySelector(".site-section-intro"), document.querySelector(".footer-2026")];
+  for (const one of others)
+    moves.push(one.animate([{ opacity: 0, transform: `translateY(${openId ? from.top - to.top : 0}px)` }, {}], timing));
 }
 
 for (const bookmarks of [chooser, strip]) {
@@ -315,7 +401,7 @@ for (const bookmarks of [chooser, strip]) {
       update();
     };
     if (openId) choose();
-    else move("is-opening", choose);
+    else move(choose);
   });
 }
 
@@ -339,7 +425,7 @@ function goHome(event) {
     scrollTo(0, 0);
     update();
   };
-  if (openId) move("is-closing", leave);
+  if (openId) move(leave);
   else leave();
 }
 for (const home of document.querySelectorAll(
@@ -348,6 +434,8 @@ addEventListener("popstate", fromAddress);
 select(addressId());
 fit();
 sizePictures();
+// The titles are measured again in the page's own font.
+document.fonts.ready.then(sizePictures);
 update();
 // Two frames: the first selection has been drawn before transitions are switched on.
 requestAnimationFrame(() => requestAnimationFrame(() =>

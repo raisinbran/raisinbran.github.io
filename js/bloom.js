@@ -3,7 +3,7 @@
 (() => {
 "use strict";
 const row = document.querySelector(".has-bookmarks .bookmarks");
-if (!row || matchMedia("(prefers-reduced-motion: reduce), (max-width: 720px), (max-height: 500px)").matches) return;
+if (!row || matchMedia("(prefers-reduced-motion: reduce), (max-width: 1249px), (max-height: 500px)").matches) return;
 
 // Positions below are in the approved drawing's own units, a row of 1220 by 262, scaled to the
 // real row, so the light always takes DUR seconds to cross.

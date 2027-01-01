@@ -73,6 +73,8 @@
         "last": 2016
       },
       "bookmark": {
+        "image": "images/Filtran/160803 Ford 6F35 Helical 2.jpg",
+        "position": "44% 40%",
         "icon": "car"
       },
       "coverSize": "145% auto",
@@ -417,6 +419,7 @@
       "cover": "images/Sombrero/20160314_155323.jpg",
       "coverPosition": "50% 26%",
       "bookmark": {
+        "image": "images/Sombrero/20160314_155323_sd.jpg",
         "icon": "hat"
       },
       "coverSize": "100%",
@@ -561,6 +564,7 @@
       "cover": "images/Creative/The Cost v.1.0_th.jpg",
       "coverPosition": "50% 30%",
       "bookmark": {
+        "image": "images/Creative/The Cost v.1.0 sd.jpg",
         "icon": "brush"
       },
       "coverSize": "cover",
