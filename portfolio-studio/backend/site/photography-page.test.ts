@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { _electron as electron, type Page } from "playwright";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { PhotoCatalog } from "../catalogs/schema";
 import { loadPortfolio } from "../storage/portfolio";
 import { homePage } from "./generate";
@@ -81,6 +81,9 @@ const luminance = (color: string) => {
   });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
+
+// Each test starts a browser and loads the real catalog, which takes longer than 5 s on CI runners.
+vi.setConfig({ testTimeout: 60_000 });
 
 describe("Photography on the main page", () => {
   it.each(SIZES)(
@@ -303,7 +306,6 @@ describe("Photography on the main page", () => {
         ).toBe(0);
         expect(await shown()).toEqual(all);
       }),
-    60_000,
   );
 
   it("opens at a time of day that a link names", async () => {
