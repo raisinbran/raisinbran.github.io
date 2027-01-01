@@ -252,60 +252,58 @@ describe("Photography on the main page", () => {
     });
   }, 60_000);
 
-  it.each(SIZES)(
-    "shows each listed photo once, and a tag only its own, at $width px",
-    (size) =>
-      withHome(size, async (page) => {
-        const { catalogs } = await loadPortfolio(repositoryDir);
-        const listed = catalogs.photography.photos.filter((photo) => photo.visible);
-        await open(page);
-        const shown = () =>
-          page.evaluate(() => {
-            const gallery = document.getElementById("photo-gallery")!;
-            const lead = document.querySelector<HTMLElement>("#photography .project-lead");
-            return {
-              files: [...gallery.querySelectorAll<HTMLElement>(".photo-tile")].map(
-                (tile) => tile.dataset.file!,
-              ),
-              hasLead: !!lead?.checkVisibility(),
-              scrolls: document.scrollingElement!.scrollWidth > innerWidth,
-            };
-          });
-        const all = await shown();
-        expect(all.scrolls).toBe(false);
-        expect(all.hasLead).toBe(size.width < 1131);
-        // On a phone the first photo is the large one at the top.
-        expect([...(all.hasLead ? [listed[0].file] : []), ...all.files].sort()).toEqual(
-          listed.map((photo) => photo.file).sort(),
-        );
-        await page.getByRole("button", { name: "Moody" }).click();
-        await settled(() =>
-          page.evaluate(
-            () =>
-              document
-                .getAnimations()
-                .filter((one) => one.effect?.getComputedTiming().iterations !== Infinity).length,
-          ),
-        ).toBe(0);
-        const moody = await shown();
-        expect(moody.files.sort()).toEqual(
-          listed
-            .filter((photo) => photo.tags.includes("Moody"))
-            .map((photo) => photo.file)
-            .sort(),
-        );
-        expect(moody.hasLead).toBe(false);
-        await page.getByRole("button", { name: "All" }).click();
-        await settled(() =>
-          page.evaluate(
-            () =>
-              document
-                .getAnimations()
-                .filter((one) => one.effect?.getComputedTiming().iterations !== Infinity).length,
-          ),
-        ).toBe(0);
-        expect(await shown()).toEqual(all);
-      }),
+  it.each(SIZES)("shows each listed photo once, and a tag only its own, at $width px", (size) =>
+    withHome(size, async (page) => {
+      const { catalogs } = await loadPortfolio(repositoryDir);
+      const listed = catalogs.photography.photos.filter((photo) => photo.visible);
+      await open(page);
+      const shown = () =>
+        page.evaluate(() => {
+          const gallery = document.getElementById("photo-gallery")!;
+          const lead = document.querySelector<HTMLElement>("#photography .project-lead");
+          return {
+            files: [...gallery.querySelectorAll<HTMLElement>(".photo-tile")].map(
+              (tile) => tile.dataset.file!,
+            ),
+            hasLead: !!lead?.checkVisibility(),
+            scrolls: document.scrollingElement!.scrollWidth > innerWidth,
+          };
+        });
+      const all = await shown();
+      expect(all.scrolls).toBe(false);
+      expect(all.hasLead).toBe(size.width < 1131);
+      // On a phone the first photo is the large one at the top.
+      expect([...(all.hasLead ? [listed[0].file] : []), ...all.files].sort()).toEqual(
+        listed.map((photo) => photo.file).sort(),
+      );
+      await page.getByRole("button", { name: "Moody" }).click();
+      await settled(() =>
+        page.evaluate(
+          () =>
+            document
+              .getAnimations()
+              .filter((one) => one.effect?.getComputedTiming().iterations !== Infinity).length,
+        ),
+      ).toBe(0);
+      const moody = await shown();
+      expect(moody.files.sort()).toEqual(
+        listed
+          .filter((photo) => photo.tags.includes("Moody"))
+          .map((photo) => photo.file)
+          .sort(),
+      );
+      expect(moody.hasLead).toBe(false);
+      await page.getByRole("button", { name: "All" }).click();
+      await settled(() =>
+        page.evaluate(
+          () =>
+            document
+              .getAnimations()
+              .filter((one) => one.effect?.getComputedTiming().iterations !== Infinity).length,
+        ),
+      ).toBe(0);
+      expect(await shown()).toEqual(all);
+    }),
   );
 
   it("opens at a time of day that a link names", async () => {
