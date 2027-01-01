@@ -130,7 +130,7 @@ function fit() {
 show(0);
 
 // The same condition as the phone layout in css/home.css.
-const phone = matchMedia("(max-width: 1249px), (max-height: 500px)");
+const phone = matchMedia("(max-width: 1130px), (max-height: 500px)");
 const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
 if (brand) {
   // On phones the logo is beside the name, and beside the bookmarks with a project open.
@@ -208,6 +208,7 @@ function sizePictures() {
     widen(link);
     set(at, "--picture-width", link.offsetWidth);
     set(at, "--picture-height", link.offsetHeight);
+    set(at, "--full-height", link.querySelector(".bookmark-text")?.offsetHeight ?? 0);
     originals.forEach((other, index) => least[index] = Math.min(least[index], other.offsetWidth));
   });
   least.forEach((width, at) => set(at, "--title-width", width));
@@ -219,22 +220,22 @@ function sizePictures() {
   void row.offsetWidth;
   if (animated) document.documentElement.classList.add("bookmarks-animate");
 }
-// One size for every level title: the largest, up to 13 px, at which the longest word fits its
-// bookmark. Below 12 px they are all sideways instead.
+// One size for all short titles: the largest, up to 19 px, at which the longest word fits the
+// narrowest bookmark. A title of several words without a short one gets up to 13 px.
 const pen = document.createElement("canvas").getContext("2d");
 function sizeTitles() {
-  const level = [...row.querySelectorAll(".bookmark:not(.bookmark--archive) > .bookmark-text")];
-  const { fontFamily, fontWeight } = getComputedStyle(level[0]);
+  const shorts = [...row.querySelectorAll(".bookmark-short")];
+  const { fontFamily, fontWeight } = getComputedStyle(shorts[0]);
   pen.font = `${fontWeight} 100px ${fontFamily}`;
-  const size = Math.min(13, ...level.flatMap(text =>
-    text.textContent.match(/[^\s-]+-?/g).map(word =>
-      // The same room beside the title and between its letters as in css/home.css.
-      (parseFloat(text.parentElement.style.getPropertyValue("--title-width")) - 5)
-        / (pen.measureText(word).width / 100 - .015 * word.length))));
-  for (const list of [row, strip]) {
-    list.style.setProperty("--title-size", size + "px");
-    list.classList.toggle("has-sideways-titles", size < 12);
-  }
+  const fits = (most, isLong) => Math.min(most, ...shorts
+    .filter(text => text.classList.contains("is-long") === isLong)
+    .flatMap(text => text.textContent.match(/[^\s-]+-?/g).map(word =>
+      // Four pixels stay free on both sides.
+      (parseFloat(text.parentElement.style.getPropertyValue("--title-width")) - 8)
+        / (pen.measureText(word).width / 100))));
+  const sizes = { "--short-size": fits(19, false), "--long-size": fits(13, true) };
+  for (const list of [row, strip])
+    for (const [name, size] of Object.entries(sizes)) list.style.setProperty(name, size + "px");
 }
 // At home the bookmark under the pointer or the keyboard's focus grows to three times its width, and
 // the others give it theirs in proportion. In the gaps the last one stays, so nothing flickers.
