@@ -848,7 +848,10 @@
   }
 
   .has-bookmarks .bookmarks {
+    /* As on computers, no gap inside a group. The archive's two stay as wide as a project: on the
+       smallest phones two thirds would be under the width a finger needs. */
     --archive-share: 1;
+    gap: 0;
     flex-wrap: wrap;
     align-items: flex-start;
     height: auto;
@@ -938,7 +941,12 @@
 
   .has-bookmarks .bookmark--photography,
   .has-bookmarks .bookmarks-archive {
-    margin-left: clamp(4px, 4vw - 8px, 8px);
+    flex-basis: 0;
+    margin-left: clamp(8px, 4vw - 4px, 12px);
+  }
+
+  .has-bookmarks .bookmarks-archive-row {
+    gap: 0;
   }
 
   .has-bookmarks .bookmarks-archive:has(.is-shown) {
@@ -956,17 +964,18 @@
     --small-height: 84px;
   }
 
+  /* One pixel more than the line, so that it always starts a line of its own, with no gaps too. */
   .is-wrapped::before {
     content: "";
     order: 1;
-    flex: 0 0 100%;
+    flex: 0 0 calc(100% + 1px);
   }
 
   /* On that line too, a bookmark is as wide as a project's: the first line without its gaps, shared
      by its projects and the extra width of the chosen one. js/bookmarks.js counts the projects. */
   .has-bookmarks .is-wrapped {
     --first-line-extra: var(--shown-share) - 1;
-    --one-share: calc((100% - (var(--project-count) - 1) * 4px) / (var(--project-count) + var(--first-line-extra)));
+    --one-share: calc(100% / (var(--project-count) + var(--first-line-extra)));
   }
 
   .has-bookmarks .is-wrapped:has(> .bookmark--photography.is-shown, .bookmarks-archive .is-shown) {
@@ -990,11 +999,11 @@
   }
 
   .has-bookmarks .is-wrapped > .bookmarks-archive {
-    flex: 0 0 calc(var(--one-share) * var(--archive-count, 2) + (var(--archive-count, 2) - 1) * 4px);
+    flex: 0 0 calc(var(--one-share) * var(--archive-count, 2) * var(--archive-share));
   }
 
   .has-bookmarks .is-wrapped > .bookmarks-archive:has(.is-shown) {
-    flex-basis: calc(var(--one-share) * (var(--archive-count, 2) - 1 + var(--shown-share)) + (var(--archive-count, 2) - 1) * 4px);
+    flex-basis: calc(var(--one-share) * var(--archive-share) * (var(--archive-count, 2) - 1 + var(--shown-share)));
   }
 
   /* With a project open the bookmarks stay, lower, at the bottom of the screen beside the logo. One
@@ -1198,17 +1207,12 @@
   }
 
   .has-bookmarks .bookmarks {
-    gap: 8px;
     margin: 18px 0 20px;
-  }
-
-  .has-bookmarks .bookmarks-archive-row {
-    gap: 8px;
   }
 
   .has-bookmarks .bookmark--photography,
   .has-bookmarks .bookmarks-archive {
-    margin-left: 12px;
+    margin-left: 18px;
   }
 
   .has-bookmarks .bookmark::before {
