@@ -167,7 +167,10 @@ function bookmark(
   title: string,
   text: string,
   icon: BookmarkIcon,
+  shortTitle = "",
 ): string {
+  // css/home.css shows a title of several words smaller when it stands in for a short one.
+  const isLong = !shortTitle && /\s/.test(title.trim());
   return (
     `<a class="bookmark${kind}" href="${escapeAttribute(href)}">` +
     (image
@@ -175,7 +178,8 @@ function bookmark(
       : "") +
     `<span class="bookmark-text">${escapeText(title)}` +
     (text ? `<small>${escapeText(text)}</small>` : "") +
-    `</span><svg class="bookmark-icon" viewBox="0 0 24 24" aria-hidden="true">${BOOKMARK_ICONS[icon]}</svg></a>`
+    `</span><span class="bookmark-short${isLong ? " is-long" : ""}" aria-hidden="true">${escapeText(shortTitle || title)}</span>` +
+    `<svg class="bookmark-icon" viewBox="0 0 24 24" aria-hidden="true">${BOOKMARK_ICONS[icon]}</svg></a>`
   );
 }
 
@@ -199,6 +203,7 @@ function bookmarkRow(
       project.bookmark?.title || project.title,
       project.bookmark?.text ?? "",
       project.bookmark?.icon ?? defaultIcon(project.place),
+      project.bookmark?.shortTitle,
     );
   return [
     `<nav class="bookmarks" aria-label="Projects">`,

@@ -598,7 +598,7 @@ body.engineering-option-a .project-media.media-r54-ubertato > img {
   margin-top: 0;
 }
 
-@media (min-width: 1250px) and (min-height: 501px) {
+@media (min-width: 1131px) and (min-height: 501px) {
   .has-bookmarks .bookmark-projects .project-body {
     display: grid;
     grid-template-columns: 372px minmax(0, 1fr);
@@ -629,7 +629,7 @@ body.engineering-option-a .project-media.media-r54-ubertato > img {
 }
 
 /* Phones and tablets: the first photo, then the card, then the other photos. */
-@media (max-width: 1249px), (max-height: 500px) {
+@media (max-width: 1130px), (max-height: 500px) {
   .has-bookmarks .bookmark-projects .project-body {
     padding-bottom: 20px;
   }
