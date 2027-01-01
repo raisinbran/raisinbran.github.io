@@ -1,5 +1,5 @@
 import type { Catalogs } from "../catalogs/schema";
-import { BOOKMARK_ICONS, type BookmarkIcon, defaultIcon } from "../../shared/bookmark-icons";
+import { BOOKMARK_ICONS, TIME_ICONS, defaultIcon } from "../../shared/bookmark-icons";
 import { photoSrc } from "../../shared/library";
 
 type Projects = Catalogs["projects"];
@@ -166,7 +166,7 @@ function bookmark(
   position: string,
   title: string,
   text: string,
-  icon: BookmarkIcon,
+  icon: string,
   shortTitle = "",
 ): string {
   // css/home.css shows a title of several words smaller when it stands in for a short one.
@@ -179,8 +179,86 @@ function bookmark(
     `<span class="bookmark-text">${escapeText(title)}` +
     (text ? `<small>${escapeText(text)}</small>` : "") +
     `</span><span class="bookmark-short${isLong ? " is-long" : ""}" aria-hidden="true">${escapeText(shortTitle || title)}</span>` +
-    `<svg class="bookmark-icon" viewBox="0 0 24 24" aria-hidden="true">${BOOKMARK_ICONS[icon]}</svg></a>`
+    `<svg class="bookmark-icon" viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></a>`
   );
+}
+
+type Photography = Catalogs["photography"];
+
+type TimedPhoto = { photo: Photography["photos"][number]; time: number };
+
+/** The listed photos from morning to night, each with the number of its time in `photoTimes`. */
+function photosByTime({ photoTimes = [], photos }: Photography): TimedPhoto[] {
+  let time = 0;
+  return photos
+    .map((photo) => {
+      if (photo.time != null) time = photoTimes.findIndex(({ name }) => name === photo.time);
+      return { photo, time };
+    })
+    .filter(({ photo }) => photo.visible)
+    .sort((one, other) => one.time - other.time);
+}
+
+/** One bookmark for each time of day that has a photo. */
+function timeBookmarks(photography: Photography): string[] {
+  const photos = photosByTime(photography);
+  const marks = (photography.photoTimes ?? []).flatMap(({ name, icon }, at) => {
+    const own = photos.filter(({ time }) => time === at).map(({ photo }) => photo);
+    const cover = own.find((photo) => photo.timeCover) ?? own[0];
+    if (!cover) return [];
+    const position = cover.timeCover ?? "50% 50%";
+    const href = `#photography/${timeId(name)}`;
+    return [
+      bookmark(
+        " bookmark--time",
+        href,
+        photoSrc(cover),
+        position,
+        name,
+        "",
+        TIME_ICONS[icon],
+        name,
+      ),
+    ];
+  });
+  return [
+    // The count lets css/photography-times.css share the row between them.
+    `<div class="bookmarks-times" role="group" aria-label="Photography" style="--time-count:${marks.length}">`,
+    `<span class="bookmarks-times-title" aria-hidden="true">Photography</span>`,
+    `<div class="bookmarks-times-row">`,
+    ...marks,
+    `</div>`,
+    `</div>`,
+  ];
+}
+
+const timeId = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
+/** js/photography.js lays the photos out in rows, and js/photography-times.js follows their times. */
+function photographySection(photography: Photography): string {
+  const { photoTimes = [] } = photography;
+  const photos = photosByTime(photography);
+  const first = photos.length ? encodeURI(photoSrc(photos[0].photo)) : "";
+  const tiles = photos.map(({ photo, time }) => {
+    const version = photo.thumbnail ? photo.thumbnailVersion : photo.mediaVersion;
+    const src = encodeURI(photoSrc(photo)) + (version ? `?v=${version}` : "");
+    const ofTime = photoTimes[time] ? ` data-time="${timeId(photoTimes[time].name)}"` : "";
+    return `<div class="photo-tile" data-file="${escapeAttribute(photo.file)}"${ofTime}>${image(src, photo.alt)}</div>`;
+  });
+  return [
+    `<details class="project project--photography" id="photography">`,
+    `<summary class="project-header">`,
+    `<span class="project-header-bg" style="background-image: url(&quot;${escapeAttribute(first)}&quot;)" aria-hidden="true"></span>`,
+    `<span class="project-header-shade" aria-hidden="true"></span>`,
+    `<span class="project-header-text">Photography</span>`,
+    `<span class="project-chevron-wrap" aria-hidden="true"><span class="project-chevron"></span></span>`,
+    `</summary>`,
+    `<div class="photo-body"><div id="photo-filters" class="photo-filter-bar"></div>`,
+    `<div id="photo-gallery" class="photo-gallery">`,
+    ...tiles,
+    `</div><p id="photo-empty" hidden></p></div>`,
+    `</details>`,
+  ].join("\n");
 }
 
 /** Main projects in list order, then Photography and the archive group. Each project opens below. */
@@ -202,23 +280,41 @@ function bookmarkRow(
       project.bookmark?.position || project.coverPosition,
       project.bookmark?.title || project.title,
       project.bookmark?.text ?? "",
-      project.bookmark?.icon ?? defaultIcon(project.place),
+      BOOKMARK_ICONS[project.bookmark?.icon ?? defaultIcon(project.place)],
       project.bookmark?.shortTitle,
     );
+  // With Photography open, its times of day fill the row between one bookmark for each other group.
+  const groupBookmark = (project: Project | undefined, title: string) =>
+    !block.photography || !project
+      ? []
+      : [
+          bookmark(
+            " bookmark--group",
+            `#${project.id}`,
+            project.bookmark?.image || project.cover,
+            project.bookmark?.position || project.coverPosition,
+            title,
+            "",
+            BOOKMARK_ICONS[defaultIcon(project.place)],
+            title,
+          ),
+        ];
   return [
     `<nav class="bookmarks" aria-label="Projects">`,
+    ...groupBookmark(shown[0], "Engineering"),
     ...shown.map((project) => projectBookmark(project, "")),
     ...(block.photography
       ? [
           bookmark(
             " bookmark--photography",
-            "photography.html",
+            "#photography",
             photo && photoSrc(photo),
             "50% 50%",
             "Photography",
             "",
-            "camera",
+            BOOKMARK_ICONS.camera,
           ),
+          ...timeBookmarks(photography),
         ]
       : []),
     ...(archived.length
@@ -232,12 +328,14 @@ function bookmarkRow(
           `</div>`,
         ]
       : []),
+    ...groupBookmark(archived[0], block.archiveTitle),
     `</nav>`,
     // js/projects.js lays out the galleries and videos; the first project starts open.
     `<div id="pilot-projects" class="bookmark-projects">`,
     ...[...shown, ...archived].map((project, at) =>
       projectMarkup({ ...project, expanded: at === 0 }),
     ),
+    ...(block.photography ? [photographySection(photography)] : []),
     `</div>`,
   ];
 }

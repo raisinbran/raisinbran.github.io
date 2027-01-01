@@ -29,3 +29,19 @@ export const BOOKMARK_ICON_NAMES = Object.keys(BOOKMARK_ICONS) as [BookmarkIcon,
 /** A project without an icon of its own gets the one for its kind of work. */
 export const defaultIcon = (place: "main" | "archive"): BookmarkIcon =>
   place === "archive" ? "box" : "wrench";
+
+/** The same for the times of day in Photography. */
+export const TIME_ICONS = {
+  sunrise:
+    '<path d="M2.5 18h19M6.5 18a5.5 5.5 0 0 1 11 0"/><path d="M12 9V3M9 5.5 12 2.7l3 2.8M4 10.5l1.6 1.6M20 10.5l-1.6 1.6"/>',
+  sun: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.7M12 19.3V22M2 12h2.7M19.3 12H22M4.9 4.9l1.9 1.9M17.2 17.2l1.9 1.9M4.9 19.1l1.9-1.9M17.2 6.8l1.9-1.9"/>',
+  lowSun:
+    '<circle cx="12" cy="11.5" r="4.2"/><path d="M12 3v1.5M4 11.5h1.5M18.5 11.5H20M6.3 5.8l1.1 1.1M17.7 5.8l-1.1 1.1M2.5 20h19"/>',
+  sunset:
+    '<path d="M2.5 18h19M6.5 18a5.5 5.5 0 0 1 11 0"/><path d="M12 3v6M9 6.3l3 2.8 3-2.8M4 10.5l1.6 1.6M20 10.5l-1.6 1.6"/>',
+  skyline: '<path d="M2.5 21h19M5 21v-9h4.5v9M9.5 21V6.5L12 4l2.5 2.5V21M14.5 21V11H19v10"/>',
+  moon: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.8 6.8 0 0 0 10.5 10.5z"/>',
+} as const;
+
+export type TimeIcon = keyof typeof TIME_ICONS;
+export const TIME_ICON_NAMES = Object.keys(TIME_ICONS) as [TimeIcon, ...TimeIcon[]];
