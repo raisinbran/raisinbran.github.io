@@ -907,12 +907,17 @@ describe("project bookmarks on the Home page", () => {
       await links.nth(0).click();
       await links.nth(5).hover();
       await atRest(row);
-      const widths = await links.evaluateAll((all) =>
-        all.map((one) => one.getBoundingClientRect().width),
-      );
+      const read = () =>
+        links.evaluateAll((all) => all.map((one) => one.getBoundingClientRect().width));
       // The logo bookmark counts as a closed one. With two wide out of thirteen shares, a wide
       // bookmark is three times its share of the whole, which is 4.9 times a closed one's width now.
-      expect(widths[0] / widths[2]).toBeCloseTo((3 * (12 + 1 / 3 - 2)) / (12 + 1 / 3 - 6), 1);
+      // The widths are polled: a slow machine can start the change after the first check for rest.
+      const ratio = (3 * (12 + 1 / 3 - 2)) / (12 + 1 / 3 - 6);
+      await settled(async () => {
+        const all = await read();
+        return Math.round((all[0] / all[2]) * 10) / 10;
+      }).toBe(Math.round(ratio * 10) / 10);
+      const widths = await read();
       expect(widths[5]).toBeCloseTo(widths[0], 0);
     } finally {
       await browser.close();
