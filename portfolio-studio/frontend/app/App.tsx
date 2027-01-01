@@ -45,6 +45,13 @@ export function App() {
     setSection(next ? "photography" : "settings");
   }
 
+  /** Shows catalogs that changing a site file has already saved. */
+  function showFileChange(updated: PortfolioView, warning?: string) {
+    loadView(updated);
+    setSavedMessage(true);
+    if (warning) setError({ message: warning });
+  }
+
   const reload = () => run(async () => loadView(await call(window.portfolio["portfolio.load"]())));
   const preview = (page: SitePage) =>
     run(async () => void (await call(window.portfolio["site.open"](page))));
@@ -119,17 +126,15 @@ export function App() {
               setEditImage({ photoKey });
               setSection("photo-editor");
             }}
-            onPhotoSaved={(updated, warning) => {
-              loadView(updated);
-              setSavedMessage(true);
-              if (warning) setError({ message: warning });
-            }}
+            onPhotoSaved={showFileChange}
           />
         )}
         {catalogs && section === "projects" && (
           <ProjectsView projects={catalogs.projects.projects} onPlace={setProjectPlace} />
         )}
-        {catalogs && section === "media" && <MediaView catalogs={catalogs} />}
+        {catalogs && section === "media" && (
+          <MediaView catalogs={catalogs} onReplaced={showFileChange} />
+        )}
         {/* Hidden rather than unmounted, so switching sections keeps the photo being edited. */}
         {view && (
           <div hidden={section !== "photo-editor"}>

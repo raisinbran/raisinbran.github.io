@@ -10,7 +10,7 @@ import {
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { resolveSiteImage } from "./images";
+import { resolveSiteImage, resolveSiteVideo } from "./images";
 import { COPY_TIMEOUT_MS, copyRepository } from "./test-folder";
 
 let folder: string;
@@ -40,6 +40,19 @@ describe("resolveSiteImage", () => {
       realpathSync.native(path.join(folder, "photography/thumbnails/DSCF3655_crop.jpg.webp")),
     );
     expect(results).toEqual(refused.map(() => null));
+  });
+
+  it("resolves a video only inside video/", async () => {
+    const video = "video/Bolt/IMG_4403_header.mp4";
+    writeFileSync(path.join(folder, "images", "stray.mp4"), "not in video/");
+    const refused = ["images/stray.mp4", "video/..%2Findex.html", "video/Bolt", video + "x"];
+
+    expect(await resolveSiteVideo(folder, `portfolio://site/${video}`)).toBe(
+      realpathSync.native(path.join(folder, video)),
+    );
+    expect(await resolveSiteImage(folder, `portfolio://site/${video}`)).toBeNull();
+    for (const each of refused)
+      expect(await resolveSiteVideo(folder, `portfolio://site/${each}`)).toBeNull();
   });
 
   it.each(["photography", "thumbnails", "images"] as const)(

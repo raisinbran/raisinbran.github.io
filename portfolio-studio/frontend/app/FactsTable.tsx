@@ -2,19 +2,20 @@ import { Table } from "@mantine/core";
 import type { FactRow } from "../../shared/clips";
 
 interface FactsTableProps {
-  /** The headings after "Chosen file". */
+  /** The heading of the file as it is before the conversion. */
+  from: string;
   columns: string[];
   rows: FactRow[];
 }
 
-/** What a conversion does to a file. A value that differs from the chosen file's stands out. */
-export function FactsTable({ columns, rows }: FactsTableProps) {
+/** What a conversion does to a file. A value that differs from the first column's stands out. */
+export function FactsTable({ from: before, columns, rows }: FactsTableProps) {
   return (
     <Table fz="sm" verticalSpacing={3} layout="fixed">
       <Table.Thead>
         <Table.Tr>
           <Table.Th w={110} />
-          {["Chosen file", ...columns].map((heading) => (
+          {[before, ...columns].map((heading) => (
             <Table.Th key={heading}>{heading}</Table.Th>
           ))}
         </Table.Tr>

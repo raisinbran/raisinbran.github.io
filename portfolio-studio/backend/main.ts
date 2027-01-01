@@ -9,11 +9,12 @@ import { photoHandlers, previewResponse } from "./imaging/photos";
 import { METHODS } from "./ipc";
 import { readSettings, writeSettings } from "./settings";
 import { homePreview } from "./site/preview";
-import { resolveSiteImage } from "./storage/images";
+import { resolveSiteImage, resolveSiteVideo } from "./storage/images";
 import { loadPortfolio, savePortfolio } from "./storage/portfolio";
 import { Clips } from "./video/clips";
 import { ffmpegPath, ffmpegVersion } from "./video/encode";
 import { clipHandlers, clipResponse } from "./video/handlers";
+import { videoResponse } from "./video/serve";
 import { openRememberedWindow } from "./window";
 
 const PRELOAD = path.join(__dirname, "preload.cjs");
@@ -113,8 +114,11 @@ function serveImages(): void {
   protocol.handle("portfolio", async (request) => {
     const url = new URL(request.url);
     if (url.host === "preview") return previewResponse(url);
-    if (url.host === "clip") return clipResponse(clips, url, request.headers.get("range"));
+    const range = request.headers.get("range");
+    if (url.host === "clip") return clipResponse(clips, url, range);
     const { folder } = readSettings();
+    const video = folder && (await resolveSiteVideo(folder, request.url));
+    if (video) return videoResponse(video, range);
     const file = folder ? await resolveSiteImage(folder, request.url) : null;
     return file ? net.fetch(pathToFileURL(file).href) : new Response("Not found", { status: 404 });
   });

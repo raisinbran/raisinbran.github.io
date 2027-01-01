@@ -17,9 +17,11 @@ import {
   Tooltip,
 } from "@mantine/core";
 import { useState } from "react";
-import type { Catalogs } from "../../backend/api/api";
+import type { Catalogs, ClipHandle, PortfolioView } from "../../backend/api/api";
 import {
   descriptionOf,
+  hasKeptSound,
+  isVideo,
   joinPhotography,
   PAGE_LABELS,
   photographyProblem,
@@ -33,16 +35,16 @@ import {
   type Page,
 } from "../../shared/library";
 import { EditorColumns } from "../app/EditorColumns";
-import { editCatalogs } from "../app/editor";
-import { siteImage } from "../app/portfolio";
+import { editCatalogs, isDirty, useEditor } from "../app/editor";
+import { call, runShowingErrors, siteImage } from "../app/portfolio";
+import { ClipWindow, FRAME } from "./ClipWindow";
 
 const PAGES = Object.entries(PAGE_LABELS) as [Page, string][];
 type Filter = "all" | Page | "unassigned";
-const VIDEO = /\.(mp4|webm)$/i;
 const nameOf = (src: string) => src.slice(src.lastIndexOf("/") + 1);
 
 function Thumbnail({ src, size }: { src: string; size: number }) {
-  return VIDEO.test(src) ? (
+  return isVideo(src) ? (
     <Box
       w={size}
       h={size}
@@ -59,8 +61,14 @@ function Thumbnail({ src, size }: { src: string; size: number }) {
   );
 }
 
+interface MediaViewProps {
+  catalogs: Catalogs;
+  /** Loads the catalogs that replacing a video has already saved. */
+  onReplaced: (view: PortfolioView, warning?: string) => void;
+}
+
 /** Every file the site uses, with the pages it is assigned to and where each page uses it. */
-export function MediaView({ catalogs }: { catalogs: Catalogs }) {
+export function MediaView({ catalogs, onReplaced }: MediaViewProps) {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [selected, setSelected] = useState<string | null>(null);
@@ -73,7 +81,8 @@ export function MediaView({ catalogs }: { catalogs: Catalogs }) {
         item.src.toLowerCase().includes(query) ||
         descriptionOf(catalogs, item).toLowerCase().includes(query)),
   );
-  const current = catalogs.library.items.find((item) => item.src === selected);
+  const at = catalogs.library.items.findIndex((item) => item.src === selected);
+  const current = catalogs.library.items[at];
 
   return (
     <EditorColumns
@@ -120,12 +129,26 @@ export function MediaView({ catalogs }: { catalogs: Catalogs }) {
           ))}
         </Stack>
       }
-      details={current ? <Detail key={current.src} catalogs={catalogs} item={current} /> : null}
+      details={
+        current && (
+          <Detail
+            key={current.src}
+            catalogs={catalogs}
+            item={current}
+            onReplaced={(view, warning) => {
+              // A .webm that became an .mp4 has a new path; its place in the list tells which.
+              if (!view.catalogs.library.items.some((item) => item.src === current.src))
+                setSelected(view.catalogs.library.items[at]?.src ?? null);
+              onReplaced(view, warning);
+            }}
+          />
+        )
+      }
     />
   );
 }
 
-function Detail({ catalogs, item }: { catalogs: Catalogs; item: LibraryItem }) {
+function Detail({ catalogs, item, onReplaced }: MediaViewProps & { item: LibraryItem }) {
   const uses = usesByFile(catalogs).get(item.src) ?? [];
   const inUse = pagesInUse(catalogs, item.src);
   const description = descriptionOf(catalogs, item);
@@ -140,7 +163,11 @@ function Detail({ catalogs, item }: { catalogs: Catalogs; item: LibraryItem }) {
       <Text size="xs" c="dimmed">
         {item.src}
       </Text>
-      <Thumbnail src={item.src} size={240} />
+      {isVideo(item.src) ? (
+        <VideoFile key={item.src} catalogs={catalogs} src={item.src} onReplaced={onReplaced} />
+      ) : (
+        <Thumbnail src={item.src} size={240} />
+      )}
       <Textarea
         label="Description"
         description="Alt text, the same on every page"
@@ -272,6 +299,66 @@ function Detail({ catalogs, item }: { catalogs: Catalogs; item: LibraryItem }) {
           </Group>
         </Stack>
       </Modal>
+    </Stack>
+  );
+}
+
+/** Plays a video of the site, and makes it smaller where it is. */
+function VideoFile({ catalogs, src, onReplaced }: MediaViewProps & { src: string }) {
+  const dirty = useEditor(isDirty);
+  const [clip, setClip] = useState<ClipHandle | null>(null);
+  // Chromium keeps a video it has loaded by its address, and a replaced one has the old address.
+  const [loadedAt, setLoadedAt] = useState(Date.now);
+  const [error, setError] = useState<string | null>(null);
+
+  function optimize() {
+    setError(null);
+    void runShowingErrors(
+      async () => setClip(await call(window.portfolio["clips.optimize"](src))),
+      setError,
+    );
+  }
+
+  return (
+    <Stack gap="xs" align="flex-start">
+      {/* Gone while the window is open, so nothing holds the file that is about to be replaced. */}
+      {clip ? (
+        <Thumbnail src={src} size={240} />
+      ) : (
+        <video
+          src={`${siteImage(src)}?at=${loadedAt}`}
+          controls
+          muted
+          preload="auto"
+          style={{ ...FRAME, maxWidth: 360 }}
+        />
+      )}
+      <Tooltip label="Waiting: save or discard your edits first." disabled={!dirty}>
+        <Box>
+          <Button variant="default" disabled={dirty} onClick={optimize}>
+            Optimize
+          </Button>
+        </Box>
+      </Tooltip>
+      {error && <Text c="red">{error}</Text>}
+      {clip && (
+        <ClipWindow
+          clips={[clip]}
+          onSite
+          hasKeptSound={hasKeptSound(catalogs, src)}
+          onUse={async ({ id }, version, keepSound) => {
+            const { view } = useEditor.getState();
+            // Undo still works behind the window, and loading the saved catalogs would drop it.
+            if (!view || isDirty(useEditor.getState()))
+              throw new Error("Save or discard your edits first.");
+            const replace = window.portfolio["clips.replace"];
+            const change = await call(replace(view.revision, id, version, keepSound));
+            setLoadedAt(Date.now());
+            onReplaced(change.view, change.warning);
+          }}
+          onClose={() => setClip(null)}
+        />
+      )}
     </Stack>
   );
 }

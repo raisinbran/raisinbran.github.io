@@ -11,7 +11,7 @@ import {
   Tooltip,
 } from "@mantine/core";
 import { useEffect, useRef, useState } from "react";
-import type { ClipHandle, ClipReady, ClipVersion, ImportedMedia } from "../../backend/api/api";
+import type { ClipHandle, ClipReady, ClipVersion } from "../../backend/api/api";
 import {
   CLIP_LIMITS,
   clipFile,
@@ -25,7 +25,11 @@ import { call, runShowingErrors } from "../app/portfolio";
 
 interface ClipWindowProps {
   clips: ClipHandle[];
-  onUse: (media: ImportedMedia) => void;
+  /** Set for a video that is on the site already. */
+  onSite?: boolean;
+  /** Whether Keep sound starts ticked, because the site plays this video with its sound now. */
+  hasKeptSound?: boolean;
+  onUse: (clip: ClipHandle, version: ClipVersion, keepSound: boolean) => Promise<void>;
   /** Called once every clip has been used or cancelled. */
   onClose: () => void;
 }
@@ -37,7 +41,7 @@ const VERSIONS: { version: ClipVersion; label: string; use: string }[] = [
 const POLL_MS = 300;
 
 /** Shows each chosen video beside its smaller version, one after another, to pick one of them. */
-export function ClipWindow({ clips, onUse, onClose }: ClipWindowProps) {
+export function ClipWindow({ clips, onSite, hasKeptSound, onUse, onClose }: ClipWindowProps) {
   const [at, setAt] = useState(0);
   const clip = clips[at];
   const next = () => (at + 1 < clips.length ? setAt(at + 1) : onClose());
@@ -51,35 +55,40 @@ export function ClipWindow({ clips, onUse, onClose }: ClipWindowProps) {
       closeOnClickOutside={false}
       size="xl"
       centered
-      aria-label="Import video"
+      aria-label="Choose a version"
     >
       <ClipChoice
         key={clip.id}
         clip={clip}
         position={clips.length > 1 ? `${at + 1} of ${clips.length}` : ""}
-        onUse={(media) => {
-          onUse(media);
-          next();
-        }}
-        onSkip={next}
+        onSite={onSite}
+        hasKeptSound={hasKeptSound}
+        onUse={onUse}
+        onDone={next}
       />
     </Modal>
   );
 }
 
-interface ClipChoiceProps {
+interface ClipChoiceProps extends Pick<ClipWindowProps, "onSite" | "hasKeptSound" | "onUse"> {
   clip: ClipHandle;
   position: string;
-  onUse: (media: ImportedMedia) => void;
-  onSkip: () => void;
+  onDone: () => void;
 }
 
-function ClipChoice({ clip, position, onUse, onSkip }: ClipChoiceProps) {
+function ClipChoice({
+  clip,
+  position,
+  onSite,
+  hasKeptSound = false,
+  onUse,
+  onDone,
+}: ClipChoiceProps) {
   const [ready, setReady] = useState<ClipReady | null>(null);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
-  const [keepSound, setKeepSound] = useState(false);
+  const [keepSound, setKeepSound] = useState(hasKeptSound);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -118,10 +127,13 @@ function ClipChoice({ clip, position, onUse, onSkip }: ClipChoiceProps) {
   const cancel = () =>
     act(async () => {
       await call(window.portfolio["clips.cancel"](clip.id));
-      onSkip();
+      onDone();
     });
   const use = (version: ClipVersion) =>
-    act(async () => onUse(await call(window.portfolio["clips.use"](clip.id, version, keepSound))));
+    act(async () => {
+      await onUse(clip, version, keepSound);
+      onDone();
+    });
 
   const long = ready && ready.chosen.duration > CLIP_LIMITS.seconds;
   const main = ready && defaultVersion(ready, keepSound);
@@ -147,6 +159,7 @@ function ClipChoice({ clip, position, onUse, onSkip }: ClipChoiceProps) {
       )}
       {ready && (
         <FactsTable
+          from={onSite ? "On the site" : "Chosen file"}
           columns={VERSIONS.map(({ label }) => label)}
           rows={clipRows(
             ready,
@@ -209,7 +222,8 @@ interface PlayersProps {
   keepSound: boolean;
 }
 
-const FRAME = {
+/** One box for every shape of video, so nothing moves when it loads. */
+export const FRAME = {
   display: "block",
   width: "100%",
   aspectRatio: "16 / 9",
