@@ -77,7 +77,7 @@ function follow() {
   root.classList.toggle("has-open-photography", section.open);
   const shown = photos.filter(photo => photo.tile.offsetWidth);
   if (!section.open || !shown.length) {
-    for (const name of ["--site-canvas", "--page-ink", "--tags-shade", "--tags-shade-ink"]) root.style.removeProperty(name);
+    for (const name of ["--site-canvas", "--page-ink"]) root.style.removeProperty(name);
     root.classList.remove("is-night");
     return;
   }
@@ -98,11 +98,8 @@ function follow() {
   light = shown.at(-1).light + (light - shown.at(-1).light) * end;
   if (below < 2) now = shown.at(-1).time;
   const color = toLinear([light, a / all * start, b / all * start]);
-  // The tags are on a darker shade of it, and stand out from the page and from light photos.
-  const shade = color.map(part => part * .74);
   for (const [name, value] of Object.entries({
     "--site-canvas": toCss(color), "--page-ink": inkOn(color),
-    "--tags-shade": toCss(shade), "--tags-shade-ink": inkOn(shade),
   })) root.style.setProperty(name, value);
   // A little apart, so that it doesn't switch back and forth at the border.
   isNight = light < NIGHT + (isNight ? .02 : 0);

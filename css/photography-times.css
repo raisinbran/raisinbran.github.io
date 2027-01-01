@@ -86,11 +86,11 @@ html:not(.has-bookmarks) .photo-filter-bar {
   --bar-canvas: #fff;
   --bar-ink: #1f2a30;
   --bar-edge: #6c7174;
-  --tags-canvas: var(--tags-shade);
+  --tags-canvas: #fff;
   --tags-edge: #6c7174;
-  --tags-ink: var(--tags-shade-ink);
-  --tags-chosen: #fff;
-  --tags-chosen-ink: #1f2a30;
+  --tags-ink: #1f2a30;
+  --tags-chosen: #1f2a30;
+  --tags-chosen-ink: #fff;
 }
 
 .has-open-photography.is-night {
