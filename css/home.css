@@ -558,7 +558,8 @@
     height: 22px;
     fill: none;
     stroke: #fff;
-    stroke-width: 1.7;
+    --icon-stroke: 1.7;
+    stroke-width: var(--icon-stroke);
     stroke-linecap: round;
     stroke-linejoin: round;
     filter: drop-shadow(0 0 3px rgba(10, 18, 23, .6));
@@ -923,7 +924,8 @@
     height: 16px;
     fill: none;
     stroke: #fff;
-    stroke-width: 2;
+    --icon-stroke: 2;
+    stroke-width: var(--icon-stroke);
     stroke-linecap: round;
     stroke-linejoin: round;
   }
