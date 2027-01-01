@@ -540,6 +540,27 @@
   .has-bookmarks .bookmark:is(.is-wide, [aria-current]) .bookmark-short {
     opacity: 0;
   }
+
+  /* The icon sits right above the title: above a closed title's lines, or above the full title. */
+  .has-bookmarks .bookmark:not(.bookmark--logo) .bookmark-icon {
+    position: absolute;
+    z-index: 3;
+    bottom: calc(var(--short-pad-bottom) + var(--short-block, 18px) + 6px);
+    left: calc(50% - 11px);
+    display: block;
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: #fff;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 0 3px rgba(10, 18, 23, .6));
+  }
+
+  .has-bookmarks .bookmark:is(.is-wide, [aria-current]) .bookmark-icon {
+    bottom: calc(var(--full-height, 40px) + 6px);
+  }
 }
 
 @media (min-width: 1131px) and (min-height: 501px) and (prefers-reduced-motion: no-preference) {
