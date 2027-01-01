@@ -808,6 +808,16 @@ describe("project bookmarks on the Home page", () => {
         await check(".bookmarks--page");
         await page.locator(`.bookmarks--page ${BOOKMARK}`).first().click();
         await check(".bookmarks--page");
+        // On a project's page the logo bookmark is as wide as a closed one.
+        const logoGap = () =>
+          page.evaluate(() => {
+            const width = (selector: string) =>
+              parseFloat(
+                getComputedStyle(document.querySelector(".bookmarks--page " + selector)!).width,
+              );
+            return Math.abs(width(".bookmark--logo") - width("a.bookmark--time"));
+          });
+        await settled(logoGap).toBeLessThan(1);
         // While the row still gets shorter, the page moves up again under a visitor who scrolls.
         await atRest(page.locator(".bookmarks--page"));
         await page.evaluate(() => scrollBy(0, 700));
@@ -900,11 +910,10 @@ describe("project bookmarks on the Home page", () => {
       const widths = await links.evaluateAll((all) =>
         all.map((one) => one.getBoundingClientRect().width),
       );
-      // Ten bookmarks of one share and two of two thirds, and three of the whole for each wide one.
-      const total = widths.reduce((sum, one) => sum + one, 0);
-      expect(widths[0] / total).toBeCloseTo(3 / (10 + 4 / 3), 2);
-      expect(widths[5] / total).toBeCloseTo(3 / (10 + 4 / 3), 2);
-      expect(widths[2]).toBeLessThan(total / (10 + 4 / 3));
+      // The logo bookmark counts as a closed one. With two wide out of thirteen shares, a wide
+      // bookmark is three times its share of the whole, which is 4.9 times a closed one's width now.
+      expect(widths[0] / widths[2]).toBeCloseTo((3 * (12 + 1 / 3 - 2)) / (12 + 1 / 3 - 6), 1);
+      expect(widths[5]).toBeCloseTo(widths[0], 0);
     } finally {
       await browser.close();
     }

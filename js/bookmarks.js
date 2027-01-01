@@ -293,14 +293,18 @@ const UNIT = "a.bookmark:not(.bookmark--logo, .bookmark--photography, .bookmark-
 const unitsOf = list => [...list.querySelectorAll(UNIT)];
 function spread(list, extra) {
   const units = unitsOf(list);
+  // On a project's page the logo bookmark is as wide as a closed one; at home it is not there.
+  const logo = list.querySelector(".bookmark--logo");
+  const hasLogo = logo && !(list === row && isHome());
   // A closed bookmark's share: the archive's two are two thirds of a project's.
   const share = unit => unit.closest(".bookmarks-archive") ? 2 / 3 : 1;
   const wide = units.filter(unit => unit === extra || unit.classList.contains("is-wide") || unit.hasAttribute("aria-current"));
-  const total = units.reduce((sum, unit) => sum + share(unit), 0);
+  const total = units.reduce((sum, unit) => sum + share(unit), 0) + (hasLogo ? 1 : 0);
   const wideShares = wide.reduce((sum, unit) => sum + share(unit), 0);
   // Each wide one is WIDER times its closed share of the whole: g / (closed + sum of the g) = WIDER * share / total.
   const scale = wide.length && WIDER * wideShares < total ? WIDER * (total - wideShares) / (total - WIDER * wideShares) : 1;
   for (const unit of units) unit.style.setProperty("--g", share(unit) * (wide.includes(unit) ? scale : 1));
+  logo?.style.setProperty("--g", 1);
   // A group is as wide as its bookmarks together.
   for (const group of list.querySelectorAll(".bookmarks-archive, .bookmarks-times"))
     group.style.setProperty("--g", unitsOf(group).reduce((sum, unit) => sum + parseFloat(unit.style.getPropertyValue("--g")), 0));

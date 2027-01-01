@@ -629,6 +629,11 @@
     flex: var(--g, 1) 1 0;
   }
 
+  /* As wide as a closed bookmark, which is what there is of them on a project's page. */
+  .has-bookmarks .bookmark.bookmark--logo {
+    flex: var(--g, 1) 1 0;
+  }
+
   .has-bookmarks .bookmarks-archive {
     flex: var(--g, 1.333) 1 0;
   }
