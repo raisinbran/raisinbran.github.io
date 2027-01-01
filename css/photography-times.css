@@ -230,7 +230,8 @@ html.has-open-photography body .site-section-intro > h1 {
 
   /* These have one title in every state. "Golden hour" stays on one line in the narrowest row. */
   .has-bookmarks .bookmarks .bookmark:is(.bookmark--time, .bookmark--group) .bookmark-short {
-    font-size: calc(var(--row-width) * .0115);
+    /* The same size as every other closed bookmark's title. */
+    font-size: var(--short-size, 17px);
     opacity: 1;
   }
 

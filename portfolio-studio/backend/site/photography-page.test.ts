@@ -168,7 +168,12 @@ describe("Photography on the main page", () => {
               const text = one.querySelector(".bookmark-short")!;
               const { writingMode } = getComputedStyle(text);
               const fits = text.scrollWidth <= one.clientWidth;
-              return { name: text.textContent, level: writingMode === "horizontal-tb", fits };
+              return {
+                name: text.textContent,
+                level: writingMode === "horizontal-tb",
+                fits,
+                size: getComputedStyle(text).fontSize,
+              };
             }),
         );
       const width = () =>
@@ -176,13 +181,16 @@ describe("Photography on the main page", () => {
       const [atHome, before] = [await width(), (await marks()).length];
       await open(page);
 
-      expect(await marks()).toEqual(
+      const shown = await marks();
+      expect(shown.map(({ name, level, fits }) => ({ name, level, fits }))).toEqual(
         [...ENGINEERING, ...TIMES, "Archival Work"].map((name) => ({
           name,
           level: true,
           fits: true,
         })),
       );
+      // Closed titles never differ in size.
+      expect(new Set(shown.map(({ size }) => size)).size).toBe(1);
       expect(await width()).toBe(atHome);
       await page
         .locator(
