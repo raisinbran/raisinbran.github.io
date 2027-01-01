@@ -8,7 +8,7 @@ const row = document.querySelector(".bookmarks");
 const mount = document.getElementById("pilot-projects");
 if (!row || !mount) return;
 
-const idOf = link => link.getAttribute("href").match(/^#(.+)$/)?.[1];
+const idOf = link => link.getAttribute("href").match(/^#([^/]+)/)?.[1];
 const here = id => [...mount.querySelectorAll("details.project")].find(project => project.id === id);
 const links = [...row.querySelectorAll("a.bookmark")].filter(link => here(idOf(link)));
 if (!links.length) return;
@@ -28,28 +28,42 @@ if (brand) {
   const picture = brand.querySelector("img").cloneNode();
   picture.removeAttribute("width");
   picture.removeAttribute("height");
-  const name = document.createElement("span");
-  name.className = "bookmark-name";
-  const [first, ...rest] = brand.querySelector(".nav-name").textContent.split(" ");
-  name.append(first, document.createElement("br"), rest.join(" "));
-  logo.append(picture, name);
+  logo.append(picture);
   row.prepend(logo);
 }
+// Above each group its name, with a line on both sides that turns down at its first and last bookmark.
+// Where they stand follows the bookmarks, which move while they change width.
+const labels = document.createElement("div");
+labels.className = "bookmarks-labels";
+labels.setAttribute("aria-hidden", "true");
+for (const name of ["engineering", "photography", "archive"]) {
+  const label = document.createElement("span");
+  label.className = "group-label";
+  label.dataset.group = name;
+  label.textContent = name === "engineering" ? "Engineering"
+    : name === "photography" ? "Photography"
+    : row.querySelector(".bookmarks-archive-title")?.textContent ?? "";
+  labels.append(label);
+}
+row.append(labels);
 const strip = row.cloneNode(true);
 bar.append(strip);
 row.classList.add("bookmarks--page");
 
 // What each bookmark shows in the large picture on a phone.
-const rowLinks = [...row.querySelectorAll("a.bookmark:not(.bookmark--logo)")];
+// Photography's times of day and the two bookmarks beside them only show while it is open.
+const OWN = "a.bookmark:not(.bookmark--time, .bookmark--group)";
+const rowLinks = [...row.querySelectorAll(OWN + ":not(.bookmark--logo)")];
 const items = rowLinks.map(link => {
   const text = link.querySelector(".bookmark-text");
   const project = here(idOf(link));
   const archive = link.closest(".bookmarks-archive");
-  const about = [...project?.querySelectorAll(".project-body > h2, .project-body > .lead") ?? []]
+  const about = [...project?.querySelectorAll(".project-card > h2, .project-card > .lead") ?? []]
     .map(line => line.textContent.trim()).filter(Boolean).join(", ");
   return {
     id: project && idOf(link),
     isArchive: !!archive,
+    isPhotography: link.matches(".bookmark--photography"),
     href: link.getAttribute("href"),
     title: text.firstChild.textContent,
     about: text.querySelector("small")?.textContent
@@ -57,7 +71,7 @@ const items = rowLinks.map(link => {
   };
 });
 // Photography and the archive stand apart from these, and move to a second line when it gets tight.
-const inFirstLine = item => !!item?.id && !item.isArchive;
+const inFirstLine = item => !!item?.id && !item.isArchive && !item.isPhotography;
 const part = (name, ...content) => {
   const element = document.createElement("span");
   element.className = name;
@@ -89,13 +103,14 @@ const leads = new Map(rowLinks.flatMap((link, at) => {
   const project = items[at].id && here(items[at].id);
   if (!project) return [];
   const picture = link.querySelector("img").cloneNode();
-  const same = [...project.querySelectorAll(".project-gallery img")].find(photo => photo.src === picture.src);
+  const same = [...project.querySelectorAll(".project-gallery img, .photo-gallery img")]
+    .find(photo => photo.src.split("?")[0] === picture.src);
   if (same) picture.alt = same.alt;
-  same?.closest("figure").setAttribute("data-lead", "");
+  same?.closest("figure, .photo-tile").setAttribute("data-lead", "");
   const lead = part("project-lead", picture, part("project-lead-title", ...unbroken(items[at].title)));
-  const lines = [...same?.closest("figure").querySelectorAll("figcaption > *") ?? []];
+  const lines = [...same?.closest("figure")?.querySelectorAll("figcaption > *") ?? []];
   const caption = part("project-lead-caption", lines.map(line => line.textContent.trim()).filter(Boolean).join(", "));
-  project.querySelector(".project-body").prepend(lead, caption);
+  project.querySelector(".project-body, .photo-body").prepend(lead, caption);
   return [[items[at].id, lead]];
 }));
 const chooser = document.createElement("div");
@@ -145,6 +160,12 @@ if (brand) {
   document.querySelector(".site-section-intro")?.prepend(beside);
 }
 chooser.after(bar);
+// The card with a project's text stays beside the photos. One that is taller than the room under the
+// bar stops once its last line shows; css/home.css needs its height for that.
+const cardSizes = new ResizeObserver(changes => {
+  for (const { target } of changes) target.style.setProperty("--card-height", target.offsetHeight + "px");
+});
+for (const card of mount.querySelectorAll(".project-card")) cardSizes.observe(card);
 // After a choice the bar keeps its resting height until the pointer or focus comes back to it.
 for (const type of ["pointerleave", "focusout"])
   bar.addEventListener(type, () => bar.classList.remove("is-settled"));
@@ -160,8 +181,8 @@ function select(id) {
   row.classList.toggle("bookmarks--home", !project);
   document.documentElement.classList.toggle("has-open-project", !!project);
   for (const link of [...row.querySelectorAll("a"), ...strip.querySelectorAll("a")]) {
-    if (idOf(link) === id) link.setAttribute("aria-current", "true");
-    else link.removeAttribute("aria-current");
+    if (idOf(link) === id && link.matches(OWN)) link.setAttribute("aria-current", "true");
+    else if (!link.matches(".bookmark--time")) link.removeAttribute("aria-current");
   }
   const at = items.findIndex(item => project && item.id === id);
   if (at >= 0) show(at);
@@ -189,30 +210,55 @@ function update() {
 // Measures how wide each bookmark gets, and sizes its picture once for its largest frame: wide, in
 // the tall row at home.
 function sizePictures() {
-  const originals = [...row.querySelectorAll("a.bookmark")];
-  const copies = [...strip.querySelectorAll("a.bookmark")];
+  const originals = [...row.querySelectorAll(OWN)];
+  const copies = [...strip.querySelectorAll(OWN)];
   const home = isHome();
-  const wide = rowLinks.find(link => link.classList.contains("is-wide"));
+  const wide = unitsOf(row).find(link => link.classList.contains("is-wide"));
   const open = rowLinks.find(link => link.hasAttribute("aria-current"));
   const animated = document.documentElement.classList.contains("bookmarks-animate");
   document.documentElement.classList.remove("bookmarks-animate");
   open?.removeAttribute("aria-current");
   row.classList.add("bookmarks--home");
   widen(null);
-  measureShares();
   const set = (at, name, value) => {
     for (const element of [originals[at], copies[at]]) element.style.setProperty(name, value + "px");
   };
   const least = originals.map(() => Infinity);
+  const units = unitsOf(row);
   originals.forEach((link, at) => {
-    widen(link);
+    // With a second one wide as well, which is as narrow as the others get.
+    const place = units.indexOf(link);
+    const partner = units[(Math.max(place, 0) + Math.floor(units.length / 2)) % units.length];
+    // The archive's two, slimmer, are sized by states with one wide bookmark: their titles may lose
+    // a few pixels at the edges while two are wide.
+    const two = !link.closest(".bookmarks-archive");
+    widen(link, two ? partner : undefined);
     set(at, "--picture-width", link.offsetWidth);
     set(at, "--picture-height", link.offsetHeight);
     set(at, "--full-height", link.querySelector(".bookmark-text")?.offsetHeight ?? 0);
-    originals.forEach((other, index) => least[index] = Math.min(least[index], other.offsetWidth));
+    originals.forEach((other, index) => {
+      if (other.offsetWidth && !(two && other.closest(".bookmarks-archive")))
+        least[index] = Math.min(least[index], other.offsetWidth);
+    });
   });
-  least.forEach((width, at) => set(at, "--title-width", width));
+  least.forEach((width, at) => { if (Number.isFinite(width)) set(at, "--title-width", width); });
   sizeTitles();
+  // The icons stand above the titles, which are now set in their final size.
+  originals.forEach((link, at) => {
+    widen(link);
+    set(at, "--full-height", link.querySelector(".bookmark-text")?.offsetHeight ?? 0);
+  });
+  // The copy in the bar may be hidden, and then has no sizes to read: it takes the row's.
+  const all = selector => [...row.querySelectorAll(selector)];
+  const copyOf = all("a.bookmark").map((link, at) => [link, strip.querySelectorAll("a.bookmark")[at]]);
+  for (const [link, copy] of copyOf) {
+    const title = link.querySelector(".bookmark-short");
+    if (!title || link.classList.contains("bookmark--logo") || !title.offsetHeight) continue;
+    const pad = name => parseFloat(getComputedStyle(title).getPropertyValue(name));
+    const block = Math.max(0, title.offsetHeight - pad("padding-top") - pad("padding-bottom")) + "px";
+    link.style.setProperty("--short-block", block);
+    copy.style.setProperty("--short-block", block);
+  }
   widen(wide);
   open?.setAttribute("aria-current", "true");
   row.classList.toggle("bookmarks--home", home);
@@ -220,65 +266,154 @@ function sizePictures() {
   void row.offsetWidth;
   if (animated) document.documentElement.classList.add("bookmarks-animate");
 }
-// One size for all short titles: the largest, up to 19 px, at which the longest word fits the
+// A soft hyphen (U+00AD) in a title marks where a long word may break.
+// One size for all short titles: the largest, up to 16 px, at which the longest word fits the
 // narrowest bookmark. A title of several words without a short one gets up to 13 px.
 const pen = document.createElement("canvas").getContext("2d");
 function sizeTitles() {
-  const shorts = [...row.querySelectorAll(".bookmark-short")];
+  const shorts = [...row.querySelectorAll(OWN + " > .bookmark-short")];
   const { fontFamily, fontWeight } = getComputedStyle(shorts[0]);
   pen.font = `${fontWeight} 100px ${fontFamily}`;
   const fits = (most, isLong) => Math.min(most, ...shorts
     .filter(text => text.classList.contains("is-long") === isLong)
-    .flatMap(text => text.textContent.match(/[^\s-]+-?/g).map(word =>
+    .filter(text => text.parentElement.style.getPropertyValue("--title-width"))
+    .flatMap(text => text.textContent.match(/[^\s\u00ad-]+-?/g).map(word =>
       // Four pixels stay free on both sides.
       (parseFloat(text.parentElement.style.getPropertyValue("--title-width")) - 8)
         / (pen.measureText(word).width / 100))));
-  const sizes = { "--short-size": fits(19, false), "--long-size": fits(13, true) };
+  const sizes = { "--short-size": fits(16, false), "--long-size": fits(13, true) };
   for (const list of [row, strip])
     for (const [name, size] of Object.entries(sizes)) list.style.setProperty(name, size + "px");
 }
-// At home the bookmark under the pointer or the keyboard's focus grows to three times its width, and
-// the others give it theirs in proportion. In the gaps the last one stays, so nothing flickers.
+// The bookmark under the pointer or the keyboard's focus, and the open one, are each three times as
+// wide as a closed one is with none of them wide; the others give them the room. In the gaps the last
+// one stays, so nothing flickers. This holds on every page, in the row and in its copy in the bar.
 const WIDER = 3;
-const isHome = () => row.classList.contains("bookmarks--home");
-function widen(link) {
-  for (const one of rowLinks) one.classList.toggle("is-wide", one === link);
+const UNIT = "a.bookmark:not(.bookmark--logo, .bookmark--photography, .bookmark--group)";
+const unitsOf = list => [...list.querySelectorAll(UNIT)];
+function spread(list, extra) {
+  const units = unitsOf(list);
+  // On a project's page the logo bookmark is as wide as a closed one; at home it is not there.
+  const logo = list.querySelector(".bookmark--logo");
+  const hasLogo = logo && !(list === row && isHome());
+  // A closed bookmark's share: the archive's two are two thirds of a project's.
+  const share = unit => unit.closest(".bookmarks-archive") ? 2 / 3 : 1;
+  const wide = units.filter(unit => unit === extra || unit.classList.contains("is-wide") || unit.hasAttribute("aria-current"));
+  const total = units.reduce((sum, unit) => sum + share(unit), 0) + (hasLogo ? 1 : 0);
+  const wideShares = wide.reduce((sum, unit) => sum + share(unit), 0);
+  // Each wide one is WIDER times its closed share of the whole: g / (closed + sum of the g) = WIDER * share / total.
+  const scale = wide.length && WIDER * wideShares < total ? WIDER * (total - wideShares) / (total - WIDER * wideShares) : 1;
+  for (const unit of units) unit.style.setProperty("--g", share(unit) * (wide.includes(unit) ? scale : 1));
+  logo?.style.setProperty("--g", 1);
+  // A group is as wide as its bookmarks together.
+  for (const group of list.querySelectorAll(".bookmarks-archive, .bookmarks-times"))
+    group.style.setProperty("--g", unitsOf(group).reduce((sum, unit) => sum + parseFloat(unit.style.getPropertyValue("--g")), 0));
 }
-row.addEventListener("pointermove", event => {
-  if (event.pointerType !== "mouse" || phone.matches || !isHome()) return;
-  const link = event.target.closest("a.bookmark");
-  if (link) widen(link);
-});
-row.addEventListener("pointerleave", () => widen(null));
-row.addEventListener("focusin", event => {
-  if (event.target.matches(":focus-visible") && !phone.matches && isHome()) widen(event.target);
-});
-// Not when another one loses it, as the logo does after a click when the window goes to the back.
-row.addEventListener("focusout", event => {
-  if (event.target.matches(".is-wide:not(:hover)")) widen(null);
-});
-// The share of the row that makes a bookmark that wide, from what each has with none of them wide.
-function measureShares() {
-  const copies = [...strip.querySelectorAll("a.bookmark:not(.bookmark--logo)")];
-  const set = (at, find, name, value) => {
-    for (const link of [rowLinks[at], copies[at]]) find(link)?.style.setProperty(name, value);
-  };
-  const grow = element => parseFloat(getComputedStyle(element).flexGrow);
-  const groupOf = link => link.closest(".bookmarks-archive");
-  const shares = rowLinks.map(link =>
-    groupOf(link) ? grow(groupOf(link)) / items.filter(item => item.isArchive).length : grow(link));
-  const all = shares.reduce((sum, share) => sum + share, 0);
-  // Photography, wider to begin with, stops where a project does.
-  const most = WIDER * shares.find((share, at) => inFirstLine(items[at]));
-  shares.forEach((share, at) => {
-    const wide = Math.min(WIDER * share, most);
-    const needed = wide * (all - share) / (all - wide);
-    set(at, link => link, "--wide-share", items[at].isArchive ? needed / share : needed);
-    if (items[at].isArchive) set(at, groupOf, "--wide-group", grow(groupOf(rowLinks[at])) - share + needed);
+const isHome = () => row.classList.contains("bookmarks--home");
+// Another one's measuring of the narrowest a bookmark gets, with two wide at once, passes it as extra.
+function widen(link, extra) {
+  const at = link && unitsOf(row).includes(link) ? unitsOf(row).indexOf(link) : unitsOf(strip).indexOf(link);
+  for (const list of [row, strip])
+    unitsOf(list).forEach((unit, index) => unit.classList.toggle("is-wide", index === at));
+  if (phone.matches) return;
+  spread(row, extra);
+  spread(strip);
+}
+const respread = () => { if (!phone.matches) { spread(row); spread(strip); } };
+phone.addEventListener("change", respread);
+for (const list of [row, strip]) {
+  new MutationObserver(respread).observe(list, { subtree: true, attributes: true, attributeFilter: ["aria-current"] });
+  list.addEventListener("pointermove", event => {
+    if (event.pointerType !== "mouse" || phone.matches) return;
+    const link = event.target.closest(UNIT);
+    if (link) widen(link);
+  });
+  list.addEventListener("pointerleave", () => widen(null));
+  list.addEventListener("focusin", event => {
+    if (event.target.matches(":focus-visible") && !phone.matches) widen(event.target);
+  });
+  // Not when another one loses it, as the logo does after a click when the window goes to the back.
+  list.addEventListener("focusout", event => {
+    if (event.target.matches(".is-wide:not(:hover)")) widen(null);
   });
 }
 addEventListener("scroll", update, { passive: true });
-addEventListener("resize", () => { sizePictures(); update(); fit(); }, { passive: true });
+// The extent of each group is that of its visible bookmarks.
+function placeLabels(list) {
+  const layer = list.querySelector(".bookmarks-labels");
+  if (!layer || !layer.offsetParent) return;
+  const origin = list.getBoundingClientRect().left;
+  const all = selector => [...list.querySelectorAll(selector)];
+  // Each group is what shows of it: its own bookmarks, or the one that stands for all of them.
+  const together = all(".bookmark--group");
+  const groups = {
+    engineering: [...all(OWN + ":not(.bookmark--logo, .bookmark--photography, .bookmarks-archive *)"), together[0]],
+    photography: [...all(".bookmark--time"), ...all(".bookmark--photography")],
+    archive: [...all(".bookmarks-archive .bookmark"), together[1]],
+  };
+  const rowBox = list.getBoundingClientRect();
+  const placed = [];
+  for (const label of layer.children) {
+    const boxes = groups[label.dataset.group].filter(Boolean).map(one => one.getBoundingClientRect())
+      .filter(box => box.width > 8).sort((one, other) => one.left - other.left);
+    label.hidden = !boxes.length;
+    if (!boxes.length) continue;
+    const first = boxes[0], last = boxes.at(-1);
+    // A group too narrow for its name is centred on its bookmarks, then kept in the row and clear
+    // of the names beside it.
+    label.style.width = "auto";
+    const text = label.getBoundingClientRect().width + 8;
+    let left = first.left, width = last.right - first.left;
+    if (width < text) { left -= (text - width) / 2; width = text; }
+    // Where the name itself stands: a wide group keeps its box and its name in the middle of it.
+    placed.push({ label, left, width, first, last, text, narrow: width === text });
+  }
+  const span = one => one.narrow
+    ? [one.left, one.left + one.width]
+    : [one.left + one.width / 2 - one.text / 2, one.left + one.width / 2 + one.text / 2];
+  for (let round = 0; round < 3; round++) {
+    placed.forEach((one, at) => {
+      if (at && one.narrow) one.left = Math.max(one.left, span(placed[at - 1])[1] + 4);
+    });
+    for (let at = placed.length - 1; at >= 0; at--) {
+      const one = placed[at];
+      if (!one.narrow) continue;
+      const limit = at < placed.length - 1 ? span(placed[at + 1])[0] - 4 : rowBox.right;
+      if (one.left + one.width > limit) one.left = limit - one.width;
+      one.left = Math.max(one.left, rowBox.left);
+    }
+  }
+  // A line stops short of the name beside it.
+  placed.forEach((one, at) => {
+    if (one.narrow) return;
+    const before = at ? span(placed[at - 1])[1] + 4 : -Infinity;
+    const after = at < placed.length - 1 ? span(placed[at + 1])[0] - 4 : Infinity;
+    const right = Math.min(one.left + one.width, after);
+    one.left = Math.max(one.left, before);
+    one.width = Math.max(one.text, right - one.left);
+  });
+  for (const { label, left, width, first, last } of placed) {
+    label.style.left = left - origin + "px";
+    label.style.width = width + "px";
+    // Each line is solid from the middle of the outermost bookmark inward.
+    const reach = Math.max(0, Math.min(first.width / 2, first.left - left + first.width / 2));
+    const back = Math.max(0, Math.min(last.width / 2, left + width - last.right + last.width / 2));
+    label.style.setProperty("--fade-left", reach + "px");
+    label.style.setProperty("--fade-right", back + "px");
+  }
+}
+let followUntil = 0;
+function followLabels() {
+  followUntil = performance.now() + 600;
+  const step = () => {
+    for (const list of [row, strip]) placeLabels(list);
+    if (performance.now() < followUntil) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+for (const list of [row, strip]) for (const name of ["transitionrun", "transitionend"]) list.addEventListener(name, followLabels);
+new MutationObserver(followLabels).observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ["aria-current", "class"] });
+addEventListener("resize", () => { sizePictures(); update(); fit(); followLabels(); }, { passive: true });
 
 // On a phone the large picture changes by itself, once through the current projects, until the first touch
 // or key. It never does for visitors who ask for less motion.
@@ -390,7 +525,8 @@ function move(change) {
 for (const bookmarks of [chooser, strip]) {
   bookmarks.addEventListener("click", event => {
     const link = event.target.closest("a");
-    if (!link || !isPlain(event)) return;
+    // js/photography-times.js scrolls to a time of day.
+    if (!link || !isPlain(event) || link.matches(".bookmark--time")) return;
     const id = idOf(link);
     if (!id || !here(id)) return;
     event.preventDefault();
@@ -411,7 +547,7 @@ for (const bookmarks of [chooser, strip]) {
 }
 
 const addressId = () => {
-  try { return decodeURIComponent(location.hash.slice(1)); } catch { return ""; }
+  try { return decodeURIComponent(location.hash.slice(1)).split("/")[0]; } catch { return ""; }
 };
 // Other endings, such as the "Skip to content" link's, leave the open project alone.
 const fromAddress = () => {
@@ -442,6 +578,7 @@ sizePictures();
 // The titles are measured again in the page's own font.
 document.fonts.ready.then(sizePictures);
 update();
+followLabels();
 // Two frames: the first selection has been drawn before transitions are switched on.
 requestAnimationFrame(() => requestAnimationFrame(() =>
   document.documentElement.classList.add("bookmarks-animate")));
