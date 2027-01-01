@@ -13,7 +13,7 @@ const indexFile = path.join(repositoryDir, "index.html");
 const settled = <T>(read: () => T) => expect.poll(read, { timeout: 10_000 });
 
 const TIMES = ["Day", "Dusk", "Dark"];
-const ENGINEERING = ["Caltrain", "Cars", "Peeler", "Outlets", "Heat Pad", "Plastics", "Kitchen"];
+const ENGINEERING = ["Trains", "Cars", "Peeler", "Outlets", "Heat Pad", "Plastics", "Kitchen"];
 const SIZES = [
   { width: 1440, height: 900 },
   { width: 1131, height: 640 },

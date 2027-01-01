@@ -354,6 +354,24 @@
     white-space: nowrap;
   }
 
+  /* At home the logo stands beside the name, where the logo bookmark used to be. */
+  html.has-bookmarks body .site-section-intro > .home-logo {
+    display: block;
+    align-self: center;
+    margin-right: -8px;
+  }
+
+  /* The name keeps its place with a project open, where the logo bookmark takes over. */
+  html.has-open-project body .site-section-intro > .home-logo {
+    visibility: hidden;
+  }
+
+  html.has-bookmarks body .site-section-intro > .home-logo img {
+    display: block;
+    width: var(--name-height);
+    height: var(--name-height);
+  }
+
   html.has-bookmarks body .site-section-intro > .site-section-description {
     font-size: clamp(15px, 2.1vw, 19px);
     line-height: 1.3;
@@ -392,15 +410,6 @@
   height: 81px;
   filter: none;
   transform: translate(-46.9%, -48.8%);
-}
-
-.bookmark-name {
-  position: absolute;
-  inset: auto 0 20px;
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1.2;
-  text-align: center;
 }
 
 /* The row replaces the navigation bar. */
@@ -478,8 +487,8 @@
     margin-bottom: 0;
   }
 
-  /* The large name is right above. */
-  .bookmarks--page .bookmark-name {
+  /* The logo stands beside the name at home; the bookmark for it is for the pages of projects. */
+  .has-bookmarks .bookmarks--home .bookmark--logo {
     display: none;
   }
 
@@ -603,20 +612,28 @@
   min-height: 100vh;
 }
 
-/* One bookmark can be wide: at home the one under the pointer, and else the open one. Both are three
-   times as wide as a project's is with none of them wide, so choosing one moves nothing sideways.
-   js/bookmarks.js measures the shares. */
+/* The bookmark under the pointer and the open one are wide: three times as wide as with none of them. */
 @media (min-width: 1131px) and (min-height: 501px) {
   .has-bookmarks .bookmark {
     margin-bottom: 0;
   }
 
-  .has-bookmarks .bookmark:is(.is-wide, [aria-current]) {
-    flex-grow: var(--wide-share, 3);
+  /* Every bookmark has the same share, with no gap inside a group. js/bookmarks.js sets --g: 1 for
+     a closed bookmark and a larger one for the bookmark under the pointer and the open one, so that
+     each of them is three times as wide as when none is, and a group's --g is that of its bookmarks. */
+  .has-bookmarks .bookmarks,
+  .has-bookmarks .bookmarks-archive-row,
+  .has-bookmarks .bookmarks-times-row {
+    --group-gap: 26px;
+    gap: 0;
   }
 
-  .has-bookmarks .bookmarks-archive:has(.is-wide, [aria-current]) {
-    flex-grow: var(--wide-group, 3);
+  .has-bookmarks .bookmark:not(.bookmark--logo) {
+    flex: var(--g, 1) 1 0;
+  }
+
+  .has-bookmarks .bookmarks-archive {
+    flex: var(--g, 2) 1 0;
   }
 
   .has-bookmarks .bookmark[aria-current] {
@@ -695,14 +712,6 @@
 }
 
 @media (min-width: 1131px) and (min-height: 501px) {
-
-  .has-bookmarks .bookmark-bar .bookmark--logo img {
-    top: 40%;
-  }
-
-  .bookmark-bar .bookmark-name {
-    bottom: 12px;
-  }
 }
 
 /* The logo bookmark grows a little under the pointer. */

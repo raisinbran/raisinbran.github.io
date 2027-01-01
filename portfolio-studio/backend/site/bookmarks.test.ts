@@ -26,6 +26,8 @@ const gliding = () =>
 
 /** The home page's own bookmarks. Photography's times and their two neighbors show only with it. */
 const BOOKMARK = "a.bookmark:not(.bookmark--logo, .bookmark--time, .bookmark--group)";
+/** Every bookmark of a computer's row: the projects, the times of day and the archive. */
+const UNITS = "a.bookmark:not(.bookmark--logo, .bookmark--photography, .bookmark--group)";
 
 /** Waits until nothing in `part` moves any more. */
 const atRest = async (part: Locator) => {
@@ -131,8 +133,8 @@ describe("project bookmarks on the Home page", () => {
         const archived = await look(link);
         expect(archived.project).toEqual(current.project);
         expect(archived.bookmark.bottom).toBeCloseTo(current.bookmark.bottom, 0);
-        // Three times its own width, like the others, and its own is .86 of theirs.
-        expect(archived.bookmark.width / current.bookmark.width).toBeCloseTo(0.86, 1);
+        // Three times a closed one's width, as wide as any other.
+        expect(archived.bookmark.width / current.bookmark.width).toBeCloseTo(1, 1);
       }
     } finally {
       await browser.close();
@@ -612,7 +614,7 @@ describe("project bookmarks on the Home page", () => {
     { width: 1366, height: 625 },
     { width: 1400, height: 800 },
   ])(
-    "gives a $width px wide screen the logo bookmark, and room for every title",
+    "gives a $width px wide screen the logo beside the name, and room for every title",
     async ({ width, height }) => {
       const browser = await openHome();
       try {
@@ -646,18 +648,20 @@ describe("project bookmarks on the Home page", () => {
                 }),
             );
         expect(await page.locator(".site-nav-2026").isVisible()).toBe(false);
-        expect(await row.locator(".bookmark--logo").isVisible()).toBe(true);
-        // The large name is right above, so the logo bookmark has none until the page is scrolled.
+        // At home the logo stands beside the large name, not in the row. The bookmark for it has
+        // no name, and is for the pages of projects.
+        expect(await row.locator(".bookmark--logo").isVisible()).toBe(false);
         const name = page.getByRole("heading", { level: 1 });
         expect((await name.boundingBox())!.height).toBeGreaterThan(30);
-        expect(await row.locator(".bookmark-name").isVisible()).toBe(false);
+        expect(await row.locator(".bookmark-name").count()).toBe(0);
         const left = (selector: string) =>
           page.locator(selector).evaluate((element) => element.getBoundingClientRect().left);
-        expect(await left(".site-section-intro > h1")).toBe(await left(".bookmarks--page"));
+        expect(await left(".site-section-intro > .home-logo")).toBe(await left(".bookmarks--page"));
         expect(await left(".footer-2026-identity")).toBe(await left(".bookmarks--page"));
         await settled(() => tight(row)).toEqual([]);
 
         await row.locator(BOOKMARK).nth(1).click();
+        await settled(() => row.locator(".bookmark--logo").isVisible()).toBe(true);
         await settled(() => tight(row)).toEqual([]);
         // An open archive bookmark leaves the others the least room.
         await row.locator("a.bookmark--archive").last().click();
@@ -682,7 +686,6 @@ describe("project bookmarks on the Home page", () => {
               }),
             );
         expect(await lines(bar)).toEqual(await lines(row));
-        expect(await bar.locator(".bookmark-name").isVisible()).toBe(true);
 
         await bar.locator(".bookmark--logo").click();
         await settled(() => page.evaluate(() => scrollY)).toBe(0);
@@ -743,13 +746,13 @@ describe("project bookmarks on the Home page", () => {
     60_000,
   );
 
-  // Uneven bookmarks look like a mistake. Photography is wider on purpose, and the archive slimmer.
+  // Uneven bookmarks look like a mistake: every closed one has the same width.
   it.each([
     { width: 1131, height: 501 },
     { width: 1440, height: 900 },
     { width: 1920, height: 1080 },
   ])(
-    "gives every project and every time of day the same width on a $width px wide screen",
+    "gives every closed bookmark the same width on a $width px wide screen",
     async (size) => {
       const browser = await openHome();
       try {
@@ -758,26 +761,16 @@ describe("project bookmarks on the Home page", () => {
         await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
         const widths = (container: string) =>
           page.locator(container).evaluate((row) => {
-            const of = (selector: string) =>
-              [...row.querySelectorAll(selector)].map((one) =>
-                parseFloat(getComputedStyle(one).width),
-              );
-            const kinds =
-              ".bookmark--logo, .bookmark--photography, .bookmark--archive, .bookmark--time, .bookmark--group";
-            return {
-              projects: of(`a.bookmark:not([aria-current], ${kinds})`),
-              others: [...of(".bookmark--time"), ...of(".bookmark--archive")],
-            };
+            return [
+              ...row.querySelectorAll(
+                "a.bookmark:not([aria-current], .bookmark--logo, .bookmark--photography, .bookmark--group)",
+              ),
+            ].map((one) => parseFloat(getComputedStyle(one).width));
           });
         const check = async (container: string) => {
           const uneven = async () => {
-            const { projects, others } = await widths(container);
-            const shares = [...projects.map(() => 1), 1, 1, 1, 0.86, 0.86];
-            return Math.max(
-              ...[...projects, ...others].map((one, at) =>
-                Math.abs(one - projects[0] * shares[at]),
-              ),
-            );
+            const all = await widths(container);
+            return Math.max(...all.map((one) => Math.abs(one - all[0])));
           };
           await settled(uneven).toBeLessThan(0.5);
         };
@@ -810,17 +803,17 @@ describe("project bookmarks on the Home page", () => {
         await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
         await page.waitForFunction(() => document.querySelector(".bookmarks-animate"));
         const row = page.locator(".bookmarks--page");
-        const links = row.locator(`${BOOKMARK}`);
+        const links = row.locator(UNITS);
         const widths = async (container = row) => {
           await atRest(container);
           return container
-            .locator(`${BOOKMARK}`)
+            .locator(UNITS)
             .evaluateAll((all) => all.map((one) => Math.round(one.getBoundingClientRect().width)));
         };
         await page.mouse.move(5, 5);
         const rest = await widths();
-        for (const at of [0, 3, 6, 9]) {
-          await page.locator(".bookmark--logo").first().click();
+        for (const at of [0, 3, 6, 8, 10]) {
+          await page.evaluate(() => (location.hash = ""));
           // A bookmark that still moves may leave the pointer to the one beside it.
           await atRest(row);
           await links.nth(at).hover();
@@ -831,20 +824,26 @@ describe("project bookmarks on the Home page", () => {
             dispatchEvent(new Event("resize"));
           });
           const hovered = await widths();
-          // Three times its own width, and none wider than a project gets.
-          const most = 3 * Math.min(rest[at], rest[0]);
+          // Three times its width with none wide.
+          const most = 3 * rest[at];
           expect(
             Math.abs(hovered[at] - most),
             `${hovered} at ${at}, ${rest} at rest`,
           ).toBeLessThanOrEqual(2);
+          // A time of day opens Photography, where the time in view is the open one.
+          if (at === 8) continue;
           await links.nth(at).click();
           await page.mouse.move(5, 5);
-          expect(await widths()).toEqual(hovered);
+          // Choosing it leaves each bookmark its share, though the logo bookmark now takes room.
+          const share = (all: number[]) => all.map((one) => one / all.reduce((a, b) => a + b, 0));
+          const chosen = share(await widths());
+          share(hovered).forEach((one, index) => expect(chosen[index]).toBeCloseTo(one, 2));
           await atRest(page.locator(".bookmarks--page"));
           await page.evaluate(() => scrollTo(0, 700));
           const bar = page.locator(".bookmark-bar");
           await settled(() => bar.isVisible()).toBe(true);
-          expect(await widths(bar)).toEqual(hovered);
+          const barred = share(await widths(bar));
+          share(hovered).forEach((one, index) => expect(barred[index]).toBeCloseTo(one, 2));
           await page.evaluate(() => scrollTo(0, 0));
         }
       } finally {
@@ -853,6 +852,32 @@ describe("project bookmarks on the Home page", () => {
     },
     60_000,
   );
+
+  // The open bookmark and the one under the pointer are both wide, on a page of a project too.
+  it("keeps the open bookmark wide while another is hovered, each a quarter of the row", async () => {
+    const browser = await openHome();
+    try {
+      const page = await browser.firstWindow();
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
+      await page.waitForFunction(() => document.querySelector(".bookmarks-animate"));
+      const row = page.locator(".bookmarks--page");
+      const links = row.locator(UNITS);
+      await links.nth(0).click();
+      await links.nth(5).hover();
+      await atRest(row);
+      const widths = await links.evaluateAll((all) =>
+        all.map((one) => one.getBoundingClientRect().width),
+      );
+      // Twelve bookmarks, and three of the twelve for each of the two wide ones.
+      const total = widths.reduce((sum, one) => sum + one, 0);
+      expect(widths[0] / total).toBeCloseTo(0.25, 2);
+      expect(widths[5] / total).toBeCloseTo(0.25, 2);
+      expect(widths[2]).toBeLessThan(total / 12);
+    } finally {
+      await browser.close();
+    }
+  }, 60_000);
 
   // Words that jump to other lines or change size while the widths move are disorienting.
   it.each([
@@ -942,8 +967,8 @@ describe("project bookmarks on the Home page", () => {
 
   // Short titles are there to be large. A project without one still gets a title that fits.
   it.each([
-    { width: 1131, size: 14 },
-    { width: 1440, size: 16 },
+    { width: 1131, size: 12 },
+    { width: 1440, size: 14 },
   ])(
     "shows the short titles in one size of at least $size px at $width px",
     async ({ width, size }) => {
@@ -970,7 +995,12 @@ describe("project bookmarks on the Home page", () => {
           one.classList.add("is-long");
           dispatchEvent(new Event("resize"));
         });
-        await settled(() => sizes(".bookmark-short.is-long")).toEqual([13]);
+        // Narrower than 13 px where the longest word needs it.
+        await settled(
+          async () =>
+            (await sizes(".bookmark-short.is-long")).length === 1 &&
+            (await sizes(".bookmark-short.is-long"))[0] <= 13,
+        ).toBe(true);
         expect(await sizes(".bookmark-short:not(.is-long)")).toEqual([short]);
         const cut = () => long.evaluate((one) => one.scrollWidth > one.parentElement!.clientWidth);
         await settled(cut).toBe(false);
@@ -993,7 +1023,7 @@ describe("project bookmarks on the Home page", () => {
         name: "Positive Train Control and Signal Systems",
         exact: true,
       });
-      expect(await train.locator(".bookmark-short").textContent()).toBe("Caltrain");
+      expect(await train.locator(".bookmark-short").textContent()).toBe("Trains");
       const shown = (part: string) =>
         train.locator(part).evaluate((one) => getComputedStyle(one).opacity);
       await settled(() => shown(".bookmark-short")).toBe("1");

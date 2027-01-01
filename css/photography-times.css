@@ -166,7 +166,7 @@ html.has-open-photography body .site-section-intro > h1 {
 
   .has-bookmarks .bookmarks-times {
     display: flex;
-    flex: var(--time-count) 1 calc((var(--time-count) - 1) * 4px);
+    flex: var(--g, 3) 1 0;
     flex-direction: column;
     min-width: 0;
     margin-left: var(--group-gap);
@@ -182,27 +182,17 @@ html.has-open-photography body .site-section-intro > h1 {
     gap: 4px;
   }
 
-  /* The Engineering projects and the archive's two keep their own bookmarks. */
-  .has-bookmarks .bookmarks:has(.bookmark--photography[aria-current]) > .bookmark:not(.bookmark--logo, .bookmark--group, .bookmark--photography) {
-    flex: 1 1 0;
-    margin-inline: 0;
-  }
-
   .has-bookmarks .bookmark--time {
     box-shadow: none;
   }
 
-  .has-bookmarks .bookmark--time {
-    flex: 1 1 0;
-  }
-
   .has-bookmarks .bookmark--time[aria-current] {
-    flex-grow: 2;
+    z-index: 1;
   }
 
   /* Each picture keeps the size it has in the wide bookmark of the time in view. */
   .has-bookmarks .bookmark--time.bookmark img {
-    width: calc(var(--row-width) * .22);
+    width: calc(var(--row-width) * .25);
     /* Only on the way from the home page's much taller row is that more. */
     height: max(100%, var(--open-height));
   }
