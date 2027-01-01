@@ -514,7 +514,7 @@
     left: 50%;
     transform: translateX(-50%);
     box-sizing: border-box;
-    width: var(--picture-width);
+    width: calc(var(--picture-width) * var(--text-scale, 1));
     height: auto;
     padding: 0 16px 15px;
     clip-path: none;
@@ -576,7 +576,7 @@
 
   /* One title leaves before the other comes. */
   .bookmarks-animate .bookmark-short {
-    transition: opacity .15s ease .15s;
+    transition: opacity .15s ease .15s, font-size .35s ease;
   }
 
   .bookmarks-animate .bookmark:is(.is-wide, [aria-current]) .bookmark-short {

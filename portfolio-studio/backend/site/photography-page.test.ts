@@ -235,8 +235,14 @@ describe("Photography on the main page", () => {
         "Archival Work",
       ]);
       expect(named.every(({ width }) => width > 100)).toBe(true);
-      // Closed titles never differ in size.
-      expect(new Set(shown.map(({ size }) => size)).size).toBe(1);
+      // Closed titles have one size, except the archive's two, which may be smaller to fit.
+      const typical = shown.filter(({ name }) => name !== "Art" && name !== "Design");
+      expect(new Set(typical.map(({ size }) => size)).size).toBe(1);
+      shown
+        .slice(-2)
+        .forEach(({ size }) =>
+          expect(parseFloat(size)).toBeLessThanOrEqual(parseFloat(typical[0].size)),
+        );
       expect(await width()).toBe(atHome);
       await page
         .locator(

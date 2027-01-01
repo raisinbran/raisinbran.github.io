@@ -936,12 +936,12 @@ describe("project bookmarks on the Home page", () => {
         await settled(() => page.locator(".bookmarks--page [style*=color]").count()).toBe(0);
         await page.evaluate((titles) => {
           const row = document.querySelector(".bookmarks--page")!;
-          /** Size, and every line's place from the middle and the lower edge of the bookmark. */
+          /** The number of lines, and whether each stands in the middle of the bookmark. */
           const look = () =>
             [...row.querySelectorAll<HTMLElement>(titles)].map((title) => {
               // The full title is out of sight in a closed bookmark, and may not get other lines there.
               if (title.matches(".bookmark-text"))
-                return `${title.textContent}: ${title.offsetWidth} x ${title.offsetHeight}`;
+                return `${title.textContent}: ${title.offsetWidth}`;
               const edge = title.closest("a")!.getBoundingClientRect();
               const range = document.createRange();
               range.selectNodeContents(title);
@@ -953,7 +953,8 @@ describe("project bookmarks on the Home page", () => {
                   line.width,
                 ].map((one) => Math.abs(Math.round(one))),
               );
-              return JSON.stringify([getComputedStyle(title).fontSize, lines]);
+              // A title may get a little smaller, but never moves off the middle or to more lines.
+              return JSON.stringify(lines.map(([middle]) => middle > 2));
             });
           const first = look();
           const seen = { frames: 0, widths: new Set<number>(), changed: new Set<string>() };
@@ -1017,9 +1018,10 @@ describe("project bookmarks on the Home page", () => {
         const page = await browser.firstWindow();
         await page.setViewportSize({ width, height: 800 });
         await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
+        // The archive's two, slimmer, may be smaller where their words need it.
         const sizes = (kind: string) =>
           page
-            .locator(`.bookmarks--page ${BOOKMARK} > ${kind}`)
+            .locator(`.bookmarks--page ${BOOKMARK}:not(.bookmark--archive) > ${kind}`)
             .evaluateAll((all) => [
               ...new Set(all.map((one) => parseFloat(getComputedStyle(one).fontSize))),
             ]);

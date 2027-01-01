@@ -223,26 +223,35 @@ function sizePictures() {
   const set = (at, name, value) => {
     for (const element of [originals[at], copies[at]]) element.style.setProperty(name, value + "px");
   };
+  // On a project's page the logo bookmark takes one share of the row, and a wide bookmark less of it
+  // than at home, where the pictures were measured: the full titles are laid out for that.
+  const shares = unitsOf(row).reduce((sum, unit) => sum + (unit.closest(".bookmarks-archive") ? 2 / 3 : 1), 0);
+  for (const list of [row, strip]) list.style.setProperty("--text-scale", shares / (shares + 1));
   const least = originals.map(() => Infinity);
-  const units = unitsOf(row);
   originals.forEach((link, at) => {
-    // With a second one wide as well, which is as narrow as the others get.
-    const place = units.indexOf(link);
-    const partner = units[(Math.max(place, 0) + Math.floor(units.length / 2)) % units.length];
-    // The archive's two, slimmer, are sized by states with one wide bookmark: their titles may lose
-    // a few pixels at the edges while two are wide.
-    const two = !link.closest(".bookmarks-archive");
-    widen(link, two ? partner : undefined);
+    widen(link);
     set(at, "--picture-width", link.offsetWidth);
     set(at, "--picture-height", link.offsetHeight);
     set(at, "--full-height", link.querySelector(".bookmark-text")?.offsetHeight ?? 0);
     originals.forEach((other, index) => {
-      if (other.offsetWidth && !(two && other.closest(".bookmarks-archive")))
-        least[index] = Math.min(least[index], other.offsetWidth);
+      if (other.offsetWidth) least[index] = Math.min(least[index], other.offsetWidth);
     });
   });
   least.forEach((width, at) => { if (Number.isFinite(width)) set(at, "--title-width", width); });
-  sizeTitles();
+  // How narrow each bookmark gets, with one wide bookmark and with two, for the titles.
+  const units = unitsOf(row);
+  const narrowest = [units.map(() => Infinity), units.map(() => Infinity)];
+  units.forEach((link, at) => {
+    const partner = units[(at + Math.floor(units.length / 2)) % units.length];
+    [undefined, partner].forEach((extra, kind) => {
+      widen(link, extra);
+      units.forEach((other, index) => {
+        if (other !== link && other !== extra && other.offsetWidth)
+          narrowest[kind][index] = Math.min(narrowest[kind][index], other.offsetWidth);
+      });
+    });
+  });
+  sizeTitles(narrowest);
   // The icons stand above the titles, which are now set in their final size.
   originals.forEach((link, at) => {
     widen(link);
@@ -270,20 +279,34 @@ function sizePictures() {
 // One size for all short titles: the largest, up to 16 px, at which the longest word fits the
 // narrowest bookmark. A title of several words without a short one gets up to 13 px.
 const pen = document.createElement("canvas").getContext("2d");
-function sizeTitles() {
+// Titles have one size. Only a closed bookmark that is too narrow for its longest word, as the
+// archive's two are and the others are while two bookmarks are wide, takes the least smaller size at
+// which the word fits.
+let titleSizes = [];
+function sizeTitles(narrowest) {
   const shorts = [...row.querySelectorAll(OWN + " > .bookmark-short")];
   const { fontFamily, fontWeight } = getComputedStyle(shorts[0]);
   pen.font = `${fontWeight} 100px ${fontFamily}`;
+  const words = text => text.textContent.match(/[^\s\u00ad-]+-?/g);
   const fits = (most, isLong) => Math.min(most, ...shorts
     .filter(text => text.classList.contains("is-long") === isLong)
     .filter(text => text.parentElement.style.getPropertyValue("--title-width"))
-    .flatMap(text => text.textContent.match(/[^\s\u00ad-]+-?/g).map(word =>
+    .filter(text => !text.closest(".bookmarks-archive"))
+    .flatMap(text => words(text).map(word =>
       // Four pixels stay free on both sides.
       (parseFloat(text.parentElement.style.getPropertyValue("--title-width")) - 8)
         / (pen.measureText(word).width / 100))));
   const sizes = { "--short-size": fits(16, false), "--long-size": fits(13, true) };
   for (const list of [row, strip])
     for (const [name, size] of Object.entries(sizes)) list.style.setProperty(name, size + "px");
+  const base = sizes["--short-size"];
+  const fit = (unit, width) => {
+    const text = unit.querySelector(":scope > .bookmark-short");
+    if (!text || !Number.isFinite(width) || text.classList.contains("is-long")) return base;
+    return Math.min(base, ...words(text).map(word => (width - 8) / (pen.measureText(word).width / 100)));
+  };
+  titleSizes = unitsOf(row).map((unit, at) =>
+    ({ base, one: fit(unit, narrowest[0][at]), two: fit(unit, narrowest[1][at]) }));
 }
 // The bookmark under the pointer or the keyboard's focus, and the open one, are each three times as
 // wide as a closed one is with none of them wide; the others give them the room. In the gaps the last
@@ -305,6 +328,12 @@ function spread(list, extra) {
   const scale = wide.length && WIDER * wideShares < total ? WIDER * (total - wideShares) / (total - WIDER * wideShares) : 1;
   for (const unit of units) unit.style.setProperty("--g", share(unit) * (wide.includes(unit) ? scale : 1));
   logo?.style.setProperty("--g", 1);
+  // Closed titles keep their size unless the bookmark gets narrower than they fit in.
+  units.forEach((unit, at) => {
+    const sizes = titleSizes[at];
+    if (sizes) unit.style.setProperty("--short-size",
+      (wide.includes(unit) ? sizes.base : wide.length > 1 ? sizes.two : sizes.one) + "px");
+  });
   // A group is as wide as its bookmarks together.
   for (const group of list.querySelectorAll(".bookmarks-archive, .bookmarks-times"))
     group.style.setProperty("--g", unitsOf(group).reduce((sum, unit) => sum + parseFloat(unit.style.getPropertyValue("--g")), 0));
