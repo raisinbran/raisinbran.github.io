@@ -15,7 +15,7 @@ const settled = <T>(read: () => T) => expect.poll(read, { timeout: 10_000 });
 const TIMES = ["Day", "Dusk", "Dark"];
 const ENGINEERING = [
   "Caltrain",
-  "Vehicle Trans\u00admission",
+  "Cars",
   "Peeler",
   "Outlets",
   "Heat Pad",
@@ -180,7 +180,7 @@ describe("Photography on the main page", () => {
     }),
   );
 
-  it("fills the row with the times, between each Engineering bookmark and one for the archive", async () => {
+  it("fills the row with the times, between each Engineering bookmark and the two archive ones", async () => {
     await withHome({ width: 1440, height: 900 }, async (page) => {
       const marks = () =>
         page.locator(".bookmarks--page .bookmark:not(.bookmark--logo)").evaluateAll((all) =>
@@ -205,12 +205,20 @@ describe("Photography on the main page", () => {
 
       const shown = await marks();
       expect(shown.map(({ name, level, fits }) => ({ name, level, fits }))).toEqual(
-        [...ENGINEERING, ...TIMES, "Archival Work"].map((name) => ({
+        [...ENGINEERING, ...TIMES, "Art", "Design"].map((name) => ({
           name,
           level: true,
           fits: true,
         })),
       );
+      // Every break between groups is as wide as the one after the logo bookmark.
+      const gaps = await page.locator(".bookmarks--page").evaluate((row) => {
+        const boxes = [...row.querySelectorAll<HTMLElement>("a.bookmark")]
+          .filter((one) => one.checkVisibility({ visibilityProperty: true }))
+          .map((one) => one.getBoundingClientRect());
+        return boxes.slice(1).map((box, at) => Math.round(box.left - boxes[at].right));
+      });
+      expect(gaps.filter((gap) => gap > 4)).toEqual([20, 20, 20]);
       // Closed titles never differ in size.
       expect(new Set(shown.map(({ size }) => size)).size).toBe(1);
       expect(await width()).toBe(atHome);

@@ -70,6 +70,7 @@ html:not(.has-bookmarks) .photo-filter-bar {
   color: var(--tags-ink);
   font: 400 14px/1.15 Inter, "Segoe UI", Arial, sans-serif;
   text-align: center;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -189,14 +190,18 @@ html.has-open-photography body .site-section-intro > h1 {
     gap: 4px;
   }
 
-  .bookmarks:has(.bookmark--photography[aria-current]) > :is(.bookmark--photography, .bookmarks-archive) {
+  .bookmarks:has(.bookmark--photography[aria-current]) > .bookmark--photography {
     flex: 0 1 0;
     margin-inline: 0 -4px;
     overflow: hidden;
     visibility: hidden;
   }
 
-  /* The Engineering projects keep their own bookmarks; only the archive is one for all of its. */
+  /* On computers the Engineering projects and the two archive bookmarks keep their own bookmarks. */
+  .has-bookmarks .bookmarks .bookmark--group {
+    display: none;
+  }
+
   .has-bookmarks .bookmarks:has(.bookmark--photography[aria-current]) > .bookmark:not(.bookmark--logo, .bookmark--group, .bookmark--photography) {
     flex: 1 1 0;
     margin-inline: 0;
@@ -215,7 +220,7 @@ html.has-open-photography body .site-section-intro > h1 {
 
   .has-bookmarks .bookmarks:has(.bookmark--photography[aria-current]) > .bookmarks-times {
     flex-grow: calc(var(--time-count) + 1);
-    margin-inline: 16px;
+    margin-inline: 16px 0;
     visibility: visible;
   }
 
@@ -312,21 +317,17 @@ html.has-open-photography body .site-section-intro > h1 {
     justify-content: center;
   }
 
-  /* Every tag is in view: a name of two words may take two lines, and the spare width is shared. */
+  /* Every tag is in view, each on one line. When they don't fit in one row they make a second. */
+  .photo-filter-chips {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px 6px;
+  }
+
   .photo-filter-chip {
-    flex: 1 1 auto;
-    min-width: 0;
-    padding: 8px clamp(4px, 1.6vw, 12px);
-    font-size: clamp(12px, 3.35vw, 14px);
-  }
-
-  .photo-filter-bar,
-  .photo-filter-chips {
-    width: 100%;
-  }
-
-  .photo-filter-chips {
-    gap: 2px;
+    flex: none;
+    white-space: nowrap;
+    padding: 9px clamp(8px, 2.6vw, 14px);
   }
 
   .is-filtered .project-lead {
