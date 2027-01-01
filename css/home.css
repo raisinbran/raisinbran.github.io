@@ -757,7 +757,7 @@
   }
 
   .bookmark-select {
-    --shown-share: 1.6;
+    --shown-share: 2;
     --small-height: clamp(72px, 16svh, 104px);
     --small-rise: 0px;
     --second-line: 0px;

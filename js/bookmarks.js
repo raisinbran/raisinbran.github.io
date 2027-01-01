@@ -39,9 +39,9 @@ labels.setAttribute("aria-hidden", "true");
 // On phones a group is marked by an icon, which fits under any width and has no other one beside it
 // (the bookmarks have their own); on computers by its name.
 const GROUP_ICONS = {
-  engineering: '<path d="M19.51 10.81 L22.15 10.96 L22.15 13.04 L19.51 13.19 L18.15 16.47 L19.91 18.44 L18.44 19.91 L16.47 18.15 L13.19 19.51 L13.04 22.15 L10.96 22.15 L10.81 19.51 L7.53 18.15 L5.56 19.91 L4.09 18.44 L5.85 16.47 L4.49 13.19 L1.85 13.04 L1.85 10.96 L4.49 10.81 L5.85 7.53 L4.09 5.56 L5.56 4.09 L7.53 5.85 L10.81 4.49 L10.96 1.85 L13.04 1.85 L13.19 4.49 L16.47 5.85 L18.44 4.09 L19.91 5.56 L18.15 7.53Z"/><circle cx="12" cy="12" r="3.2"/>',
+  engineering: '<path transform="translate(6 -1) scale(.8)" d="M20.3 7.2a5.3 5.3 0 0 1-7 6.2L7.2 19.5a2.2 2.2 0 0 1-3.1-3.1l6.1-6.1a5.3 5.3 0 0 1 6.2-7L13.2 6.5l.6 3.3 3.3.6z"/><path d="M10.70 15.77 L12.10 15.97 L12.10 18.03 L10.70 18.23 L9.91 19.59 L10.44 20.90 L8.65 21.93 L7.79 20.82 L6.21 20.82 L5.35 21.93 L3.56 20.90 L4.09 19.59 L3.30 18.23 L1.90 18.03 L1.90 15.97 L3.30 15.77 L4.09 14.41 L3.56 13.10 L5.35 12.07 L6.21 13.18 L7.79 13.18 L8.65 12.07 L10.44 13.10 L9.91 14.41Z"/><circle cx="7" cy="17" r="1.4"/>',
   photography: '<circle cx="12" cy="12" r="9.5"/><path d="M14.3 7.6l5.4 9.4M9.7 7.6h10.8M7.4 12l5.4-9.4M9.7 16.4 4.3 7M14.3 16.4H3.5M16.6 12l-5.4 9.4"/>',
-  archive: '<circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l3.6 2.2"/>',
+  archive: '<path d="M3 4h18v5H3zM5 9v11h14V9M10 13h4"/>',
 };
 for (const name of ["engineering", "photography", "archive"]) {
   const label = document.createElement("span");
