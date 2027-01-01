@@ -219,8 +219,9 @@ describe("project bookmarks on the Home page", () => {
         await page.mouse.move(600 + (step = 1 - step), 100);
         return tall(part);
       };
-      await expect.poll(() => pointing(strip), slow).toBe(292);
-      await expect.poll(() => pointing(open), slow).toBe(262);
+      await expect.poll(() => pointing(strip), slow).toBe(262);
+      // Open or not, every bookmark is as tall as the row.
+      await expect.poll(() => pointing(open), slow).toBe(232);
       await expect.poll(() => pointing(closed), slow).toBe(232);
       expect(await pageHeight()).toBe(before);
 
@@ -240,7 +241,7 @@ describe("project bookmarks on the Home page", () => {
       await page.mouse.move(600, 700);
       // Two moves within one frame would count as one, and the pointer would never leave.
       await expect.poll(() => page.evaluate("window.pointerAt"), slow).toBe(700);
-      await expect.poll(() => pointing(strip), slow).toBe(292);
+      await expect.poll(() => pointing(strip), slow).toBe(262);
     } finally {
       await browser.close();
     }
@@ -941,7 +942,7 @@ describe("project bookmarks on the Home page", () => {
   // Short titles are there to be large. A project without one still gets a title that fits.
   it.each([
     { width: 1131, size: 15 },
-    { width: 1440, size: 18 },
+    { width: 1440, size: 16 },
   ])(
     "shows the short titles in one size of at least $size px at $width px",
     async ({ width, size }) => {
@@ -959,7 +960,7 @@ describe("project bookmarks on the Home page", () => {
         await settled(async () => (await sizes(".bookmark-short")).length).toBe(1);
         const [short] = await sizes(".bookmark-short");
         expect(short).toBeGreaterThanOrEqual(size);
-        expect(short).toBeLessThanOrEqual(19);
+        expect(short).toBeLessThanOrEqual(16);
 
         // As the generator writes a title of several words without a short one.
         const long = page.locator(`.bookmarks--page ${BOOKMARK} > .bookmark-short`).first();
@@ -991,7 +992,7 @@ describe("project bookmarks on the Home page", () => {
         name: "Positive Train Control and Signal Systems",
         exact: true,
       });
-      expect(await train.locator(".bookmark-short").textContent()).toBe("Trains");
+      expect(await train.locator(".bookmark-short").textContent()).toBe("Caltrain");
       const shown = (part: string) =>
         train.locator(part).evaluate((one) => getComputedStyle(one).opacity);
       await settled(() => shown(".bookmark-short")).toBe("1");
@@ -1158,7 +1159,7 @@ describe("project bookmarks on the Home page", () => {
     }
   }, 30_000);
 
-  it("keeps the open bookmark clearly larger once the page is scrolled", async () => {
+  it("marks the open bookmark with corner brackets, and keeps every bookmark as tall as the others", async () => {
     const browser = await openHome();
     try {
       const page = await browser.firstWindow();
@@ -1176,10 +1177,17 @@ describe("project bookmarks on the Home page", () => {
       await expect
         .poll(
           async () =>
-            (await height("[aria-current]")) / (await height(`${BOOKMARK}:not([aria-current])`)),
+            (await height("[aria-current]")) - (await height(`${BOOKMARK}:not([aria-current])`)),
           { timeout: 5000 },
         )
-        .toBeGreaterThan(1.1);
+        .toBe(0);
+      const brackets = (selector: string) =>
+        bar
+          .locator(selector)
+          .first()
+          .evaluate((link) => getComputedStyle(link, "::after").backgroundImage);
+      expect(await brackets("[aria-current]")).toContain("linear-gradient");
+      expect(await brackets(`${BOOKMARK}:not([aria-current])`)).toBe("none");
     } finally {
       await browser.close();
     }

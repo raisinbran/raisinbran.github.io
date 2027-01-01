@@ -109,7 +109,8 @@
 
 .bookmark--photography {
   flex-grow: var(--photography-share);
-  margin-left: 12px;
+  /* With the row's 4 px gap, 20 px: the same as beside the logo bookmark. */
+  margin-left: 16px;
 }
 
 /* A thin gray edge inside every picture, on phones too, so that a white one does not run into the
@@ -132,7 +133,7 @@
   flex-direction: column;
   gap: 4px;
   min-width: 0;
-  margin-left: 12px;
+  margin-left: 16px;
 }
 
 /* A quiet label with no strip of its own, so it draws no attention away from the bookmarks. */
@@ -170,9 +171,11 @@
   padding: 46px 0 11px;
   /* The fade stays in the padding, so the title sits on a strong shade and the picture stays bright. */
   background: linear-gradient(0deg, rgba(10, 18, 23, .8), rgba(10, 18, 23, .62) 36px, rgba(10, 18, 23, 0));
-  font-size: 17px;
+  font-size: 15px;
+  /* The weight and spacing of the name and of the project titles. */
+  font-weight: 300;
   line-height: 1.15;
-  letter-spacing: -.01em;
+  letter-spacing: -.02em;
   text-align: center;
 }
 
@@ -311,7 +314,8 @@
     --row-width: min(1220px, 100vw - 48px);
     /* A closed bookmark with a project open. The open one is 1.129 times as tall. */
     --row-height: clamp(184px, 29svh, 232px);
-    --open-height: calc(var(--row-height) * 1.129);
+    /* Selecting or pointing at a bookmark never changes its height; brackets mark it. */
+    --open-height: var(--row-height);
     --name-height: clamp(40px, 6.2svh, 56px);
     --page-footer: 56px;
   }
@@ -479,7 +483,7 @@
   /* Closed bookmarks have their short titles in one size at every width. js/bookmarks.js measures
      the size at which the longest word fits the narrowest. */
   .has-bookmarks .bookmark-short {
-    font-size: var(--short-size, 17px);
+    font-size: var(--short-size, 15px);
   }
 
   /* A title of several words without a short one is smaller, and keeps its lines. */
@@ -579,7 +583,7 @@
    js/bookmarks.js measures the shares. */
 @media (min-width: 1131px) and (min-height: 501px) {
   .has-bookmarks .bookmark {
-    margin-bottom: 4px;
+    margin-bottom: 0;
   }
 
   .has-bookmarks .bookmark:is(.is-wide, [aria-current]) {
@@ -592,8 +596,6 @@
 
   .has-bookmarks .bookmark[aria-current] {
     z-index: 1;
-    margin-bottom: 0;
-    box-shadow: 0 2px 10px rgba(10, 18, 23, .35);
   }
 }
 
@@ -660,16 +662,7 @@
   }
 }
 
-/* The shorter copy keeps the row's proportions: the open bookmark sticks out by an eighth. */
 @media (min-width: 1131px) and (min-height: 501px) {
-  .bookmark-bar .bookmark:not([aria-current]) {
-    margin-bottom: clamp(12px, 2.75vh, 24px);
-  }
-
-  .bookmark-bar .bookmark[aria-current] {
-    margin-bottom: 0;
-    box-shadow: 0 2px 6px rgba(10, 18, 23, .4);
-  }
 
   .has-bookmarks .bookmark-bar .bookmark--logo img {
     top: 40%;
@@ -680,18 +673,8 @@
   }
 }
 
-/* With a project open, a bookmark under the pointer gets as tall as the open one. Its title keeps
-   its size, so only the logo, which has none, grows as a whole. */
+/* The logo bookmark grows a little under the pointer. */
 @media (min-width: 1131px) and (min-height: 501px) and (hover: hover) {
-  .has-bookmarks .bookmarks .bookmark:not(.bookmark--logo):hover {
-    margin-bottom: 0;
-  }
-
-  /* Its picture grows with it. */
-  .has-open-project .bookmarks .bookmark:not([aria-current], .bookmark--logo):hover img {
-    transform: translate(-50%, -50%) scale(1.129);
-  }
-
   .has-bookmarks .bookmark--logo:hover {
     z-index: 1;
     transform: scale(1.03);
@@ -1268,5 +1251,28 @@
   .bookmark-stage img.is-shown {
     transform: none;
     transition: opacity .35s, transform 5s linear;
+  }
+}
+
+/* Corner brackets mark the open bookmark, and the one under the pointer or the keyboard's focus, on
+   computers. White, with a dark edge, so that they read on light and on dark pictures. */
+@media (min-width: 1131px) and (min-height: 501px) {
+  .has-bookmarks .bookmark:not(.bookmark--logo):is([aria-current], :focus-visible, .is-wide)::after,
+  .has-bookmarks .bookmarks .bookmark:not(.bookmark--logo):hover::after {
+    --arm: 18px;
+    --inset: 8px;
+    --thick: 3px;
+    background:
+      linear-gradient(#fff, #fff) var(--inset) var(--inset) / var(--arm) var(--thick) no-repeat,
+      linear-gradient(#fff, #fff) var(--inset) var(--inset) / var(--thick) var(--arm) no-repeat,
+      linear-gradient(#fff, #fff) calc(100% - var(--inset)) var(--inset) / var(--arm) var(--thick) no-repeat,
+      linear-gradient(#fff, #fff) calc(100% - var(--inset)) var(--inset) / var(--thick) var(--arm) no-repeat,
+      linear-gradient(#fff, #fff) var(--inset) calc(100% - var(--inset)) / var(--arm) var(--thick) no-repeat,
+      linear-gradient(#fff, #fff) var(--inset) calc(100% - var(--inset)) / var(--thick) var(--arm) no-repeat,
+      linear-gradient(#fff, #fff) calc(100% - var(--inset)) calc(100% - var(--inset)) / var(--arm) var(--thick) no-repeat,
+      linear-gradient(#fff, #fff) calc(100% - var(--inset)) calc(100% - var(--inset)) / var(--thick) var(--arm) no-repeat;
+    filter: drop-shadow(1px 0 0 rgba(10, 18, 23, .85)) drop-shadow(-1px 0 0 rgba(10, 18, 23, .85))
+      drop-shadow(0 1px 0 rgba(10, 18, 23, .85)) drop-shadow(0 -1px 0 rgba(10, 18, 23, .85))
+      drop-shadow(0 0 3px rgba(10, 18, 23, .6));
   }
 }

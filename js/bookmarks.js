@@ -230,7 +230,8 @@ function sizePictures() {
   void row.offsetWidth;
   if (animated) document.documentElement.classList.add("bookmarks-animate");
 }
-// One size for all short titles: the largest, up to 19 px, at which the longest word fits the
+// A soft hyphen (U+00AD) in a title marks where a long word may break.
+// One size for all short titles: the largest, up to 16 px, at which the longest word fits the
 // narrowest bookmark. A title of several words without a short one gets up to 13 px.
 const pen = document.createElement("canvas").getContext("2d");
 function sizeTitles() {
@@ -239,11 +240,11 @@ function sizeTitles() {
   pen.font = `${fontWeight} 100px ${fontFamily}`;
   const fits = (most, isLong) => Math.min(most, ...shorts
     .filter(text => text.classList.contains("is-long") === isLong)
-    .flatMap(text => text.textContent.match(/[^\s-]+-?/g).map(word =>
+    .flatMap(text => text.textContent.match(/[^\s\u00ad-]+-?/g).map(word =>
       // Four pixels stay free on both sides.
       (parseFloat(text.parentElement.style.getPropertyValue("--title-width")) - 8)
         / (pen.measureText(word).width / 100))));
-  const sizes = { "--short-size": fits(19, false), "--long-size": fits(13, true) };
+  const sizes = { "--short-size": fits(16, false), "--long-size": fits(13, true) };
   for (const list of [row, strip])
     for (const [name, size] of Object.entries(sizes)) list.style.setProperty(name, size + "px");
 }

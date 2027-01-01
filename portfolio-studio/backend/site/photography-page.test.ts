@@ -13,7 +13,15 @@ const indexFile = path.join(repositoryDir, "index.html");
 const settled = <T>(read: () => T) => expect.poll(read, { timeout: 10_000 });
 
 const TIMES = ["Day", "Dusk", "Dark"];
-const ENGINEERING = ["Trains", "Filters", "Peeler", "Outlets", "Heat Pad", "Toy", "Kitchen"];
+const ENGINEERING = [
+  "Caltrain",
+  "Vehicle Trans\u00admission",
+  "Peeler",
+  "Outlets",
+  "Heat Pad",
+  "Injection Molding",
+  "Kitchen",
+];
 const SIZES = [
   { width: 1440, height: 900 },
   { width: 1131, height: 640 },
@@ -146,7 +154,8 @@ describe("Photography on the main page", () => {
               color(".photo-filter-chip:not([aria-pressed='true'])", "color"),
               color(".photo-filter-bar", "backgroundColor"),
             ],
-            "chosen tag": [color(chosen, "color"), color(chosen, "backgroundColor")],
+            // Its brackets and bold type mark it; it keeps the bar's own color.
+            "chosen tag": [color(chosen, "color"), color(".photo-filter-bar", "backgroundColor")],
           };
         }, y);
         for (const [part, [ink, back]] of Object.entries(pairs)) {
@@ -157,6 +166,19 @@ describe("Photography on the main page", () => {
       }
     });
   }, 60_000);
+
+  it.each(SIZES)("shows every tag whole in its bar at $width px", (size) =>
+    withHome(size, async (page) => {
+      await open(page);
+      const cut = await page.locator(".photo-filter-bar").evaluate((bar) => ({
+        bar: bar.scrollWidth > bar.clientWidth,
+        chips: [...bar.querySelectorAll<HTMLElement>(".photo-filter-chip")].some(
+          (chip) => chip.scrollWidth > chip.clientWidth,
+        ),
+      }));
+      expect(cut).toEqual({ bar: false, chips: false });
+    }),
+  );
 
   it("fills the row with the times, between each Engineering bookmark and one for the archive", async () => {
     await withHome({ width: 1440, height: 900 }, async (page) => {

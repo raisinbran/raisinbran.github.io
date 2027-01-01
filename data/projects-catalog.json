@@ -16,7 +16,7 @@
         "last": 2021
       },
       "bookmark": {
-        "shortTitle": "Trains",
+        "shortTitle": "Caltrain",
         "icon": "train"
       },
       "media": [
@@ -74,7 +74,7 @@
         "last": 2016
       },
       "bookmark": {
-        "shortTitle": "Filters",
+        "shortTitle": "Vehicle Trans­mission",
         "image": "images/Filtran/160803 Ford 6F35 Helical 2.jpg",
         "position": "44% 40%",
         "icon": "car"
@@ -424,7 +424,7 @@
       "cover": "images/Sombrero/20160314_155323.jpg",
       "coverPosition": "50% 26%",
       "bookmark": {
-        "shortTitle": "Toy",
+        "shortTitle": "Injection Molding",
         "image": "images/Sombrero/20160314_155323_sd.jpg",
         "icon": "hat"
       },
