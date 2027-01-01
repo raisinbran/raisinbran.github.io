@@ -27,10 +27,11 @@ async function withHome(size: { width: number; height: number }, run: (page: Pag
   }
 }
 
-/** Opens a project and waits until all its photos have their place. */
+/** Opens a project and waits until the row is at rest and all photos have their place. */
 async function open(page: Page, id: string) {
   await page.evaluate((id) => (location.hash = id), id);
   await page.waitForFunction((id) => document.getElementById(id)!.matches("[open]"), id);
+  await settled(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
   await settled(() =>
     page
       .locator(`#${id} .project-gallery img`)

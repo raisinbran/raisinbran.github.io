@@ -184,6 +184,7 @@ describe("project bookmarks on the Home page", () => {
         page.locator(".bookmarks--page").evaluate((row) => row.getAnimations().length),
       ).toBe(0);
       await page.mouse.move(600, 700);
+      await atRest(page.locator(".bookmarks--page"));
       await page.evaluate(() => scrollTo(0, 700));
       const strip = page.locator(".bookmark-bar .bookmarks");
       const tall = (part: typeof strip) =>
@@ -634,6 +635,7 @@ describe("project bookmarks on the Home page", () => {
         // An open archive bookmark leaves the others the least room.
         await row.locator("a.bookmark--archive").last().click();
         await settled(() => room(row)).toBeGreaterThan(1);
+        await atRest(page.locator(".bookmarks--page"));
         await page.evaluate(() => scrollBy(0, 700));
         const bar = page.locator(".bookmark-bar");
         await settled(() => bar.isVisible()).toBe(true);
@@ -806,6 +808,7 @@ describe("project bookmarks on the Home page", () => {
           await links.nth(at).click();
           await page.mouse.move(5, 5);
           expect(await widths()).toEqual(hovered);
+          await atRest(page.locator(".bookmarks--page"));
           await page.evaluate(() => scrollTo(0, 700));
           const bar = page.locator(".bookmark-bar");
           await settled(() => bar.isVisible()).toBe(true);
@@ -1046,6 +1049,7 @@ describe("project bookmarks on the Home page", () => {
       expect(await behind(".bookmarks--page")).toEqual(nothing);
       await page.locator(".bookmarks--page a.bookmark:not(.bookmark--logo)").first().click();
       expect(await behind(".bookmarks--page")).toEqual(nothing);
+      await atRest(page.locator(".bookmarks--page"));
       await page.evaluate(() => scrollBy(0, 700));
       await settled(() => page.locator(".bookmark-bar").isVisible()).toBe(true);
       expect((await behind(".bookmark-bar"))[0]).toBe((await behind("body"))[0]);
@@ -1074,6 +1078,7 @@ describe("project bookmarks on the Home page", () => {
       await page.setViewportSize({ width: 1280, height: 800 });
       await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
       await page.locator(".bookmarks--page a.bookmark:not(.bookmark--logo)").first().click();
+      await atRest(page.locator(".bookmarks--page"));
       await page.evaluate(() => scrollBy(0, 700));
       const bar = page.locator(".bookmark-bar");
       const height = (selector: string) =>
