@@ -1451,6 +1451,12 @@
     font-size: 11px;
   }
 
+  /* The lines sit on the icon's middle: the 8px push is for a 16px line of text. */
+  .has-bookmarks .group-label::before,
+  .has-bookmarks .group-label::after {
+    margin-top: 0;
+  }
+
   /* An icon marks the group: it fits under any width, and the names are for computers. */
   .has-bookmarks .group-name {
     display: none;
