@@ -109,7 +109,8 @@ describe("Photography on the main page", () => {
           expect(await current(page)).toBe(time);
           await settled(async () => (await look()).night).toBe(time === "Night" ? 1 : 0);
           const now = await look();
-          expect(now.bar).toBe(now.page);
+          // The bar stays white; only its night overlay fades in.
+          expect(now.bar).toBe("rgb(255, 255, 255)");
           expect(luminance(now.page)).toBeLessThan(luminance(before.page));
           before = now;
         }
