@@ -2,7 +2,7 @@ import { createReadStream, existsSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
-import { _electron as electron } from "playwright";
+import { _electron as electron, type Locator } from "playwright";
 import { describe, expect, it } from "vitest";
 
 const repositoryDir = path.resolve(import.meta.dirname, "../../..");
@@ -23,6 +23,10 @@ const settled = <T>(read: () => T) => expect.poll(read, { timeout: 10_000 });
 /** How many moves js/bookmarks.js has under way. The styles' own transitions don't count. */
 const gliding = () =>
   document.getAnimations().filter((one) => one.constructor === Animation).length;
+
+/** Waits until nothing in `part` moves any more. */
+const atRest = (part: Locator) =>
+  settled(() => part.evaluate((one) => one.getAnimations({ subtree: true }).length)).toBe(0);
 
 describe("project bookmarks on the Home page", () => {
   // The row is the page's menu: a choice must open that project alone, and Back must undo it
@@ -748,6 +752,8 @@ describe("project bookmarks on the Home page", () => {
         await check(".bookmarks--page");
         await page.locator(".bookmarks--page a.bookmark:not(.bookmark--logo)").first().click();
         await check(".bookmarks--page");
+        // While the row still gets shorter, the page moves up again under a visitor who scrolls.
+        await atRest(page.locator(".bookmarks--page"));
         await page.evaluate(() => scrollBy(0, 700));
         await settled(() => page.locator(".bookmark-bar").isVisible()).toBe(true);
         await check(".bookmark-bar .bookmarks");
@@ -774,9 +780,7 @@ describe("project bookmarks on the Home page", () => {
         const row = page.locator(".bookmarks--page");
         const links = row.locator("a.bookmark:not(.bookmark--logo)");
         const widths = async (container = row) => {
-          await settled(() =>
-            container.evaluate((one) => one.getAnimations({ subtree: true }).length),
-          ).toBe(0);
+          await atRest(container);
           return container
             .locator("a.bookmark:not(.bookmark--logo)")
             .evaluateAll((all) => all.map((one) => Math.round(one.getBoundingClientRect().width)));
@@ -785,6 +789,8 @@ describe("project bookmarks on the Home page", () => {
         const rest = await widths();
         for (const at of [0, 3, 7, 9]) {
           await page.locator(".bookmark--logo").first().click();
+          // A bookmark that still moves may leave the pointer to the one beside it.
+          await atRest(row);
           await links.nth(at).hover();
           await settled(() => links.nth(at).evaluate((one) => one.matches(".is-wide"))).toBe(true);
           // As when another window comes to the front, or this one gets another size.
