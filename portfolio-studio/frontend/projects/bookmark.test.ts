@@ -24,3 +24,10 @@ it("shows the cover until the bookmark has a picture of its own", () => {
   const own = editBookmark(bolt, { image: "tall.jpg", position: "10% 0%" });
   expect(bookmarkPicture(own)).toEqual({ image: "tall.jpg", position: "10% 0%" });
 });
+
+// The closed title is stored beside the title; clearing it makes the site use the title again.
+it("keeps the closed title apart from the title, and drops it when blank", () => {
+  const short = editBookmark(bolt, { title: "Collapse bolt", shortTitle: "Bolt" });
+  expect(short.bookmark).toEqual({ title: "Collapse bolt", shortTitle: "Bolt" });
+  expect(editBookmark(short, { shortTitle: "" }).bookmark).toEqual({ title: "Collapse bolt" });
+});
