@@ -9,7 +9,7 @@ if (!section || !gallery || !bar) return;
 const root = document.documentElement;
 const links = [...document.querySelectorAll(".bookmark--time")];
 const times = [...new Set(links.map(link => link.hash.split("/")[1]))];
-const phone = matchMedia("(max-width: 1249px), (max-height: 500px)");
+const phone = matchMedia("(max-width: 1130px), (max-height: 500px)");
 const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const clamp = value => Math.min(1, Math.max(0, value));
 
@@ -65,13 +65,19 @@ function toLinear([light, a, b]) {
 const toCss = color => `rgb(${color.map(value =>
   Math.round(255 * (value <= .0031 ? 12.92 * value : 1.055 * value ** (1 / 2.4) - .055))).join(" ")})`;
 
+// A color for words on it, with a contrast of 4.5 or more.
+const inkOn = ([red, green, blue]) => {
+  const luminance = .2126 * red + .7152 * green + .0722 * blue;
+  return luminance < .179 ? "#fff" : luminance > .4 ? "#1f2a30" : "#000";
+};
+
 const barHeight = () => phone.matches || bar.hidden ? 0 : bar.offsetHeight;
 let isNight = false;
 function follow() {
   root.classList.toggle("has-open-photography", section.open);
   const shown = photos.filter(photo => photo.tile.offsetWidth);
   if (!section.open || !shown.length) {
-    for (const name of ["--site-canvas", "--page-ink"]) root.style.removeProperty(name);
+    for (const name of ["--site-canvas", "--page-ink", "--tags-shade", "--tags-shade-ink"]) root.style.removeProperty(name);
     root.classList.remove("is-night");
     return;
   }
@@ -92,9 +98,12 @@ function follow() {
   light = shown.at(-1).light + (light - shown.at(-1).light) * end;
   if (below < 2) now = shown.at(-1).time;
   const color = toLinear([light, a / all * start, b / all * start]);
-  const luminance = .2126 * color[0] + .7152 * color[1] + .0722 * color[2];
-  root.style.setProperty("--site-canvas", toCss(color));
-  root.style.setProperty("--page-ink", luminance < .179 ? "#fff" : luminance > .4 ? "#1f2a30" : "#000");
+  // The tags are on a darker shade of it, and stand out from the page and from light photos.
+  const shade = color.map(part => part * .74);
+  for (const [name, value] of Object.entries({
+    "--site-canvas": toCss(color), "--page-ink": inkOn(color),
+    "--tags-shade": toCss(shade), "--tags-shade-ink": inkOn(shade),
+  })) root.style.setProperty(name, value);
   // A little apart, so that it doesn't switch back and forth at the border.
   isNight = light < NIGHT + (isNight ? .02 : 0);
   root.classList.toggle("is-night", isNight);

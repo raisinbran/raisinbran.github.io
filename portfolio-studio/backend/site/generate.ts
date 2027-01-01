@@ -167,7 +167,10 @@ function bookmark(
   title: string,
   text: string,
   icon: string,
+  shortTitle = "",
 ): string {
+  // css/home.css shows a title of several words smaller when it stands in for a short one.
+  const isLong = !shortTitle && /\s/.test(title.trim());
   return (
     `<a class="bookmark${kind}" href="${escapeAttribute(href)}">` +
     (image
@@ -175,7 +178,8 @@ function bookmark(
       : "") +
     `<span class="bookmark-text">${escapeText(title)}` +
     (text ? `<small>${escapeText(text)}</small>` : "") +
-    `</span><svg class="bookmark-icon" viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></a>`
+    `</span><span class="bookmark-short${isLong ? " is-long" : ""}" aria-hidden="true">${escapeText(shortTitle || title)}</span>` +
+    `<svg class="bookmark-icon" viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></a>`
   );
 }
 
@@ -205,7 +209,16 @@ function timeBookmarks(photography: Photography): string[] {
     const position = cover.timeCover ?? "50% 50%";
     const href = `#photography/${timeId(name)}`;
     return [
-      bookmark(" bookmark--time", href, photoSrc(cover), position, name, "", TIME_ICONS[icon]),
+      bookmark(
+        " bookmark--time",
+        href,
+        photoSrc(cover),
+        position,
+        name,
+        "",
+        TIME_ICONS[icon],
+        name,
+      ),
     ];
   });
   return [
@@ -268,6 +281,7 @@ function bookmarkRow(
       project.bookmark?.title || project.title,
       project.bookmark?.text ?? "",
       BOOKMARK_ICONS[project.bookmark?.icon ?? defaultIcon(project.place)],
+      project.bookmark?.shortTitle,
     );
   // With Photography open, its times of day fill the row between one bookmark for each other group.
   const groupBookmark = (project: Project | undefined, title: string) =>
@@ -282,6 +296,7 @@ function bookmarkRow(
             title,
             "",
             BOOKMARK_ICONS[defaultIcon(project.place)],
+            title,
           ),
         ];
   return [

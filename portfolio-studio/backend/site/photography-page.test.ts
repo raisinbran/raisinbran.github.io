@@ -15,7 +15,7 @@ const settled = <T>(read: () => T) => expect.poll(read, { timeout: 10_000 });
 const TIMES = ["Morning", "Midday", "Golden hour", "Dusk", "Blue hour", "Night"];
 const SIZES = [
   { width: 1440, height: 900 },
-  { width: 1250, height: 640 },
+  { width: 1131, height: 640 },
   { width: 390, height: 844 },
 ];
 
@@ -79,7 +79,7 @@ describe("Photography on the main page", () => {
         const look = () =>
           page.evaluate(() => {
             const style = getComputedStyle(document.documentElement);
-            const isWide = matchMedia("(min-width: 1250px) and (min-height: 501px)").matches;
+            const isWide = matchMedia("(min-width: 1131px) and (min-height: 501px)").matches;
             const bar = document.querySelector(isWide ? ".bookmark-bar" : ".bookmark-select")!;
             return {
               page: getComputedStyle(document.body).backgroundColor,
@@ -114,8 +114,8 @@ describe("Photography on the main page", () => {
           before = now;
         }
         expect(luminance(before.page)).toBeLessThan(0.02);
-        await settled(async () => (await look()).edge).toContain("rgb(255, 255, 255)");
-        expect(first.edge).not.toContain("rgb(255, 255, 255)");
+        await settled(async () => (await look()).edge).toContain("rgba(255, 255, 255, 0.38)");
+        expect(first.edge).not.toContain("rgba(255, 255, 255, 0.38)");
 
         // One step back leaves Photography, whatever times were chosen in it.
         await page.goBack();
@@ -132,14 +132,26 @@ describe("Photography on the main page", () => {
       await open(page);
       const end = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
       for (let y = 0; y <= end; y += 150) {
-        const [ink, back] = await page.evaluate(async (y) => {
+        const pairs = await page.evaluate(async (y) => {
           scrollTo(0, y);
           await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-          const footer = document.querySelector(".footer-2026 span")!;
-          return [getComputedStyle(footer).color, getComputedStyle(document.body).backgroundColor];
+          const color = (selector: string, name: "color" | "backgroundColor") =>
+            getComputedStyle(document.querySelector(selector)!)[name];
+          const chosen = '.photo-filter-chip[aria-pressed="true"]';
+          return {
+            footer: [color(".footer-2026 span", "color"), color("body", "backgroundColor")],
+            tag: [
+              color(".photo-filter-chip:not([aria-pressed='true'])", "color"),
+              color(".photo-filter-bar", "backgroundColor"),
+            ],
+            "chosen tag": [color(chosen, "color"), color(chosen, "backgroundColor")],
+          };
         }, y);
-        const [low, high] = [luminance(ink), luminance(back)].sort((a, b) => a - b);
-        expect((high + 0.05) / (low + 0.05), `at ${y} px`).toBeGreaterThanOrEqual(4.5);
+        for (const [part, [ink, back]] of Object.entries(pairs)) {
+          const [low, high] = [luminance(ink), luminance(back)].sort((a, b) => a - b);
+          const contrast = (high + 0.05) / (low + 0.05);
+          expect(contrast, `${part} at ${y} px: ${ink} on ${back}`).toBeGreaterThanOrEqual(4.5);
+        }
       }
     });
   }, 60_000);
@@ -151,7 +163,7 @@ describe("Photography on the main page", () => {
           all
             .filter((one) => one.checkVisibility({ visibilityProperty: true }))
             .map((one) => {
-              const text = one.querySelector(".bookmark-text")!;
+              const text = one.querySelector(".bookmark-short")!;
               const { writingMode } = getComputedStyle(text);
               const fits = text.scrollWidth <= one.clientWidth;
               return { name: text.textContent, level: writingMode === "horizontal-tb", fits };
@@ -195,7 +207,7 @@ describe("Photography on the main page", () => {
         });
       const all = await shown();
       expect(all.scrolls).toBe(false);
-      expect(all.hasLead).toBe(size.width < 1250);
+      expect(all.hasLead).toBe(size.width < 1131);
       // On a phone the first photo is the large one at the top.
       expect([...(all.hasLead ? [listed[0].file] : []), ...all.files].sort()).toEqual(
         listed.map((photo) => photo.file).sort(),

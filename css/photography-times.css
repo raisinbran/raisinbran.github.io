@@ -86,10 +86,9 @@ html:not(.has-bookmarks) .photo-filter-bar {
   --bar-canvas: var(--site-canvas);
   --bar-ink: var(--page-ink);
   --bar-edge: #6c7174;
-  /* A step darker than the page, so that the tags stand out from it and from light photos. */
-  --tags-canvas: color-mix(in srgb, var(--site-canvas) 87%, #1f2a30);
+  --tags-canvas: var(--tags-shade);
   --tags-edge: #6c7174;
-  --tags-ink: var(--page-ink);
+  --tags-ink: var(--tags-shade-ink);
   --tags-chosen: #fff;
   --tags-chosen-ink: #1f2a30;
 }
@@ -131,7 +130,7 @@ html.has-open-photography body .site-section-intro > h1 {
   filter: invert(1) brightness(2);
 }
 
-@media (min-width: 1250px) and (min-height: 501px) {
+@media (min-width: 1131px) and (min-height: 501px) {
   .photo-body {
     width: var(--row-width);
     margin-left: calc(50% - var(--row-width) / 2);
@@ -213,19 +212,19 @@ html.has-open-photography body .site-section-intro > h1 {
     height: max(100%, var(--open-height));
   }
 
-  .has-bookmarks .bookmarks .bookmark:is(.bookmark--time, .bookmark--group) .bookmark-text.bookmark-text {
-    display: block;
-    padding: 46px 4px 11px;
-    background: linear-gradient(0deg, rgba(10, 18, 23, .8), rgba(10, 18, 23, .62) 36px, rgba(10, 18, 23, 0));
-    /* "Golden hour" stays on one line in the narrowest row. */
+  /* These have one title in every state. "Golden hour" stays on one line in the narrowest row. */
+  .has-bookmarks .bookmarks .bookmark:is(.bookmark--time, .bookmark--group) .bookmark-short {
     font-size: calc(var(--row-width) * .0155);
-    line-height: 1.15;
-    letter-spacing: -.01em;
-    text-align: center;
+    opacity: 1;
   }
 
-  .has-bookmarks .bookmark--time .bookmark-text {
+  .bookmark--time .bookmark-short {
     white-space: nowrap;
+  }
+
+  .has-bookmarks .bookmarks .bookmark:is(.bookmark--time, .bookmark--group) .bookmark-text,
+  .has-bookmarks .bookmarks .bookmark:is(.bookmark--time, .bookmark--group)::before {
+    opacity: 0;
   }
 
   .has-bookmarks:has(.bookmark--photography[aria-current]) .bookmarks:not(:hover, :has(:focus-visible)) .bookmark--time img {
@@ -258,7 +257,7 @@ html.has-open-photography body .site-section-intro > h1 {
   }
 }
 
-@media (min-width: 1250px) and (min-height: 501px) and (prefers-reduced-motion: no-preference) {
+@media (min-width: 1131px) and (min-height: 501px) and (prefers-reduced-motion: no-preference) {
   /* The ones that leave stay in sight until they have no width. */
   .bookmarks-animate :is(.bookmark, .bookmarks-times, .bookmarks-archive) {
     transition: flex-grow .35s ease, margin .35s ease, box-shadow .35s ease, transform .35s ease, visibility .35s;
@@ -273,7 +272,7 @@ html.has-open-photography body .site-section-intro > h1 {
 }
 
 /* Phones and tablets: the times take the other bookmarks' place at the bottom of the screen. */
-@media (max-width: 1249px), (max-height: 500px) {
+@media (max-width: 1130px), (max-height: 500px) {
   .photo-gallery {
     gap: 8px;
   }
