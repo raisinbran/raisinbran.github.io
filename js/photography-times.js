@@ -123,11 +123,68 @@ function goTo(at, behavior) {
 addEventListener("click", event => {
   const link = event.target.closest?.(".bookmark--time");
   if (!link || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  // Closed, Photography opens at that time through the address, as a link to one does.
+  if (!section.open) return;
   event.preventDefault();
   // Back leads out of Photography at once, not through every time that was chosen.
   history.replaceState(null, "", link.hash);
   goTo(inAddress(), "smooth");
 });
+
+// On a phone the tags are as wide as they need to be: a name of several words takes two lines, as
+// narrow as those lines, and every tag has the same padding, so the spacing between them is even.
+const filters = document.getElementById("photo-filters");
+function fitTags() {
+  // Hidden, nothing can be measured; the observer below runs this again on showing.
+  if (!filters.parentElement.clientWidth) return;
+  const chips = [...filters.querySelectorAll(".photo-filter-chip")];
+  if (!chips.length) return;
+  // Measured in the chosen tag's bold, so choosing a tag never changes any width.
+  chips.forEach(chip => { chip.style.fontWeight = "600"; });
+  try { sizeTags(chips); } finally { chips.forEach(chip => { chip.style.fontWeight = ""; }); }
+}
+function sizeTags(chips) {
+  filters.style.removeProperty("--tag-pad");
+  const reset = () => chips.forEach(chip => { chip.style.width = ""; });
+  reset();
+  if (!phone.matches) return;
+  const room = filters.parentElement.clientWidth - 4;
+  const gap = parseFloat(getComputedStyle(chips[0].parentElement).columnGap) || 0;
+  const frame = 10 + gap * (chips.length - 1);
+  // Narrow windows take less padding, down to 6 px, before the tags would not fit.
+  for (let pad = 10; pad >= 6; pad--) {
+    filters.style.setProperty("--tag-pad", pad + "px");
+    reset();
+    const oneLine = chips.map(chip => {
+      chip.style.whiteSpace = "nowrap";
+      const width = chip.getBoundingClientRect().width;
+      chip.style.whiteSpace = "";
+      return width;
+    });
+    if (oneLine.reduce((sum, width) => sum + width, 0) + frame <= room) {
+      chips.forEach((chip, at) => { chip.style.width = Math.ceil(oneLine[at]) + 1 + "px"; });
+      return;
+    }
+    // Two lines: as wide as the wider of them.
+    chips.forEach((chip, at) => {
+      if (!/\s/.test(chip.textContent.trim())) { chip.style.width = oneLine[at] + "px"; return; }
+      chip.style.width = Math.ceil((oneLine[at] - 2 * pad) * .56) + 2 * pad + "px";
+      const range = document.createRange();
+      range.selectNodeContents(chip);
+      const widest = Math.max(...[...range.getClientRects()].map(box => box.width));
+      chip.style.width = Math.ceil(widest) + 2 * pad + 1 + "px";
+    });
+    const total = chips.reduce((sum, chip) => sum + chip.getBoundingClientRect().width, 0) + frame;
+    if (total <= room) return;
+  }
+}
+if (filters) {
+  new MutationObserver(fitTags).observe(filters, { childList: true, subtree: true });
+  addEventListener("resize", fitTags, { passive: true });
+  new ResizeObserver(fitTags).observe(filters.parentElement);
+  document.fonts.ready.then(fitTags);
+  fitTags();
+}
 
 // The bookmarks' pictures are ready before Photography opens, so that it doesn't open dark.
 const load = () => { for (const link of links) link.querySelector("img").loading = "eager"; };

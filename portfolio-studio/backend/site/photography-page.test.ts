@@ -13,15 +13,7 @@ const indexFile = path.join(repositoryDir, "index.html");
 const settled = <T>(read: () => T) => expect.poll(read, { timeout: 10_000 });
 
 const TIMES = ["Day", "Dusk", "Dark"];
-const ENGINEERING = [
-  "Caltrain",
-  "Cars",
-  "Peeler",
-  "Outlets",
-  "Heat Pad",
-  "Injection Molding",
-  "Kitchen",
-];
+const ENGINEERING = ["Caltrain", "Cars", "Peeler", "Outlets", "Heat Pad", "Plastics", "Kitchen"];
 const SIZES = [
   { width: 1440, height: 900 },
   { width: 1131, height: 640 },
@@ -46,7 +38,11 @@ async function withHome(size: { width: number; height: number }, run: (page: Pag
 
 /** Opens Photography from its bookmark and waits until nothing moves. */
 async function open(page: Page) {
-  const bookmark = page.locator(".bookmarks--page .bookmark--photography");
+  // On computers Photography is its three times of day; on phones it is one bookmark.
+  const one = page.locator(".bookmarks--page .bookmark--photography");
+  const bookmark = (await one.isVisible())
+    ? one
+    : page.locator(".bookmarks--page .bookmark--time").first();
   await bookmark.click();
   // On a phone the first tap only shows it in the large picture.
   if (await page.locator(".bookmark-stage").isVisible())
@@ -271,6 +267,7 @@ describe("Photography on the main page", () => {
         listed.map((photo) => photo.file).sort(),
       );
       await page.getByRole("button", { name: "Moody" }).click();
+      await settled(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
       const moody = await shown();
       expect(moody.files.sort()).toEqual(
         listed
@@ -280,6 +277,7 @@ describe("Photography on the main page", () => {
       );
       expect(moody.hasLead).toBe(false);
       await page.getByRole("button", { name: "All" }).click();
+      await settled(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
       expect(await shown()).toEqual(all);
     }),
   );

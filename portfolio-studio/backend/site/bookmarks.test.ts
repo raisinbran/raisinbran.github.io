@@ -749,7 +749,7 @@ describe("project bookmarks on the Home page", () => {
     { width: 1440, height: 900 },
     { width: 1920, height: 1080 },
   ])(
-    "gives every project the same width on a $width px wide screen, and Photography 1.5 of it",
+    "gives every project and every time of day the same width on a $width px wide screen",
     async (size) => {
       const browser = await openHome();
       try {
@@ -766,13 +766,13 @@ describe("project bookmarks on the Home page", () => {
               ".bookmark--logo, .bookmark--photography, .bookmark--archive, .bookmark--time, .bookmark--group";
             return {
               projects: of(`a.bookmark:not([aria-current], ${kinds})`),
-              others: [...of(".bookmark--photography"), ...of(".bookmark--archive")],
+              others: [...of(".bookmark--time"), ...of(".bookmark--archive")],
             };
           });
         const check = async (container: string) => {
           const uneven = async () => {
             const { projects, others } = await widths(container);
-            const shares = [...projects.map(() => 1), 1.5, 0.86, 0.86];
+            const shares = [...projects.map(() => 1), 1, 1, 1, 0.86, 0.86];
             return Math.max(
               ...[...projects, ...others].map((one, at) =>
                 Math.abs(one - projects[0] * shares[at]),
@@ -819,7 +819,7 @@ describe("project bookmarks on the Home page", () => {
         };
         await page.mouse.move(5, 5);
         const rest = await widths();
-        for (const at of [0, 3, 7, 9]) {
+        for (const at of [0, 3, 6, 9]) {
           await page.locator(".bookmark--logo").first().click();
           // A bookmark that still moves may leave the pointer to the one beside it.
           await atRest(row);
@@ -831,13 +831,12 @@ describe("project bookmarks on the Home page", () => {
             dispatchEvent(new Event("resize"));
           });
           const hovered = await widths();
-          // Three times its own width, and Photography no wider than the projects get.
+          // Three times its own width, and none wider than a project gets.
           const most = 3 * Math.min(rest[at], rest[0]);
           expect(
             Math.abs(hovered[at] - most),
             `${hovered} at ${at}, ${rest} at rest`,
           ).toBeLessThanOrEqual(2);
-          if (at === 7) continue; // Photography opens into its times of day.
           await links.nth(at).click();
           await page.mouse.move(5, 5);
           expect(await widths()).toEqual(hovered);
@@ -895,7 +894,7 @@ describe("project bookmarks on the Home page", () => {
           const seen = { frames: 0, widths: new Set<number>(), changed: new Set<string>() };
           const watch = () => {
             seen.frames++;
-            seen.widths.add(Math.round(row.querySelector(".bookmark--photography")!.clientWidth));
+            seen.widths.add(Math.round(row.querySelector(".bookmark--time")!.clientWidth));
             look().forEach((now, at) => {
               if (now !== first[at]) seen.changed.add(`${first[at]} became ${now}`);
             });
@@ -907,7 +906,9 @@ describe("project bookmarks on the Home page", () => {
         const links = page.locator(`.bookmarks--page ${BOOKMARK}`);
         const across = async () => {
           for (const link of await links.all()) {
-            const box = (await link.boundingBox())!;
+            // Photography's one bookmark is for phones.
+            const box = await link.boundingBox();
+            if (!box?.width) continue;
             await page.mouse.move(box.x + box.width / 2, box.y + 60, { steps: 3 });
             await page.waitForTimeout(150);
           }

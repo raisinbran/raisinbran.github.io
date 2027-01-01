@@ -238,6 +238,22 @@ function sizePictures() {
   });
   least.forEach((width, at) => set(at, "--title-width", width));
   sizeTitles();
+  // The icons stand above the titles, which are now set in their final size.
+  originals.forEach((link, at) => {
+    widen(link);
+    set(at, "--full-height", link.querySelector(".bookmark-text")?.offsetHeight ?? 0);
+  });
+  // The copy in the bar may be hidden, and then has no sizes to read: it takes the row's.
+  const all = selector => [...row.querySelectorAll(selector)];
+  const copyOf = all("a.bookmark").map((link, at) => [link, strip.querySelectorAll("a.bookmark")[at]]);
+  for (const [link, copy] of copyOf) {
+    const title = link.querySelector(".bookmark-short");
+    if (!title || link.classList.contains("bookmark--logo") || !title.offsetHeight) continue;
+    const pad = name => parseFloat(getComputedStyle(title).getPropertyValue(name));
+    const block = Math.max(0, title.offsetHeight - pad("padding-top") - pad("padding-bottom")) + "px";
+    link.style.setProperty("--short-block", block);
+    copy.style.setProperty("--short-block", block);
+  }
   widen(wide);
   open?.setAttribute("aria-current", "true");
   row.classList.toggle("bookmarks--home", home);
@@ -291,8 +307,12 @@ function measureShares() {
   };
   const grow = element => parseFloat(getComputedStyle(element).flexGrow);
   const groupOf = link => link.closest(".bookmarks-archive");
+  // On computers Photography is its three times of day, which share as many as they are.
+  const times = row.querySelector(".bookmarks-times");
   const shares = rowLinks.map(link =>
-    groupOf(link) ? grow(groupOf(link)) / items.filter(item => item.isArchive).length : grow(link));
+    groupOf(link) ? grow(groupOf(link)) / items.filter(item => item.isArchive).length
+    : link.matches(".bookmark--photography") && !phone.matches && times ? grow(times)
+    : grow(link));
   const all = shares.reduce((sum, share) => sum + share, 0);
   // Photography, wider to begin with, stops where a project does.
   const most = WIDER * shares.find((share, at) => inFirstLine(items[at]));
@@ -309,20 +329,63 @@ function placeLabels(list) {
   const layer = list.querySelector(".bookmarks-labels");
   if (!layer || !layer.offsetParent) return;
   const origin = list.getBoundingClientRect().left;
-  const open = list.querySelector(".bookmark--photography[aria-current]");
+  const all = selector => [...list.querySelectorAll(selector)];
+  // Each group is what shows of it: its own bookmarks, or the one that stands for all of them.
+  const together = all(".bookmark--group");
   const groups = {
-    engineering: [...list.querySelectorAll(OWN + ":not(.bookmark--logo, .bookmark--photography, .bookmarks-archive *)")],
-    photography: open ? [list.querySelector(".bookmarks-times")] : [list.querySelector(".bookmark--photography")],
-    archive: [list.querySelector(".bookmarks-archive")],
+    engineering: [...all(OWN + ":not(.bookmark--logo, .bookmark--photography, .bookmarks-archive *)"), together[0]],
+    photography: [...all(".bookmark--time"), ...all(".bookmark--photography")],
+    archive: [...all(".bookmarks-archive .bookmark"), together[1]],
   };
+  const rowBox = list.getBoundingClientRect();
+  const placed = [];
   for (const label of layer.children) {
     const boxes = groups[label.dataset.group].filter(Boolean).map(one => one.getBoundingClientRect())
-      .filter(box => box.width > 8);
+      .filter(box => box.width > 8).sort((one, other) => one.left - other.left);
     label.hidden = !boxes.length;
     if (!boxes.length) continue;
-    const left = Math.min(...boxes.map(box => box.left)), right = Math.max(...boxes.map(box => box.right));
+    const first = boxes[0], last = boxes.at(-1);
+    // A group too narrow for its name is centred on its bookmarks, then kept in the row and clear
+    // of the names beside it.
+    label.style.width = "auto";
+    const text = label.getBoundingClientRect().width + 8;
+    let left = first.left, width = last.right - first.left;
+    if (width < text) { left -= (text - width) / 2; width = text; }
+    // Where the name itself stands: a wide group keeps its box and its name in the middle of it.
+    placed.push({ label, left, width, first, last, text, narrow: width === text });
+  }
+  const span = one => one.narrow
+    ? [one.left, one.left + one.width]
+    : [one.left + one.width / 2 - one.text / 2, one.left + one.width / 2 + one.text / 2];
+  for (let round = 0; round < 3; round++) {
+    placed.forEach((one, at) => {
+      if (at && one.narrow) one.left = Math.max(one.left, span(placed[at - 1])[1] + 4);
+    });
+    for (let at = placed.length - 1; at >= 0; at--) {
+      const one = placed[at];
+      if (!one.narrow) continue;
+      const limit = at < placed.length - 1 ? span(placed[at + 1])[0] - 4 : rowBox.right;
+      if (one.left + one.width > limit) one.left = limit - one.width;
+      one.left = Math.max(one.left, rowBox.left);
+    }
+  }
+  // A line stops short of the name beside it.
+  placed.forEach((one, at) => {
+    if (one.narrow) return;
+    const before = at ? span(placed[at - 1])[1] + 4 : -Infinity;
+    const after = at < placed.length - 1 ? span(placed[at + 1])[0] - 4 : Infinity;
+    const right = Math.min(one.left + one.width, after);
+    one.left = Math.max(one.left, before);
+    one.width = Math.max(one.text, right - one.left);
+  });
+  for (const { label, left, width, first, last } of placed) {
     label.style.left = left - origin + "px";
-    label.style.width = right - left + "px";
+    label.style.width = width + "px";
+    // Each line is solid from the middle of the outermost bookmark inward.
+    const reach = Math.max(0, Math.min(first.width / 2, first.left - left + first.width / 2));
+    const back = Math.max(0, Math.min(last.width / 2, left + width - last.right + last.width / 2));
+    label.style.setProperty("--fade-left", reach + "px");
+    label.style.setProperty("--fade-right", back + "px");
   }
 }
 let followUntil = 0;
