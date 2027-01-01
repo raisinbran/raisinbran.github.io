@@ -13,6 +13,7 @@ const indexFile = path.join(repositoryDir, "index.html");
 const settled = <T>(read: () => T) => expect.poll(read, { timeout: 10_000 });
 
 const TIMES = ["Morning", "Midday", "Golden hour", "Dusk", "Blue hour", "Night"];
+const ENGINEERING = ["Trains", "Filters", "Peeler", "Outlets", "Heat Pad", "Toy", "Kitchen"];
 const SIZES = [
   { width: 1440, height: 900 },
   { width: 1131, height: 640 },
@@ -157,7 +158,7 @@ describe("Photography on the main page", () => {
     });
   }, 60_000);
 
-  it("fills the row with the times, between one bookmark for each other group", async () => {
+  it("fills the row with the times, between each Engineering bookmark and one for the archive", async () => {
     await withHome({ width: 1440, height: 900 }, async (page) => {
       const marks = () =>
         page.locator(".bookmarks--page .bookmark:not(.bookmark--logo)").evaluateAll((all) =>
@@ -176,14 +177,19 @@ describe("Photography on the main page", () => {
       await open(page);
 
       expect(await marks()).toEqual(
-        ["Engineering", ...TIMES, "Archival Work"].map((name) => ({
+        [...ENGINEERING, ...TIMES, "Archival Work"].map((name) => ({
           name,
           level: true,
           fits: true,
         })),
       );
       expect(await width()).toBe(atHome);
-      await page.locator(".bookmarks--page .bookmark--group").first().click();
+      await page
+        .locator(
+          ".bookmarks--page > a.bookmark:not(.bookmark--logo, .bookmark--group, .bookmark--photography)",
+        )
+        .first()
+        .click();
       await settled(() => page.locator("#collapseSignal").getAttribute("open")).toBe("");
       await settled(async () => (await marks()).length).toBe(before);
     });

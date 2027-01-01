@@ -178,11 +178,22 @@ html.has-open-photography body .site-section-intro > h1 {
     gap: 4px;
   }
 
-  .bookmarks:has(.bookmark--photography[aria-current]) > :is(.bookmark:not(.bookmark--logo, .bookmark--group), .bookmarks-archive) {
+  .bookmarks:has(.bookmark--photography[aria-current]) > :is(.bookmark--photography, .bookmarks-archive) {
     flex: 0 1 0;
     margin-inline: 0 -4px;
     overflow: hidden;
     visibility: hidden;
+  }
+
+  /* The Engineering projects keep their own bookmarks; only the archive is one for all of its. */
+  .has-bookmarks .bookmarks:has(.bookmark--photography[aria-current]) > .bookmark:not(.bookmark--logo, .bookmark--group, .bookmark--photography) {
+    flex: 1 1 0;
+    margin-inline: 0;
+    visibility: visible;
+  }
+
+  .has-bookmarks .bookmarks:has(.bookmark--photography[aria-current]) > .bookmark--logo + .bookmark--group {
+    display: none;
   }
 
   .has-bookmarks .bookmarks:has(.bookmark--photography[aria-current]) > .bookmark--group {
@@ -219,12 +230,15 @@ html.has-open-photography body .site-section-intro > h1 {
 
   /* These have one title in every state. "Golden hour" stays on one line in the narrowest row. */
   .has-bookmarks .bookmarks .bookmark:is(.bookmark--time, .bookmark--group) .bookmark-short {
-    font-size: calc(var(--row-width) * .0155);
+    font-size: calc(var(--row-width) * .0115);
     opacity: 1;
   }
 
+  /* "Golden hour" and "Blue hour" may take two lines in the narrow ones; no word is cut. */
   .bookmark--time .bookmark-short {
-    white-space: nowrap;
+    overflow-wrap: normal;
+    text-align: center;
+    white-space: normal;
   }
 
   .has-bookmarks .bookmarks .bookmark:is(.bookmark--time, .bookmark--group) .bookmark-text,
