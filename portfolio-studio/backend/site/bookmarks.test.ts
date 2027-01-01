@@ -301,9 +301,10 @@ describe("project bookmarks on the Home page", () => {
         expect(await top()).toEqual([0, await title(2)]);
 
         // The page's end stays clear of the bookmarks.
-        await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
         const room = () =>
           page.evaluate(() => {
+            // Each time again: photos that load late make the page longer.
+            scrollTo(0, document.documentElement.scrollHeight);
             const box = (selector: string) =>
               document.querySelector(selector)!.getBoundingClientRect();
             return box(".bookmark-select").top - box(".footer-2026-social").bottom;
