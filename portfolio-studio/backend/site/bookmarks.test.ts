@@ -787,6 +787,11 @@ describe("project bookmarks on the Home page", () => {
           await page.locator(".bookmark--logo").first().click();
           await links.nth(at).hover();
           await settled(() => links.nth(at).evaluate((one) => one.matches(".is-wide"))).toBe(true);
+          // As when another window comes to the front, or this one gets another size.
+          await page.evaluate(() => {
+            (document.activeElement as HTMLElement).blur();
+            dispatchEvent(new Event("resize"));
+          });
           const hovered = await widths();
           // Three times its own width, and Photography no wider than the projects get.
           const most = 3 * Math.min(rest[at], rest[0]);

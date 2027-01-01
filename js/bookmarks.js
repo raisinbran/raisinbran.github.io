@@ -192,6 +192,7 @@ function sizePictures() {
   const originals = [...row.querySelectorAll("a.bookmark")];
   const copies = [...strip.querySelectorAll("a.bookmark")];
   const home = isHome();
+  const wide = rowLinks.find(link => link.classList.contains("is-wide"));
   const open = rowLinks.find(link => link.hasAttribute("aria-current"));
   const animated = document.documentElement.classList.contains("bookmarks-animate");
   document.documentElement.classList.remove("bookmarks-animate");
@@ -211,7 +212,7 @@ function sizePictures() {
   });
   least.forEach((width, at) => set(at, "--title-width", width));
   sizeTitles();
-  widen(null);
+  widen(wide);
   open?.setAttribute("aria-current", "true");
   row.classList.toggle("bookmarks--home", home);
   // Applied before transitions are back on, so that nothing moves when the window changes its size.
@@ -251,7 +252,10 @@ row.addEventListener("pointerleave", () => widen(null));
 row.addEventListener("focusin", event => {
   if (event.target.matches(":focus-visible") && !phone.matches && isHome()) widen(event.target);
 });
-row.addEventListener("focusout", () => widen(null));
+// Not when another one loses it, as the logo does after a click when the window goes to the back.
+row.addEventListener("focusout", event => {
+  if (event.target.matches(".is-wide:not(:hover)")) widen(null);
+});
 // The share of the row that makes a bookmark that wide, from what each has with none of them wide.
 function measureShares() {
   const copies = [...strip.querySelectorAll("a.bookmark:not(.bookmark--logo)")];
