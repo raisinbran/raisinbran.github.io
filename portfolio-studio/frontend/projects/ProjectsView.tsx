@@ -250,6 +250,11 @@ export function ProjectsView(props: ProjectsViewProps) {
   async function importFiles() {
     const imported = await call(window.portfolio["media.import"](PLACE_PAGE[current!.place], open));
     if (!imported) return [];
+    // Only videos came in: the clip window takes over from the gallery.
+    if (!imported.media.length && imported.clips.length) {
+      setClips(imported.clips);
+      return undefined;
+    }
     const sources = imported.media.map((item) => item.src);
     for (const item of imported.media) if (item.sound) kept.add(item.src);
     if (sources.length) editCatalogs((now) => addToLibrary(now, sources));
