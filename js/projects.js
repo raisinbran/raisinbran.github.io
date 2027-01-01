@@ -20,7 +20,9 @@ function photoPriority(fig){
   const ratios=new WeakMap(), originals=new WeakMap();
   let frame=0;
   function draw(gallery){
-    const figures=originals.get(gallery)||[];
+    // The photo that js/bookmarks.js shows at the top on phones isn't repeated here.
+    const lead=gallery.closest("details")?.querySelector(".project-lead");
+    const figures=(originals.get(gallery)||[]).filter(fig=>!(lead?.offsetWidth&&fig.hasAttribute("data-lead")));
     const width=gallery.clientWidth;
     if(!width||!figures.length)return;
     const gap=width<=720?8:12;

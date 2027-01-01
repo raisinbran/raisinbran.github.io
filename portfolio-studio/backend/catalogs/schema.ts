@@ -99,6 +99,8 @@ const Project = z
     bookmark: z
       .object({
         title: z.string().optional(),
+        /** The title while the bookmark is closed on a computer: words of up to seven letters fit large. */
+        shortTitle: z.string().optional(),
         /** A subtitle under the title; blank shows none. */
         text: z.string().optional(),
         image: z.string().optional(),

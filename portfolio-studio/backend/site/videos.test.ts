@@ -2,10 +2,10 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { _electron as electron } from "playwright";
+import { _electron as electron, type Page } from "playwright";
 import { describe, expect, it } from "vitest";
 import type { Catalogs } from "../catalogs/schema";
-import { engineeringPage } from "./generate";
+import { homePage } from "./generate";
 
 const repositoryDir = path.resolve(import.meta.dirname, "../../..");
 
@@ -19,18 +19,24 @@ const openPage = (file: string) =>
     args: [path.join(import.meta.dirname, "fixtures/open-page.js"), file],
   });
 
-describe("project videos on the Engineering page", () => {
+/** Opens a project as a link to it does; "" closes it. */
+const choose = (page: Page, id: string) =>
+  page.evaluate((hash) => {
+    location.hash = hash;
+  }, id);
+
+describe("project videos", () => {
   // The videos are the heaviest files on the site, so a visitor must not download those of a project
   // they never open, and must be able to stop one that moves beside the text.
   it("loads and plays only the open project's videos, and keeps a paused one paused", async () => {
-    const browser = await openPage(path.join(repositoryDir, "engineeringdesign.html"));
+    const browser = await openPage(path.join(repositoryDir, "index.html"));
     try {
       const page = await browser.firstWindow();
       await page.waitForFunction(() => document.querySelector(".media-toggle"));
-      const { first, other } = await page.evaluate(() => ({
-        first: document.querySelector("details.project[open]:has(video)")!.id,
-        other: document.querySelector("details.project:not([open]):has(video)")!.id,
-      }));
+      const [first, other] = await page
+        .locator("details.project:has(video)")
+        .evaluateAll((projects) => projects.map((project) => project.id));
+      await choose(page, first);
       const videos = (id: string) =>
         page.locator(`#${id} video`).evaluateAll((items) =>
           (items as HTMLVideoElement[]).map(({ paused, readyState }) => ({
@@ -55,11 +61,11 @@ describe("project videos on the Engineering page", () => {
       await expect.poll(() => toggle.getAttribute("aria-label")).toMatch(/^Play video/);
       expect((await videos(first))[0].playing).toBe(false);
 
-      await page.locator(`#${other} > summary`).click();
+      await choose(page, other);
       await playing(other);
       expect((await videos(first)).some((video) => video.playing)).toBe(false);
 
-      await page.locator(`#${first} > summary`).click();
+      await choose(page, first);
       await expect
         .poll(async () => (await videos(first)).slice(1).every((video) => video.playing))
         .toBe(true);
@@ -74,6 +80,8 @@ describe("project videos on the Engineering page", () => {
   it("starts a clip with kept sound silent, and lets one at a time be heard", async () => {
     const read = (file: string) => readFileSync(path.join(repositoryDir, file), "utf8");
     const catalog = JSON.parse(read("data/projects-catalog.json")) as Catalogs["projects"];
+    const home = JSON.parse(read("data/home-catalog.json")) as Catalogs["home"];
+    const photography = JSON.parse(read("data/media-catalog.json")) as Catalogs["photography"];
     const project = catalog.projects.find(
       (each) =>
         each.place === "main" && each.media.filter((item) => item.kind === "video").length > 2,
@@ -84,7 +92,7 @@ describe("project videos on the Engineering page", () => {
     const base = `<head><base href="${pathToFileURL(repositoryDir).href}/">`;
     writeFileSync(
       path.join(folder, "page.html"),
-      engineeringPage(read("engineeringdesign.html"), catalog).replace("<head>", base),
+      homePage(read("index.html"), home, photography, catalog).replace("<head>", base),
     );
     const browser = await openPage(path.join(folder, "page.html"));
     try {
@@ -94,10 +102,7 @@ describe("project videos on the Engineering page", () => {
         part("video").evaluateAll((all) => (all as HTMLVideoElement[]).map((each) => !each.muted));
       const buttons = part(".media-sound");
       await page.waitForFunction(() => document.querySelector(".media-sound"));
-      if (!(await page.locator(`#${project.id}`).getAttribute("open")))
-        await page.evaluate((id) => {
-          (document.getElementById(id) as HTMLDetailsElement).open = true;
-        }, project.id);
+      await choose(page, project.id);
 
       expect(await buttons.count()).toBe(2);
       expect(await part(".media-toggle").count()).toBe(videos.length);
@@ -117,7 +122,7 @@ describe("project videos on the Engineering page", () => {
       await expect.poll(heard, SLOW).toEqual(videos.map(() => false));
 
       await buttons.first().click();
-      await part("> summary").click();
+      await choose(page, "");
       await expect.poll(heard, SLOW).toEqual(videos.map(() => false));
     } finally {
       await browser.close();
