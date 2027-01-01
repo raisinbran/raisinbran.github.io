@@ -66,7 +66,7 @@ describe("photography page", () => {
   // look different online.
   it.each([
     { name: "no filter", tags: [] },
-    { name: "Night filter", tags: ["Night"] },
+    { name: "Sky filter", tags: ["Sky"] },
   ])("shows visible photos in catalog order ($name)", async ({ tags }) => {
     const { photos } = JSON.parse(read("data/media-catalog.json")) as {
       photos: { file: string; visible: boolean; tags: string[] }[];

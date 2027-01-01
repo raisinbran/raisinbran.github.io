@@ -8,7 +8,7 @@ const row = document.querySelector(".bookmarks");
 const mount = document.getElementById("pilot-projects");
 if (!row || !mount) return;
 
-const idOf = link => link.getAttribute("href").match(/^#(.+)$/)?.[1];
+const idOf = link => link.getAttribute("href").match(/^#([^/]+)/)?.[1];
 const here = id => [...mount.querySelectorAll("details.project")].find(project => project.id === id);
 const links = [...row.querySelectorAll("a.bookmark")].filter(link => here(idOf(link)));
 if (!links.length) return;
@@ -40,7 +40,9 @@ bar.append(strip);
 row.classList.add("bookmarks--page");
 
 // What each bookmark shows in the large picture on a phone.
-const rowLinks = [...row.querySelectorAll("a.bookmark:not(.bookmark--logo)")];
+// Photography's times of day and the two bookmarks beside them only show while it is open.
+const OWN = "a.bookmark:not(.bookmark--time, .bookmark--group)";
+const rowLinks = [...row.querySelectorAll(OWN + ":not(.bookmark--logo)")];
 const items = rowLinks.map(link => {
   const text = link.querySelector(".bookmark-text");
   const project = here(idOf(link));
@@ -50,6 +52,7 @@ const items = rowLinks.map(link => {
   return {
     id: project && idOf(link),
     isArchive: !!archive,
+    isPhotography: link.matches(".bookmark--photography"),
     href: link.getAttribute("href"),
     title: text.firstChild.textContent,
     about: text.querySelector("small")?.textContent
@@ -57,7 +60,7 @@ const items = rowLinks.map(link => {
   };
 });
 // Photography and the archive stand apart from these, and move to a second line when it gets tight.
-const inFirstLine = item => !!item?.id && !item.isArchive;
+const inFirstLine = item => !!item?.id && !item.isArchive && !item.isPhotography;
 const part = (name, ...content) => {
   const element = document.createElement("span");
   element.className = name;
@@ -89,13 +92,14 @@ const leads = new Map(rowLinks.flatMap((link, at) => {
   const project = items[at].id && here(items[at].id);
   if (!project) return [];
   const picture = link.querySelector("img").cloneNode();
-  const same = [...project.querySelectorAll(".project-gallery img")].find(photo => photo.src === picture.src);
+  const same = [...project.querySelectorAll(".project-gallery img, .photo-gallery img")]
+    .find(photo => photo.src.split("?")[0] === picture.src);
   if (same) picture.alt = same.alt;
-  same?.closest("figure").setAttribute("data-lead", "");
+  same?.closest("figure, .photo-tile").setAttribute("data-lead", "");
   const lead = part("project-lead", picture, part("project-lead-title", ...unbroken(items[at].title)));
-  const lines = [...same?.closest("figure").querySelectorAll("figcaption > *") ?? []];
+  const lines = [...same?.closest("figure")?.querySelectorAll("figcaption > *") ?? []];
   const caption = part("project-lead-caption", lines.map(line => line.textContent.trim()).filter(Boolean).join(", "));
-  project.querySelector(".project-body").prepend(lead, caption);
+  project.querySelector(".project-body, .photo-body").prepend(lead, caption);
   return [[items[at].id, lead]];
 }));
 const chooser = document.createElement("div");
@@ -166,8 +170,8 @@ function select(id) {
   row.classList.toggle("bookmarks--home", !project);
   document.documentElement.classList.toggle("has-open-project", !!project);
   for (const link of [...row.querySelectorAll("a"), ...strip.querySelectorAll("a")]) {
-    if (idOf(link) === id) link.setAttribute("aria-current", "true");
-    else link.removeAttribute("aria-current");
+    if (idOf(link) === id && link.matches(OWN)) link.setAttribute("aria-current", "true");
+    else if (!link.matches(".bookmark--time")) link.removeAttribute("aria-current");
   }
   const at = items.findIndex(item => project && item.id === id);
   if (at >= 0) show(at);
@@ -195,8 +199,8 @@ function update() {
 // Measures how wide each bookmark gets, and sizes its picture once for its largest frame: wide, in
 // the tall row at home.
 function sizePictures() {
-  const originals = [...row.querySelectorAll("a.bookmark")];
-  const copies = [...strip.querySelectorAll("a.bookmark")];
+  const originals = [...row.querySelectorAll(OWN)];
+  const copies = [...strip.querySelectorAll(OWN)];
   const home = isHome();
   const wide = rowLinks.find(link => link.classList.contains("is-wide"));
   const open = rowLinks.find(link => link.hasAttribute("aria-current"));
@@ -229,7 +233,7 @@ function sizePictures() {
 // bookmark. Below 12 px they are all sideways instead.
 const pen = document.createElement("canvas").getContext("2d");
 function sizeTitles() {
-  const level = [...row.querySelectorAll(".bookmark:not(.bookmark--archive) > .bookmark-text")];
+  const level = [...row.querySelectorAll(OWN + ":not(.bookmark--archive) > .bookmark-text")];
   const { fontFamily, fontWeight } = getComputedStyle(level[0]);
   pen.font = `${fontWeight} 100px ${fontFamily}`;
   const size = Math.min(13, ...level.flatMap(text =>
@@ -251,7 +255,7 @@ function widen(link) {
 }
 row.addEventListener("pointermove", event => {
   if (event.pointerType !== "mouse" || phone.matches || !isHome()) return;
-  const link = event.target.closest("a.bookmark");
+  const link = event.target.closest(OWN);
   if (link) widen(link);
 });
 row.addEventListener("pointerleave", () => widen(null));
@@ -264,7 +268,7 @@ row.addEventListener("focusout", event => {
 });
 // The share of the row that makes a bookmark that wide, from what each has with none of them wide.
 function measureShares() {
-  const copies = [...strip.querySelectorAll("a.bookmark:not(.bookmark--logo)")];
+  const copies = [...strip.querySelectorAll(OWN + ":not(.bookmark--logo)")];
   const set = (at, find, name, value) => {
     for (const link of [rowLinks[at], copies[at]]) find(link)?.style.setProperty(name, value);
   };
@@ -395,7 +399,8 @@ function move(change) {
 for (const bookmarks of [chooser, strip]) {
   bookmarks.addEventListener("click", event => {
     const link = event.target.closest("a");
-    if (!link || !isPlain(event)) return;
+    // js/photography-times.js scrolls to a time of day.
+    if (!link || !isPlain(event) || link.matches(".bookmark--time")) return;
     const id = idOf(link);
     if (!id || !here(id)) return;
     event.preventDefault();
@@ -416,7 +421,7 @@ for (const bookmarks of [chooser, strip]) {
 }
 
 const addressId = () => {
-  try { return decodeURIComponent(location.hash.slice(1)); } catch { return ""; }
+  try { return decodeURIComponent(location.hash.slice(1)).split("/")[0]; } catch { return ""; }
 };
 // Other endings, such as the "Skip to content" link's, leave the open project alone.
 const fromAddress = () => {

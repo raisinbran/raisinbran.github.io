@@ -168,12 +168,20 @@
 
   const gallery = document.getElementById("photo-gallery");
   if (!gallery) return;
+  // Only on the home page, where the photos have no width until they are opened.
+  const section = document.getElementById("photography");
 
-  // The order, visibility and displayPriority of the photos come from the media catalog.
-  const allPhotos = (window.PORTFOLIO_PHOTOS || []).filter(
+  // The order, visibility and displayPriority of the photos come from the media catalog. The home
+  // page has its tiles in its HTML already, sorted by the time of day.
+  const shownPhotos = (window.PORTFOLIO_PHOTOS || []).filter(
     p => p.visible !== false && p.file && p.alt
   );
-  let photos = allPhotos;
+  const readyTiles = section ? [...gallery.children] : [];
+  const allPhotos = readyTiles.length
+    ? readyTiles.map(tile => shownPhotos.find(photo => photo.file === tile.dataset.file) ?? {})
+    : shownPhotos;
+  let selected = allPhotos;
+  const tileOf = photo => allTiles[allPhotos.indexOf(photo)];
 
   const path = name => "photography/published/" + encodeURIComponent(name);
   // A value with a slash is a site path; a bare name lives in photography/thumbnails/.
@@ -181,7 +189,7 @@
     ? value.split("/").map(encodeURIComponent).join("/")
     : "photography/thumbnails/" + encodeURIComponent(value);
 
-  const allTiles = allPhotos.map((photo, index) => {
+  const allTiles = readyTiles.length ? readyTiles : allPhotos.map(photo => {
     const tile = document.createElement("div");
     tile.dataset.file = photo.file;
     tile.className = "photo-tile";
@@ -200,11 +208,15 @@
     
     return tile;
   });
-  let tiles = allTiles;
 
   function render() {
     const width = gallery.clientWidth;
     if (!width) return;
+    // The photo that js/bookmarks.js shows at the top on phones isn't repeated while all are shown.
+    const lead = section?.querySelector(".project-lead");
+    const photos = selected.filter(photo =>
+      !(selected === allPhotos && lead?.offsetWidth && tileOf(photo).hasAttribute("data-lead")));
+    const tiles = photos.map(tileOf);
     const rows = planRows(photos, {
       width, viewportWidth: window.innerWidth || width, viewportHeight: window.innerHeight || 750,
     });
@@ -237,27 +249,30 @@
   }
 
   let frame = 0;
-  window.addEventListener("resize", () => {
+  const schedule = () => {
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(render);
-  }, { passive: true });
+  };
+  window.addEventListener("resize", schedule, { passive: true });
+  section?.addEventListener("toggle", render);
 
   window.PortfolioPhotographyGallery = Object.freeze({
-    setFilters(selected) {
-      const active = new Set(selected);
-      photos = active.size === 0 ? allPhotos : allPhotos.filter(photo =>
+    render,
+    setFilters(tags) {
+      const active = new Set(tags);
+      selected = active.size === 0 ? allPhotos : allPhotos.filter(photo =>
         [...active].some(tag => Array.isArray(photo.tags) && photo.tags.includes(tag))
       );
-      tiles = photos.map(photo => allTiles[allPhotos.indexOf(photo)]);
+      section?.classList.toggle("is-filtered", active.size > 0);
       const empty = document.getElementById("photo-empty");
       if (empty) {
-        empty.hidden = photos.length !== 0;
-        if (!photos.length) empty.textContent = active.size === 0
+        empty.hidden = selected.length !== 0;
+        if (!selected.length) empty.textContent = active.size === 0
           ? "No photographs are currently available."
           : "No photographs match those tags.";
       }
       render();
-      return { showing: photos.length, total: allPhotos.length };
+      return { showing: selected.length, total: allPhotos.length };
     }
   });
 

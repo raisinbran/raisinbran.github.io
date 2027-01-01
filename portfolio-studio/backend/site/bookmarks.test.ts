@@ -24,6 +24,9 @@ const settled = <T>(read: () => T) => expect.poll(read, { timeout: 10_000 });
 const gliding = () =>
   document.getAnimations().filter((one) => one.constructor === Animation).length;
 
+/** The home page's own bookmarks. Photography's times and their two neighbors show only with it. */
+const BOOKMARK = "a.bookmark:not(.bookmark--logo, .bookmark--time, .bookmark--group)";
+
 /** Waits until nothing in `part` moves any more. */
 const atRest = (part: Locator) =>
   settled(() => part.evaluate((one) => one.getAnimations({ subtree: true }).length)).toBe(0);
@@ -59,7 +62,7 @@ describe("project bookmarks on the Home page", () => {
           { timeout: 10_000 },
         )
         .toBe(true);
-      const second = page.locator(".bookmarks a.bookmark").nth(1);
+      const second = page.locator(`.bookmarks ${BOOKMARK}`).nth(1);
       const id = (await second.getAttribute("href"))!.split("#")[1];
 
       await second.click();
@@ -116,7 +119,7 @@ describe("project bookmarks on the Home page", () => {
           };
         }, id);
       };
-      const current = await look(row.locator("a.bookmark:not(.bookmark--logo)").first());
+      const current = await look(row.locator(`${BOOKMARK}`).first());
       for (const link of await row.locator("a.bookmark--archive").all()) {
         const archived = await look(link);
         expect(archived.project).toEqual(current.project);
@@ -158,6 +161,7 @@ describe("project bookmarks on the Home page", () => {
         // A project that has moved since the link was made.
         ["engineeringdesign.html#collapseArt", "collapseArt"],
         ["creativedesign.html", ""],
+        ["photography.html", "photography"],
       ]) {
         await page.goto("about:blank");
         await page.goto(site + address).catch(() => undefined);
@@ -178,7 +182,7 @@ describe("project bookmarks on the Home page", () => {
       const page = await browser.firstWindow();
       await page.setViewportSize({ width: 1280, height: 800 });
       await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
-      await page.locator(".bookmarks--page a.bookmark:not(.bookmark--logo)").first().click();
+      await page.locator(`.bookmarks--page ${BOOKMARK}`).first().click();
       // The page's height is compared below, so the row must have finished its move.
       await settled(() =>
         page.locator(".bookmarks--page").evaluate((row) => row.getAnimations().length),
@@ -191,7 +195,11 @@ describe("project bookmarks on the Home page", () => {
         part.evaluate((element) => (element as HTMLElement).offsetHeight);
       const height = () => tall(strip);
       const open = strip.locator("[aria-current]");
-      const closed = strip.locator("a.bookmark:not([aria-current], .bookmark--logo)").first();
+      const closed = strip
+        .locator(
+          "a.bookmark:not([aria-current], .bookmark--logo, .bookmark--time, .bookmark--group)",
+        )
+        .first();
       const slow = { timeout: 15_000 };
       await expect.poll(height, slow).toBe(208);
       const pageHeight = () => page.evaluate(() => document.documentElement.scrollHeight);
@@ -244,7 +252,7 @@ describe("project bookmarks on the Home page", () => {
         const page = await browser.firstWindow();
         await page.setViewportSize({ width, height });
         await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
-        const small = page.locator(".bookmarks--page a.bookmark:not(.bookmark--logo)");
+        const small = page.locator(`.bookmarks--page ${BOOKMARK}`);
         const large = page.locator(".bookmark-stage");
         const logo = page.locator(".bookmark-select-logo");
         const title = async (at: number) => {
@@ -344,7 +352,7 @@ describe("project bookmarks on the Home page", () => {
       const page = await browser.firstWindow();
       await page.setViewportSize({ width: 390, height: 844 });
       await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
-      const small = page.locator(".bookmarks--page a.bookmark:not(.bookmark--logo)");
+      const small = page.locator(`.bookmarks--page ${BOOKMARK}`);
       const shown = () =>
         small.evaluateAll((all) => all.findIndex((one) => one.classList.contains("is-shown")));
       const drag = async (from: number, to: number, y: number) => {
@@ -414,7 +422,9 @@ describe("project bookmarks on the Home page", () => {
         await page.addInitScript((count) => {
           document.addEventListener("readystatechange", () => {
             if (document.readyState !== "interactive") return;
-            for (const link of [...document.querySelectorAll("a.bookmark")].slice(0, count)) {
+            for (const link of [
+              ...document.querySelectorAll("a.bookmark:not(.bookmark--group)"),
+            ].slice(0, count)) {
               const id = link.getAttribute("href")!.split("#")[1];
               const project = document.getElementById(id)!;
               const copy = project.cloneNode(true) as HTMLElement;
@@ -429,8 +439,8 @@ describe("project bookmarks on the Home page", () => {
         await page.reload();
         await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
         const measure = () =>
-          page.locator(".bookmark-select").evaluate((element) => {
-            const small = [...element.querySelectorAll("a.bookmark:not(.bookmark--logo)")];
+          page.locator(".bookmark-select").evaluate((element, bookmark) => {
+            const small = [...element.querySelectorAll(bookmark)];
             const boxes = small.map((one) => one.getBoundingClientRect());
             const stage = element.querySelector(".bookmark-stage")!.getBoundingClientRect();
             const words = element.querySelector(".bookmark-stage-text")!.getBoundingClientRect();
@@ -454,7 +464,7 @@ describe("project bookmarks on the Home page", () => {
               }).length,
               bottom: Math.max(...boxes.map((box) => box.bottom)),
             };
-          });
+          }, BOOKMARK);
         const check = async (isOpen: boolean) => {
           const found = await measure();
           expect(found.count).toBe(10 + added);
@@ -488,7 +498,7 @@ describe("project bookmarks on the Home page", () => {
       await page.setViewportSize({ width: 320, height: 640 });
       await page.route("**/bookmarks.js*", (route) => route.abort());
       await page.reload();
-      const links = page.locator(".bookmarks a.bookmark");
+      const links = page.locator(`.bookmarks ${BOOKMARK}`);
       expect(await links.count()).toBe(10);
       await settled(() => links.last().isVisible()).toBe(true);
       for (const link of await links.all()) {
@@ -555,7 +565,7 @@ describe("project bookmarks on the Home page", () => {
       const page = await browser.firstWindow();
       await page.setViewportSize({ width: 390, height: 844 });
       await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
-      const projects = page.locator(".bookmarks--page a.bookmark[href^='#']");
+      const projects = page.locator(`.bookmarks--page ${BOOKMARK}:not(.bookmark--photography)`);
       for (let at = 0; at < (await projects.count()); at++) {
         await page.evaluate(() => (location.hash = ""));
         await page
@@ -603,7 +613,7 @@ describe("project bookmarks on the Home page", () => {
         const row = page.locator(".bookmarks--page");
         /** The least room between a title and the edge of its bookmark. */
         const room = (container: typeof row) =>
-          container.locator(".bookmark-text").evaluateAll((titles) =>
+          container.locator(`${BOOKMARK} > .bookmark-text`).evaluateAll((titles) =>
             Math.min(
               ...titles.flatMap((title) => {
                 const edge = title.closest("a")!.getBoundingClientRect();
@@ -630,7 +640,7 @@ describe("project bookmarks on the Home page", () => {
         expect(await left(".footer-2026-identity")).toBe(await left(".bookmarks--page"));
         await settled(() => room(row)).toBeGreaterThan(1);
 
-        await row.locator("a.bookmark:not(.bookmark--logo)").nth(1).click();
+        await row.locator(`${BOOKMARK}`).nth(1).click();
         await settled(() => room(row)).toBeGreaterThan(1);
         // An open archive bookmark leaves the others the least room.
         await row.locator("a.bookmark--archive").last().click();
@@ -642,7 +652,7 @@ describe("project bookmarks on the Home page", () => {
         expect(await room(bar)).toBeGreaterThan(1);
         // The bar takes over from the row while the page scrolls, so its titles must look the same.
         const lines = (container: typeof row) =>
-          container.locator(".bookmark-text").evaluateAll((titles) =>
+          container.locator(`${BOOKMARK} > .bookmark-text`).evaluateAll((titles) =>
             titles.map((title) => {
               // The load bloom leaves a box around the row's own words.
               let words: Node = title;
@@ -702,7 +712,7 @@ describe("project bookmarks on the Home page", () => {
         expect(home.share).toBeGreaterThan(size.height < 600 ? 0.65 : 0.75);
         expect(home.hasByline).toBe(true);
 
-        await page.locator(".bookmarks--page a.bookmark:not(.bookmark--logo)").first().click();
+        await page.locator(`.bookmarks--page ${BOOKMARK}`).first().click();
         await settled(async () => (await look()).share).toBeLessThan(0.5);
         const open = await look();
         expect(open.kept).toEqual(home.kept);
@@ -733,7 +743,8 @@ describe("project bookmarks on the Home page", () => {
               [...row.querySelectorAll(selector)].map((one) =>
                 parseFloat(getComputedStyle(one).width),
               );
-            const kinds = ".bookmark--logo, .bookmark--photography, .bookmark--archive";
+            const kinds =
+              ".bookmark--logo, .bookmark--photography, .bookmark--archive, .bookmark--time, .bookmark--group";
             return {
               projects: of(`a.bookmark:not([aria-current], ${kinds})`),
               others: [...of(".bookmark--photography"), ...of(".bookmark--archive")],
@@ -752,7 +763,7 @@ describe("project bookmarks on the Home page", () => {
           await settled(uneven).toBeLessThan(0.5);
         };
         await check(".bookmarks--page");
-        await page.locator(".bookmarks--page a.bookmark:not(.bookmark--logo)").first().click();
+        await page.locator(`.bookmarks--page ${BOOKMARK}`).first().click();
         await check(".bookmarks--page");
         // While the row still gets shorter, the page moves up again under a visitor who scrolls.
         await atRest(page.locator(".bookmarks--page"));
@@ -780,11 +791,11 @@ describe("project bookmarks on the Home page", () => {
         await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
         await page.waitForFunction(() => document.querySelector(".bookmarks-animate"));
         const row = page.locator(".bookmarks--page");
-        const links = row.locator("a.bookmark:not(.bookmark--logo)");
+        const links = row.locator(`${BOOKMARK}`);
         const widths = async (container = row) => {
           await atRest(container);
           return container
-            .locator("a.bookmark:not(.bookmark--logo)")
+            .locator(`${BOOKMARK}`)
             .evaluateAll((all) => all.map((one) => Math.round(one.getBoundingClientRect().width)));
         };
         await page.mouse.move(5, 5);
@@ -804,7 +815,7 @@ describe("project bookmarks on the Home page", () => {
           // Three times its own width, and Photography no wider than the projects get.
           const most = 3 * Math.min(rest[at], rest[0]);
           expect(Math.abs(hovered[at] - most)).toBeLessThanOrEqual(2);
-          if (at === 7) continue; // Photography is a page of its own for now.
+          if (at === 7) continue; // Photography opens into its times of day.
           await links.nth(at).click();
           await page.mouse.move(5, 5);
           expect(await widths()).toEqual(hovered);
@@ -855,7 +866,7 @@ describe("project bookmarks on the Home page", () => {
           const seen = { frames: 0, widths: new Set<number>(), changed: new Set<string>() };
           const watch = () => {
             seen.frames++;
-            seen.widths.add(Math.round(row.querySelector("a:nth-of-type(2)")!.clientWidth));
+            seen.widths.add(Math.round(row.querySelector(".bookmark--photography")!.clientWidth));
             look().forEach((now, at) => {
               if (now !== first[at]) seen.changed.add(`${first[at]} became ${now}`);
             });
@@ -864,7 +875,7 @@ describe("project bookmarks on the Home page", () => {
           watch();
           Object.assign(window, { seen });
         });
-        const links = page.locator(".bookmarks--page a.bookmark:not(.bookmark--logo)");
+        const links = page.locator(`.bookmarks--page ${BOOKMARK}`);
         const across = async () => {
           for (const link of await links.all()) {
             const box = (await link.boundingBox())!;
@@ -943,7 +954,7 @@ describe("project bookmarks on the Home page", () => {
       };
       await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
       const ids = await page
-        .locator(".bookmarks--page a.bookmark[href^='#']")
+        .locator(`.bookmarks--page ${BOOKMARK}:not(.bookmark--photography)`)
         .evaluateAll((all) => all.map((one) => one.getAttribute("href")!.slice(1)));
       for (const id of ids) {
         await open(id, 1440, 900);
@@ -1024,7 +1035,7 @@ describe("project bookmarks on the Home page", () => {
             ...new Set(all.map((one) => getComputedStyle(one, "::after").boxShadow)),
           ]);
       };
-      const row = ".bookmarks--page a.bookmark:not(.bookmark--logo)";
+      const row = `.bookmarks--page ${BOOKMARK}`;
       const computer = await edges(1280, row);
       expect(computer).toEqual([expect.stringMatching(/ 1px inset$/)]);
       expect(await edges(390, `${row}, .bookmark-stage`)).toEqual(computer);
@@ -1047,7 +1058,7 @@ describe("project bookmarks on the Home page", () => {
         });
       const nothing = ["rgba(0, 0, 0, 0)", "none", "0px"];
       expect(await behind(".bookmarks--page")).toEqual(nothing);
-      await page.locator(".bookmarks--page a.bookmark:not(.bookmark--logo)").first().click();
+      await page.locator(`.bookmarks--page ${BOOKMARK}`).first().click();
       expect(await behind(".bookmarks--page")).toEqual(nothing);
       await atRest(page.locator(".bookmarks--page"));
       await page.evaluate(() => scrollBy(0, 700));
@@ -1077,7 +1088,7 @@ describe("project bookmarks on the Home page", () => {
       const page = await browser.firstWindow();
       await page.setViewportSize({ width: 1280, height: 800 });
       await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
-      await page.locator(".bookmarks--page a.bookmark:not(.bookmark--logo)").first().click();
+      await page.locator(`.bookmarks--page ${BOOKMARK}`).first().click();
       await atRest(page.locator(".bookmarks--page"));
       await page.evaluate(() => scrollBy(0, 700));
       const bar = page.locator(".bookmark-bar");
@@ -1089,7 +1100,7 @@ describe("project bookmarks on the Home page", () => {
       await expect
         .poll(
           async () =>
-            (await height("[aria-current]")) / (await height("a.bookmark:not([aria-current])")),
+            (await height("[aria-current]")) / (await height(`${BOOKMARK}:not([aria-current])`)),
           { timeout: 5000 },
         )
         .toBeGreaterThan(1.1);

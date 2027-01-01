@@ -41,6 +41,7 @@ describe("savePortfolio", () => {
       changes: {
         "data/media-catalog.json": ['"alt": "mountains"', '"alt": "snowy mountains"'],
         "js/photography-catalog.js": ['"alt": "mountains"', '"alt": "snowy mountains"'],
+        "index.html": ['0e7d9cdb990e" alt="mountains"', '0e7d9cdb990e" alt="snowy mountains"'],
       },
     },
     {
@@ -48,8 +49,8 @@ describe("savePortfolio", () => {
       edit: (catalogs: Catalogs) => (catalogs.photography.photos[0].locked = true),
       changes: {
         "data/media-catalog.json": [
-          '      ],\n      "thumbnail"',
-          '      ],\n      "locked": true,\n      "thumbnail"',
+          '"time": "Morning",\n      "thumbnail"',
+          '"time": "Morning",\n      "locked": true,\n      "thumbnail"',
         ],
       },
     },
@@ -63,6 +64,8 @@ describe("savePortfolio", () => {
         "index.html": [
           "photography/thumbnails/DSCF3655_crop.jpg.webp",
           "photography/thumbnails/DSCF1024_edit_crop.jpg.webp",
+          // Its place among the photos.
+          /<div class="photo-tile" data-file="DSCF3655_crop\.jpg".*\n/,
         ],
       },
     },
@@ -97,10 +100,14 @@ describe("savePortfolio", () => {
   ])("changes only the edited sections ($name)", async ({ edit, changes }) => {
     const before = hashFiles(folder);
     const expected = Object.fromEntries(
-      Object.entries(changes).map(([file, [from, to]]) => [
+      Object.entries(changes).map(([file, [from, to, without]]) => [
         file,
         // The home page names the first listed photo twice: its card and its bookmark.
-        file === "index.html" ? read(file).replaceAll(from, to) : read(file).replace(from, to),
+        file === "index.html"
+          ? read(file)
+              .replace(without ?? "", "")
+              .replaceAll(from, to)
+          : read(file).replace(from, to),
       ]),
     );
     const view = await loadPortfolio(folder);

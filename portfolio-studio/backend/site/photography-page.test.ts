@@ -1,0 +1,246 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { _electron as electron, type Page } from "playwright";
+import { describe, expect, it } from "vitest";
+import { PhotoCatalog } from "../catalogs/schema";
+import { loadPortfolio } from "../storage/portfolio";
+import { homePage } from "./generate";
+
+const repositoryDir = path.resolve(import.meta.dirname, "../../..");
+const indexFile = path.join(repositoryDir, "index.html");
+
+/** The default one second is too short for photos that still load on a busy Mac runner. */
+const settled = <T>(read: () => T) => expect.poll(read, { timeout: 10_000 });
+
+const TIMES = ["Morning", "Midday", "Golden hour", "Dusk", "Blue hour", "Night"];
+const SIZES = [
+  { width: 1440, height: 900 },
+  { width: 1250, height: 640 },
+  { width: 390, height: 844 },
+];
+
+async function withHome(size: { width: number; height: number }, run: (page: Page) => unknown) {
+  const browser = await electron.launch({
+    // Without chromiumSandbox, Playwright turns the sandbox off on Linux.
+    chromiumSandbox: true,
+    args: [path.join(import.meta.dirname, "fixtures/open-page.js"), indexFile],
+  });
+  try {
+    const page = await browser.firstWindow();
+    await page.setViewportSize(size);
+    await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
+    await run(page);
+  } finally {
+    await browser.close();
+  }
+}
+
+/** Opens Photography from its bookmark and waits until nothing moves. */
+async function open(page: Page) {
+  const bookmark = page.locator(".bookmarks--page .bookmark--photography");
+  await bookmark.click();
+  // On a phone the first tap only shows it in the large picture.
+  if (await page.locator(".bookmark-stage").isVisible())
+    await page.locator(".bookmark-stage").click();
+  await page.waitForFunction(() => document.querySelector("#photography[open] .photo-tile"));
+  await settled(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+}
+
+/** The bookmarks in view: the row, or its copy in the bar over a scrolled page. */
+const row = (page: Page) =>
+  page.evaluate(() =>
+    document.querySelector<HTMLElement>(".bookmark-bar")!.hidden
+      ? ".bookmarks--page"
+      : ".bookmark-bar",
+  );
+
+const current = (page: Page) =>
+  page.evaluate(
+    () =>
+      document.querySelector(".bookmarks--page .bookmark--time[aria-current] .bookmark-text")
+        ?.textContent,
+  );
+
+/** Red, green and blue of a CSS color as the relative luminance that contrast is measured with. */
+const luminance = (color: string) => {
+  const [r, g, b] = color.match(/\d+(\.\d+)?/g)!.map((value) => {
+    const part = Number(value) / 255;
+    return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+describe("Photography on the main page", () => {
+  it.each(SIZES)(
+    "leads from morning to night, and gets darker, at $width px",
+    async (size) => {
+      await withHome(size, async (page) => {
+        await open(page);
+        const look = () =>
+          page.evaluate(() => {
+            const style = getComputedStyle(document.documentElement);
+            const isWide = matchMedia("(min-width: 1250px) and (min-height: 501px)").matches;
+            const bar = document.querySelector(isWide ? ".bookmark-bar" : ".bookmark-select")!;
+            return {
+              page: getComputedStyle(document.body).backgroundColor,
+              bar: getComputedStyle(bar).backgroundColor,
+              // The bar's own night color fades in over the page's.
+              night: Number(getComputedStyle(bar, "::before").opacity),
+              edge: getComputedStyle(bar.querySelector(".bookmark--time")!, "::after").boxShadow,
+              ink: style.getPropertyValue("--page-ink"),
+            };
+          });
+        expect(await current(page)).toBe("Morning");
+        const first = await look();
+        expect(first).toMatchObject({ page: "rgb(255, 255, 255)", night: 0 });
+
+        let before = first;
+        for (const time of TIMES.slice(1)) {
+          await page
+            .locator(`${await row(page)} .bookmark--time`, { hasText: time })
+            .evaluate((link) => (link as HTMLElement).click());
+          await settled(() => current(page)).toBe(time);
+          // The smooth scroll has arrived.
+          await settled(async () => {
+            const y = await page.evaluate(() => scrollY);
+            await page.waitForTimeout(150);
+            return (await page.evaluate(() => scrollY)) - y;
+          }).toBe(0);
+          expect(await current(page)).toBe(time);
+          await settled(async () => (await look()).night).toBe(time === "Night" ? 1 : 0);
+          const now = await look();
+          expect(now.bar).toBe(now.page);
+          expect(luminance(now.page)).toBeLessThan(luminance(before.page));
+          before = now;
+        }
+        expect(luminance(before.page)).toBeLessThan(0.02);
+        await settled(async () => (await look()).edge).toContain("rgb(255, 255, 255)");
+        expect(first.edge).not.toContain("rgb(255, 255, 255)");
+
+        // One step back leaves Photography, whatever times were chosen in it.
+        await page.goBack();
+        await settled(() => page.locator("details[open]").count()).toBe(0);
+        const home = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+        expect(home).toBe("rgb(255, 255, 255)");
+      });
+    },
+    60_000,
+  );
+
+  it("keeps the words on the page readable in every light", async () => {
+    await withHome({ width: 1440, height: 900 }, async (page) => {
+      await open(page);
+      const end = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+      for (let y = 0; y <= end; y += 150) {
+        const [ink, back] = await page.evaluate(async (y) => {
+          scrollTo(0, y);
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          const footer = document.querySelector(".footer-2026 span")!;
+          return [getComputedStyle(footer).color, getComputedStyle(document.body).backgroundColor];
+        }, y);
+        const [low, high] = [luminance(ink), luminance(back)].sort((a, b) => a - b);
+        expect((high + 0.05) / (low + 0.05), `at ${y} px`).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+  }, 60_000);
+
+  it("fills the row with the times, between one bookmark for each other group", async () => {
+    await withHome({ width: 1440, height: 900 }, async (page) => {
+      const marks = () =>
+        page.locator(".bookmarks--page .bookmark:not(.bookmark--logo)").evaluateAll((all) =>
+          all
+            .filter((one) => one.checkVisibility({ visibilityProperty: true }))
+            .map((one) => {
+              const text = one.querySelector(".bookmark-text")!;
+              const { writingMode } = getComputedStyle(text);
+              const fits = text.scrollWidth <= one.clientWidth;
+              return { name: text.textContent, level: writingMode === "horizontal-tb", fits };
+            }),
+        );
+      const width = () =>
+        page.locator(".bookmarks--page").evaluate((one) => one.getBoundingClientRect().width);
+      const [atHome, before] = [await width(), (await marks()).length];
+      await open(page);
+
+      expect(await marks()).toEqual(
+        ["Engineering", ...TIMES, "Archival Work"].map((name) => ({
+          name,
+          level: true,
+          fits: true,
+        })),
+      );
+      expect(await width()).toBe(atHome);
+      await page.locator(".bookmarks--page .bookmark--group").first().click();
+      await settled(() => page.locator("#collapseSignal").getAttribute("open")).toBe("");
+      await settled(async () => (await marks()).length).toBe(before);
+    });
+  }, 60_000);
+
+  it.each(SIZES)("shows each listed photo once, and a tag only its own, at $width px", (size) =>
+    withHome(size, async (page) => {
+      const { catalogs } = await loadPortfolio(repositoryDir);
+      const listed = catalogs.photography.photos.filter((photo) => photo.visible);
+      await open(page);
+      const shown = () =>
+        page.evaluate(() => {
+          const gallery = document.getElementById("photo-gallery")!;
+          const lead = document.querySelector<HTMLElement>("#photography .project-lead");
+          return {
+            files: [...gallery.querySelectorAll<HTMLElement>(".photo-tile")].map(
+              (tile) => tile.dataset.file!,
+            ),
+            hasLead: !!lead?.checkVisibility(),
+            scrolls: document.scrollingElement!.scrollWidth > innerWidth,
+          };
+        });
+      const all = await shown();
+      expect(all.scrolls).toBe(false);
+      expect(all.hasLead).toBe(size.width < 1250);
+      // On a phone the first photo is the large one at the top.
+      expect([...(all.hasLead ? [listed[0].file] : []), ...all.files].sort()).toEqual(
+        listed.map((photo) => photo.file).sort(),
+      );
+      await page.getByRole("button", { name: "Moody" }).click();
+      const moody = await shown();
+      expect(moody.files.sort()).toEqual(
+        listed
+          .filter((photo) => photo.tags.includes("Moody"))
+          .map((photo) => photo.file)
+          .sort(),
+      );
+      expect(moody.hasLead).toBe(false);
+      await page.getByRole("button", { name: "All" }).click();
+      expect(await shown()).toEqual(all);
+    }),
+  );
+
+  it("opens at a time of day that a link names", async () => {
+    await withHome({ width: 1440, height: 900 }, async (page) => {
+      await page.goto("about:blank");
+      await page.goto(`file://${indexFile}#photography/dusk`);
+      await page.waitForFunction(() => document.querySelector("#photography[open] .photo-tile"));
+      await settled(() => current(page)).toBe("Dusk");
+    });
+  }, 60_000);
+
+  // Studio adds photos without a time until it can ask for one.
+  it("puts a photo without a time after the photo before it", async () => {
+    const { catalogs } = await loadPortfolio(repositoryDir);
+    const { photography } = catalogs;
+    const at = photography.photos.findIndex((photo) => photo.time === "Dusk");
+    const added = { ...photography.photos[at], file: "added.jpg", time: undefined };
+    const photos = photography.photos.toSpliced(at + 1, 0, added);
+    const html = homePage(
+      readFileSync(indexFile, "utf8"),
+      catalogs.home,
+      { ...photography, photos },
+      catalogs.projects,
+    );
+
+    expect(html).toContain('data-file="added.jpg" data-time="dusk"');
+    photos[0] = { ...photos[0], time: "Noon" };
+    expect(PhotoCatalog.safeParse({ ...photography, photos }).error?.issues[0].message).toBe(
+      'unknown time "Noon"',
+    );
+  });
+});
