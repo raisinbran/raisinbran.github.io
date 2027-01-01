@@ -35,6 +35,21 @@ if (brand) {
   logo.append(picture, name);
   row.prepend(logo);
 }
+// Above each group its name, with a line on both sides that turns down at its first and last bookmark.
+// Where they stand follows the bookmarks, which move while they change width.
+const labels = document.createElement("div");
+labels.className = "bookmarks-labels";
+labels.setAttribute("aria-hidden", "true");
+for (const name of ["engineering", "photography", "archive"]) {
+  const label = document.createElement("span");
+  label.className = "group-label";
+  label.dataset.group = name;
+  label.textContent = name === "engineering" ? "Engineering"
+    : name === "photography" ? "Photography"
+    : row.querySelector(".bookmarks-archive-title")?.textContent ?? "";
+  labels.append(label);
+}
+row.append(labels);
 const strip = row.cloneNode(true);
 bar.append(strip);
 row.classList.add("bookmarks--page");
@@ -289,7 +304,39 @@ function measureShares() {
   });
 }
 addEventListener("scroll", update, { passive: true });
-addEventListener("resize", () => { sizePictures(); update(); fit(); }, { passive: true });
+// The extent of each group is that of its visible bookmarks.
+function placeLabels(list) {
+  const layer = list.querySelector(".bookmarks-labels");
+  if (!layer || !layer.offsetParent) return;
+  const origin = list.getBoundingClientRect().left;
+  const open = list.querySelector(".bookmark--photography[aria-current]");
+  const groups = {
+    engineering: [...list.querySelectorAll(OWN + ":not(.bookmark--logo, .bookmark--photography, .bookmarks-archive *)")],
+    photography: open ? [list.querySelector(".bookmarks-times")] : [list.querySelector(".bookmark--photography")],
+    archive: [list.querySelector(".bookmarks-archive")],
+  };
+  for (const label of layer.children) {
+    const boxes = groups[label.dataset.group].filter(Boolean).map(one => one.getBoundingClientRect())
+      .filter(box => box.width > 8);
+    label.hidden = !boxes.length;
+    if (!boxes.length) continue;
+    const left = Math.min(...boxes.map(box => box.left)), right = Math.max(...boxes.map(box => box.right));
+    label.style.left = left - origin + "px";
+    label.style.width = right - left + "px";
+  }
+}
+let followUntil = 0;
+function followLabels() {
+  followUntil = performance.now() + 600;
+  const step = () => {
+    for (const list of [row, strip]) placeLabels(list);
+    if (performance.now() < followUntil) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+for (const list of [row, strip]) for (const name of ["transitionrun", "transitionend"]) list.addEventListener(name, followLabels);
+new MutationObserver(followLabels).observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ["aria-current", "class"] });
+addEventListener("resize", () => { sizePictures(); update(); fit(); followLabels(); }, { passive: true });
 
 // On a phone the large picture changes by itself, once through the current projects, until the first touch
 // or key. It never does for visitors who ask for less motion.
@@ -454,6 +501,7 @@ sizePictures();
 // The titles are measured again in the page's own font.
 document.fonts.ready.then(sizePictures);
 update();
+followLabels();
 // Two frames: the first selection has been drawn before transitions are switched on.
 requestAnimationFrame(() => requestAnimationFrame(() =>
   document.documentElement.classList.add("bookmarks-animate")));

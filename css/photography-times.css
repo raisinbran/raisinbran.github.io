@@ -220,7 +220,7 @@ html.has-open-photography body .site-section-intro > h1 {
 
   .has-bookmarks .bookmarks:has(.bookmark--photography[aria-current]) > .bookmarks-times {
     flex-grow: calc(var(--time-count) + 1);
-    margin-inline: 16px 0;
+    margin-inline: 22px 0;
     visibility: visible;
   }
 
@@ -317,17 +317,24 @@ html.has-open-photography body .site-section-intro > h1 {
     justify-content: center;
   }
 
-  /* Every tag is in view, each on one line. When they don't fit in one row they make a second. */
+  /* Every tag is in view. A name of two words may take two lines, and then every tag is as tall
+     as that, so that the brackets of the chosen one always have the same size. */
   .photo-filter-chips {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     justify-content: center;
-    gap: 2px 6px;
+    align-items: stretch;
+    gap: 4px;
   }
 
   .photo-filter-chip {
-    flex: none;
-    white-space: nowrap;
-    padding: 9px clamp(8px, 2.6vw, 14px);
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    padding: 10px clamp(9px, 2.6vw, 14px);
+    font-size: clamp(12px, 3.2vw, 14px);
+    white-space: normal;
   }
 
   .is-filtered .project-lead {

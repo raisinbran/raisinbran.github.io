@@ -109,8 +109,8 @@
 
 .bookmark--photography {
   flex-grow: var(--photography-share);
-  /* With the row's 4 px gap, 20 px: the same as beside the logo bookmark. */
-  margin-left: 16px;
+  /* With the row's 4 px gap, 26 px: the same as beside the logo bookmark. */
+  margin-left: 22px;
 }
 
 /* A thin gray edge inside every picture, on phones too, so that a white one does not run into the
@@ -133,7 +133,7 @@
   flex-direction: column;
   gap: 4px;
   min-width: 0;
-  margin-left: 16px;
+  margin-left: 22px;
 }
 
 /* A quiet label with no strip of its own, so it draws no attention away from the bookmarks. */
@@ -297,7 +297,7 @@
   }
 
   .bookmarks-animate .bookmark img {
-    transition: filter .35s ease, transform .35s ease;
+    transition: filter .35s ease, transform .35s ease, height .35s ease;
   }
 }
 
@@ -375,7 +375,7 @@
 /* The logo bookmark: first in the row, never wider and never the open one. */
 .bookmark.bookmark--logo {
   flex: 0 0 82px;
-  margin-right: 16px;
+  margin-right: 22px;
   color: #1f2a30;
   background: #e9eef1;
   box-shadow: inset 0 0 0 1.5px #bdc8cf;
@@ -641,6 +641,13 @@
     max-width: none;
     height: var(--picture-height, 100%);
     transform: translate(-50%, -50%);
+  }
+
+  /* With a project open the row is far shorter than at home. The picture then covers that frame,
+     not the tall one, so that it is not cropped to a fraction of itself. */
+  .has-bookmarks .bookmarks--page:not(.bookmarks--home) .bookmark:not(.bookmark--logo) img,
+  .has-bookmarks .bookmark-bar .bookmark:not(.bookmark--logo) img {
+    height: 100%;
   }
 
   /* On every bookmark, so one that shrinks back after a hover keeps its top edge still. */
@@ -1274,5 +1281,68 @@
     filter: drop-shadow(1px 0 0 rgba(10, 18, 23, .85)) drop-shadow(-1px 0 0 rgba(10, 18, 23, .85))
       drop-shadow(0 1px 0 rgba(10, 18, 23, .85)) drop-shadow(0 -1px 0 rgba(10, 18, 23, .85))
       drop-shadow(0 0 3px rgba(10, 18, 23, .6));
+  }
+}
+
+/* Each group of bookmarks has its name above it, with a line on both sides that turns down to the
+   group's first and last bookmark. js/bookmarks.js places them; phones have no such row. */
+.bookmarks-labels {
+  display: none;
+}
+
+@media (min-width: 1131px) and (min-height: 501px) {
+  .has-bookmarks .bookmarks {
+    padding-top: 22px;
+  }
+
+  /* The bar's own 14 px above the bookmarks stays, and the names go below it. */
+  .has-bookmarks .bookmark-bar .bookmarks {
+    padding-top: 36px;
+  }
+
+  .has-bookmarks .bookmark-bar .bookmarks-labels {
+    top: 14px;
+  }
+
+  .has-bookmarks .bookmarks-labels {
+    position: absolute;
+    inset: 0 0 auto;
+    display: block;
+    height: 22px;
+    pointer-events: none;
+  }
+
+  .has-bookmarks .group-label {
+    position: absolute;
+    top: 0;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    color: #56656d;
+    font-size: 12px;
+    line-height: 16px;
+    white-space: nowrap;
+  }
+
+  .has-bookmarks .group-label::before,
+  .has-bookmarks .group-label::after {
+    content: "";
+    flex: 1;
+    height: 14px;
+    margin-top: 8px;
+    border-top: 1px solid #9aa5ab;
+  }
+
+  .has-bookmarks .group-label::before {
+    border-left: 1px solid #9aa5ab;
+  }
+
+  .has-bookmarks .group-label::after {
+    border-right: 1px solid #9aa5ab;
+  }
+
+  .has-bookmarks .bookmarks-archive-title,
+  .has-bookmarks .bookmarks-times-title {
+    display: none;
   }
 }

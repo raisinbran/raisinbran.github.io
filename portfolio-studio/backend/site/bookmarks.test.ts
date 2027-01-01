@@ -221,8 +221,8 @@ describe("project bookmarks on the Home page", () => {
       };
       await expect.poll(() => pointing(strip), slow).toBe(262);
       // Open or not, every bookmark is as tall as the row.
-      await expect.poll(() => pointing(open), slow).toBe(232);
-      await expect.poll(() => pointing(closed), slow).toBe(232);
+      await expect.poll(() => pointing(open), slow).toBe(210);
+      await expect.poll(() => pointing(closed), slow).toBe(210);
       expect(await pageHeight()).toBe(before);
 
       const link = await closed.boundingBox();
@@ -941,7 +941,7 @@ describe("project bookmarks on the Home page", () => {
 
   // Short titles are there to be large. A project without one still gets a title that fits.
   it.each([
-    { width: 1131, size: 15 },
+    { width: 1131, size: 14 },
     { width: 1440, size: 16 },
   ])(
     "shows the short titles in one size of at least $size px at $width px",
@@ -1148,12 +1148,13 @@ describe("project bookmarks on the Home page", () => {
         const hit = document.elementFromPoint(width / 2, bottom + 5);
         return {
           line: getComputedStyle(bar).boxShadow.startsWith("rgb(108, 113, 116) 0px 1px 0px 0px"),
+          // 14 px above the group names, and 22 more for them.
           above: Math.round(open.top),
           gap: Math.round(bottom - open.bottom),
           throughToPage: !bar.contains(hit),
         };
       });
-      expect(edge).toEqual({ line: true, above: 14, gap: 16, throughToPage: true });
+      expect(edge).toEqual({ line: true, above: 36, gap: 16, throughToPage: true });
     } finally {
       await browser.close();
     }

@@ -218,7 +218,20 @@ describe("Photography on the main page", () => {
           .map((one) => one.getBoundingClientRect());
         return boxes.slice(1).map((box, at) => Math.round(box.left - boxes[at].right));
       });
-      expect(gaps.filter((gap) => gap > 4)).toEqual([20, 20, 20]);
+      expect(gaps.filter((gap) => gap > 4)).toEqual([26, 26, 26]);
+      // Each group is named above its first and last bookmark.
+      const named = await page.locator(".bookmarks--page .group-label").evaluateAll((all) =>
+        all.map((label) => {
+          const { left, width } = label.getBoundingClientRect();
+          return { name: label.textContent, left: Math.round(left), width: Math.round(width) };
+        }),
+      );
+      expect(named.map(({ name }) => name)).toEqual([
+        "Engineering",
+        "Photography",
+        "Archival Work",
+      ]);
+      expect(named.every(({ width }) => width > 100)).toBe(true);
       // Closed titles never differ in size.
       expect(new Set(shown.map(({ size }) => size)).size).toBe(1);
       expect(await width()).toBe(atHome);
