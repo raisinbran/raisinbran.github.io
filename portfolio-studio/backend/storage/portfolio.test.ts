@@ -49,8 +49,8 @@ describe("savePortfolio", () => {
       edit: (catalogs: Catalogs) => (catalogs.photography.photos[0].locked = true),
       changes: {
         "data/media-catalog.json": [
-          '"time": "Morning",\n      "thumbnail"',
-          '"time": "Morning",\n      "locked": true,\n      "thumbnail"',
+          '"time": "Day",\n      "thumbnail"',
+          '"time": "Day",\n      "locked": true,\n      "thumbnail"',
         ],
       },
     },

@@ -12,7 +12,7 @@ const indexFile = path.join(repositoryDir, "index.html");
 /** The default one second is too short for photos that still load on a busy Mac runner. */
 const settled = <T>(read: () => T) => expect.poll(read, { timeout: 10_000 });
 
-const TIMES = ["Morning", "Midday", "Golden hour", "Dusk", "Blue hour", "Night"];
+const TIMES = ["Day", "Dusk", "Dark"];
 const ENGINEERING = ["Trains", "Filters", "Peeler", "Outlets", "Heat Pad", "Toy", "Kitchen"];
 const SIZES = [
   { width: 1440, height: 900 },
@@ -91,7 +91,7 @@ describe("Photography on the main page", () => {
               ink: style.getPropertyValue("--page-ink"),
             };
           });
-        expect(await current(page)).toBe("Morning");
+        expect(await current(page)).toBe("Day");
         const first = await look();
         expect(first).toMatchObject({ page: "rgb(255, 255, 255)", night: 0 });
 
@@ -108,7 +108,7 @@ describe("Photography on the main page", () => {
             return (await page.evaluate(() => scrollY)) - y;
           }).toBe(0);
           expect(await current(page)).toBe(time);
-          await settled(async () => (await look()).night).toBe(time === "Night" ? 1 : 0);
+          await settled(async () => (await look()).night).toBe(time === "Dark" ? 1 : 0);
           const now = await look();
           // The bar stays white; only its night overlay fades in.
           expect(now.bar).toBe("rgb(255, 255, 255)");

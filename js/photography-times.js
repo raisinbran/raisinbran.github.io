@@ -14,7 +14,7 @@ const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const clamp = value => Math.min(1, Math.max(0, value));
 
 // How light the page is (OKLab) from the first morning photo to the last one at night.
-const DAYLIGHT = [1, .93, .76, .52, .32, .2, .13];
+const DAYLIGHT = [1, .9, .74, .4, .15, .14, .13];
 // Below this the page is near black, and the bar changes once to its night colors.
 const NIGHT = .235;
 const photos = [...gallery.querySelectorAll(".photo-tile")].map(tile =>

@@ -9,7 +9,7 @@ window.PORTFOLIO_PHOTOS = [
       "Moody",
       "\"It's just rocks\""
     ],
-    "time": "Morning",
+    "time": "Day",
     "thumbnail": "images/Photography/DSCF3655_crop.jpg.webp",
     "thumbnailVersion": "0e7d9cdb990e",
     "thumbnailWidth": 450,
@@ -23,7 +23,7 @@ window.PORTFOLIO_PHOTOS = [
     "tags": [
       "Concrete Jungle"
     ],
-    "time": "Morning",
+    "time": "Day",
     "timeCover": "50% 20%",
     "thumbnail": "images/Photography/DSCF1024_edit_crop.jpg.webp",
     "thumbnailVersion": "4363c46265e5",
@@ -38,7 +38,7 @@ window.PORTFOLIO_PHOTOS = [
     "tags": [
       "Concrete Jungle"
     ],
-    "time": "Morning",
+    "time": "Day",
     "thumbnail": "images/Photography/DSCF1464_crop.jpg.webp",
     "thumbnailVersion": "7ef929fa6a5a",
     "thumbnailWidth": 800,
@@ -52,7 +52,7 @@ window.PORTFOLIO_PHOTOS = [
     "tags": [
       "\"It's just rocks\""
     ],
-    "time": "Morning",
+    "time": "Dusk",
     "thumbnail": "images/Photography/IMG_8889_edit_crop.jpg.webp",
     "thumbnailVersion": "dd709db1c8af",
     "thumbnailWidth": 800,
@@ -67,7 +67,7 @@ window.PORTFOLIO_PHOTOS = [
       "Sky",
       "\"It's just rocks\""
     ],
-    "time": "Morning",
+    "time": "Day",
     "thumbnail": "images/Photography/IMG_5598_edit_crop.jpg.webp",
     "thumbnailVersion": "1c1b41161f91",
     "thumbnailWidth": 800,
@@ -81,7 +81,7 @@ window.PORTFOLIO_PHOTOS = [
     "tags": [
       "\"It's just rocks\""
     ],
-    "time": "Midday",
+    "time": "Day",
     "thumbnail": "images/Photography/20221006_210129324_iOS_fix.jpg.webp",
     "thumbnailVersion": "9a08135d5398",
     "thumbnailWidth": 800,
@@ -95,7 +95,7 @@ window.PORTFOLIO_PHOTOS = [
     "tags": [
       "\"It's just rocks\""
     ],
-    "time": "Midday",
+    "time": "Day",
     "thumbnail": "images/Photography/20230904_205424749_iOS_crop.jpg.webp",
     "thumbnailVersion": "a9bb9c21a2ee",
     "thumbnailWidth": 800,
@@ -109,7 +109,7 @@ window.PORTFOLIO_PHOTOS = [
     "tags": [
       "\"It's just rocks\""
     ],
-    "time": "Midday",
+    "time": "Day",
     "thumbnail": "images/Photography/20220511_191505848_iOS_crop.jpg.webp",
     "thumbnailVersion": "274899f843a7",
     "thumbnailWidth": 800,
@@ -123,8 +123,7 @@ window.PORTFOLIO_PHOTOS = [
     "tags": [
       "\"It's just rocks\""
     ],
-    "time": "Midday",
-    "timeCover": "50% 60%",
+    "time": "Day",
     "thumbnail": "images/Photography/20230904_182542788_iOS_fix.jpg.webp",
     "thumbnailVersion": "581c625dd55b",
     "thumbnailWidth": 800,
@@ -138,7 +137,7 @@ window.PORTFOLIO_PHOTOS = [
     "tags": [
       "\"It's just rocks\""
     ],
-    "time": "Midday",
+    "time": "Day",
     "thumbnail": "images/Photography/20221006_190227289_iOS_fix.jpg.webp",
     "thumbnailVersion": "85e73324f1d2",
     "thumbnailWidth": 800,
@@ -152,7 +151,7 @@ window.PORTFOLIO_PHOTOS = [
     "tags": [
       "\"It's just rocks\""
     ],
-    "time": "Midday",
+    "time": "Day",
     "thumbnail": "images/Photography/DSCF2527_crop.jpg.webp",
     "thumbnailVersion": "92df010e3d3a",
     "thumbnailWidth": 800,
@@ -166,7 +165,7 @@ window.PORTFOLIO_PHOTOS = [
     "tags": [
       "Concrete Jungle"
     ],
-    "time": "Midday",
+    "time": "Day",
     "thumbnail": "images/Photography/DSCF0272_crop.jpg.webp",
     "thumbnailVersion": "4aea3f3a60ff",
     "thumbnailWidth": 533,
@@ -181,7 +180,7 @@ window.PORTFOLIO_PHOTOS = [
       "Moody",
       "\"It's just rocks\""
     ],
-    "time": "Midday",
+    "time": "Day",
     "thumbnail": "images/Photography/DSCF7534_crop.jpg.webp",
     "thumbnailVersion": "88a137cb7300",
     "thumbnailWidth": 800,
@@ -195,8 +194,7 @@ window.PORTFOLIO_PHOTOS = [
     "tags": [
       "Sky"
     ],
-    "time": "Golden hour",
-    "timeCover": "50% 70%",
+    "time": "Dusk",
     "thumbnail": "images/Photography/DSCF1520_crop.jpg.webp",
     "thumbnailVersion": "efc45b59de0b",
     "thumbnailWidth": 533,
@@ -212,7 +210,7 @@ window.PORTFOLIO_PHOTOS = [
       "Concrete Jungle",
       "\"It's just rocks\""
     ],
-    "time": "Golden hour",
+    "time": "Dusk",
     "thumbnail": "images/Photography/IMG_2553_edit_crop.jpg.webp",
     "thumbnailVersion": "66aa708ffe01",
     "thumbnailWidth": 800,
@@ -227,7 +225,7 @@ window.PORTFOLIO_PHOTOS = [
       "Moody",
       "Concrete Jungle"
     ],
-    "time": "Dusk",
+    "time": "Day",
     "thumbnail": "images/Photography/20241012_222059210_iOS_crop.jpg.webp",
     "thumbnailVersion": "cf4195f843d7",
     "thumbnailWidth": 800,
@@ -241,7 +239,7 @@ window.PORTFOLIO_PHOTOS = [
     "tags": [
       "Concrete Jungle"
     ],
-    "time": "Dusk",
+    "time": "Day",
     "thumbnail": "images/Photography/DSCF3546_crop.jpg.webp",
     "thumbnailVersion": "3bb0918f5d6f",
     "thumbnailWidth": 800,
@@ -256,7 +254,7 @@ window.PORTFOLIO_PHOTOS = [
       "Moody",
       "Concrete Jungle"
     ],
-    "time": "Dusk",
+    "time": "Day",
     "thumbnail": "images/Photography/DSCF7939_edit_crop.jpg.webp",
     "thumbnailVersion": "2284dd5232dc",
     "thumbnailWidth": 800,
@@ -300,8 +298,7 @@ window.PORTFOLIO_PHOTOS = [
     "tags": [
       "Concrete Jungle"
     ],
-    "time": "Blue hour",
-    "timeCover": "50% 50%",
+    "time": "Dusk",
     "mediaVersion": "5a1bad205abd"
   },
   {
@@ -313,7 +310,7 @@ window.PORTFOLIO_PHOTOS = [
       "Moody",
       "Concrete Jungle"
     ],
-    "time": "Blue hour",
+    "time": "Day",
     "thumbnail": "images/Photography/DSCF2447_edit_crop.jpg.webp",
     "thumbnailVersion": "30406a12834e",
     "thumbnailWidth": 800,
@@ -328,7 +325,7 @@ window.PORTFOLIO_PHOTOS = [
       "Moody",
       "Sky"
     ],
-    "time": "Blue hour",
+    "time": "Dusk",
     "thumbnail": "images/Photography/DSCF0179_crop.jpg.webp",
     "thumbnailVersion": "64e30c31b7ef",
     "thumbnailWidth": 800,
@@ -342,7 +339,7 @@ window.PORTFOLIO_PHOTOS = [
     "tags": [
       "Concrete Jungle"
     ],
-    "time": "Night",
+    "time": "Dark",
     "timeCover": "50% 40%",
     "thumbnail": "images/Photography/DSCF2868_crop.jpg.webp",
     "thumbnailVersion": "17c333b507b9",
@@ -357,7 +354,7 @@ window.PORTFOLIO_PHOTOS = [
     "tags": [
       "Concrete Jungle"
     ],
-    "time": "Night",
+    "time": "Dark",
     "thumbnail": "images/Photography/Clipboard Jan 31, 2024 at 7.49 PM_edit_crop.jpg.webp",
     "thumbnailVersion": "755955cd6e8e",
     "thumbnailWidth": 800,
@@ -369,7 +366,7 @@ window.PORTFOLIO_PHOTOS = [
     "visible": true,
     "displayPriority": "normal",
     "tags": [],
-    "time": "Night",
+    "time": "Dark",
     "thumbnail": "images/Photography/DSCF1108_crop.jpg.webp",
     "thumbnailVersion": "10621f604088",
     "thumbnailWidth": 533,
@@ -383,7 +380,7 @@ window.PORTFOLIO_PHOTOS = [
     "tags": [
       "Moody"
     ],
-    "time": "Night",
+    "time": "Dark",
     "thumbnail": "images/Photography/DSCF1359_crop.jpg.webp",
     "thumbnailVersion": "79d0fdc40109",
     "thumbnailWidth": 533,
@@ -411,7 +408,7 @@ window.PORTFOLIO_PHOTOS = [
     "tags": [
       "Concrete Jungle"
     ],
-    "time": "Golden hour",
+    "time": "Dusk",
     "thumbnail": "images/Photography/DSCF4154_crop.webp",
     "thumbnailVersion": "1981012db02f",
     "thumbnailWidth": 800,
