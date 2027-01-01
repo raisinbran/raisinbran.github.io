@@ -107,10 +107,19 @@ const pictures = rowLinks.map(link => {
   picture.draggable = false;
   return picture;
 });
+// The mark that says the large picture can be opened: an arrow in a square. It points down where the
+// project opens below the row and right where it goes to a page of its own.
+const openMark = () => {
+  const mark = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  mark.setAttribute("viewBox", "0 0 24 24");
+  mark.setAttribute("aria-hidden", "true");
+  mark.innerHTML = '<path d="M5 12h13M13 6l6 6-6 6"/>';
+  return mark;
+};
 const title = part("bookmark-stage-title");
 const about = part("bookmark-stage-about");
 stage.append(...pictures,
-  part("bookmark-stage-text", title, about, part("bookmark-stage-open", "Open")));
+  part("bookmark-stage-text", title, about, part("bookmark-stage-open", openMark(), part("stage-open-name", "Open"))));
 // On phones the large picture stays as a project's first photo, in the size css/home.css gives it.
 // js/projects.js leaves the same photo out of the gallery there, so its caption moves up with it.
 const leads = new Map(rowLinks.flatMap((link, at) => {

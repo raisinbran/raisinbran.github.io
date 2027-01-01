@@ -829,22 +829,38 @@
     line-height: 1.12;
   }
 
+  /* An arrow in a square, square like the bookmarks. The word stays for screen readers. */
   .bookmark-stage-open {
     grid-column: 2;
-    font-weight: 600;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 1.5px solid currentColor;
   }
 
-  /* Only where the project opens below: Photography has a page of its own. */
-  .bookmark-stage.opens-below .bookmark-stage-open::after {
-    content: "";
-    display: inline-block;
-    flex: none;
-    width: 7px;
-    height: 7px;
-    margin: 0 2px 3px 8px;
-    border: solid currentColor;
-    border-width: 0 2px 2px 0;
-    transform: rotate(45deg);
+  .bookmark-stage-open svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .stage-open-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Down where the project opens below; Photography goes to a page of its own. */
+  .bookmark-stage.opens-below .bookmark-stage-open svg {
+    transform: rotate(90deg);
   }
 
   .has-bookmarks .bookmarks {
