@@ -522,6 +522,7 @@
     font-weight: 300;
     line-height: 1.15;
     letter-spacing: -.02em;
+    text-align: center;
     text-wrap: balance;
   }
 
@@ -1296,12 +1297,15 @@
   }
 }
 
-/* Corner brackets mark the open bookmark, and the one under the pointer or the keyboard's focus, on
-   computers. White, with a dark edge, so that they read on light and on dark pictures. */
+/* Corner brackets mark the open bookmark, heavy, and the one under the pointer or the keyboard's
+   focus, thin, on computers. White, with a dark edge, so that they read on light and on dark pictures. */
 @media (min-width: 1131px) and (min-height: 501px) {
   .has-bookmarks .bookmark:not(.bookmark--logo):is([aria-current], :focus-visible, .is-wide)::after,
   .has-bookmarks .bookmarks .bookmark:not(.bookmark--logo):hover::after {
-    --arm: 18px;
+    --arm: 12px;
+    --inset: 7px;
+    --thick: 1px;
+    opacity: .9;
     --inset: 8px;
     --thick: 3px;
     background:
@@ -1316,6 +1320,13 @@
     filter: drop-shadow(1px 0 0 rgba(10, 18, 23, .85)) drop-shadow(-1px 0 0 rgba(10, 18, 23, .85))
       drop-shadow(0 1px 0 rgba(10, 18, 23, .85)) drop-shadow(0 -1px 0 rgba(10, 18, 23, .85))
       drop-shadow(0 0 3px rgba(10, 18, 23, .6));
+  }
+  /* The open bookmark's brackets are heavier than those of one only pointed at. */
+  .has-bookmarks .bookmark:not(.bookmark--logo)[aria-current]::after {
+    --arm: 18px;
+    --inset: 8px;
+    --thick: 3px;
+    opacity: 1;
   }
 }
 

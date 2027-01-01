@@ -92,6 +92,23 @@ html:not(.has-bookmarks) .photo-filter-bar {
   color: var(--tags-ink);
 }
 
+.photo-filter-chip[aria-pressed="false"]:hover,
+.photo-filter-chip[aria-pressed="false"]:focus-visible {
+  --arm: 6px;
+  --inset: 2px;
+  --thick: 1px;
+  background:
+      linear-gradient(currentColor, currentColor) var(--inset) var(--inset) / var(--arm) var(--thick) no-repeat,
+      linear-gradient(currentColor, currentColor) var(--inset) var(--inset) / var(--thick) var(--arm) no-repeat,
+      linear-gradient(currentColor, currentColor) calc(100% - var(--inset)) var(--inset) / var(--arm) var(--thick) no-repeat,
+      linear-gradient(currentColor, currentColor) calc(100% - var(--inset)) var(--inset) / var(--thick) var(--arm) no-repeat,
+      linear-gradient(currentColor, currentColor) var(--inset) calc(100% - var(--inset)) / var(--arm) var(--thick) no-repeat,
+      linear-gradient(currentColor, currentColor) var(--inset) calc(100% - var(--inset)) / var(--thick) var(--arm) no-repeat,
+      linear-gradient(currentColor, currentColor) calc(100% - var(--inset)) calc(100% - var(--inset)) / var(--arm) var(--thick) no-repeat,
+      linear-gradient(currentColor, currentColor) calc(100% - var(--inset)) calc(100% - var(--inset)) / var(--thick) var(--arm) no-repeat;
+  outline: 0;
+}
+
 /* Only js/bookmarks.js shows these, while Photography is open. */
 .bookmark--group,
 .bookmarks-times {
