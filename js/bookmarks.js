@@ -45,7 +45,7 @@ const items = rowLinks.map(link => {
   const text = link.querySelector(".bookmark-text");
   const project = here(idOf(link));
   const archive = link.closest(".bookmarks-archive");
-  const about = [...project?.querySelectorAll(".project-body > h2, .project-body > .lead") ?? []]
+  const about = [...project?.querySelectorAll(".project-card > h2, .project-card > .lead") ?? []]
     .map(line => line.textContent.trim()).filter(Boolean).join(", ");
   return {
     id: project && idOf(link),
@@ -145,6 +145,12 @@ if (brand) {
   document.querySelector(".site-section-intro")?.prepend(beside);
 }
 chooser.after(bar);
+// The card with a project's text stays beside the photos. One that is taller than the room under the
+// bar stops once its last line shows; css/home.css needs its height for that.
+const cardSizes = new ResizeObserver(changes => {
+  for (const { target } of changes) target.style.setProperty("--card-height", target.offsetHeight + "px");
+});
+for (const card of mount.querySelectorAll(".project-card")) cardSizes.observe(card);
 // After a choice the bar keeps its resting height until the pointer or focus comes back to it.
 for (const type of ["pointerleave", "focusout"])
   bar.addEventListener(type, () => bar.classList.remove("is-settled"));

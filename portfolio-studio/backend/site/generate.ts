@@ -58,24 +58,37 @@ function projectMarkup(project: Project): string {
     `<span class="project-header-text">${escapeText(project.title)}</span>`,
     `<span class="project-chevron-wrap" aria-hidden="true"><span class="project-chevron"></span></span>`,
     `</summary>`,
-    `<div class="project-body">` +
+    `<div class="project-body"><div class="project-card">` +
       (project.heading ? `<h2>${escapeText(project.heading)}</h2>` : "") +
       (project.context ? `<p class="lead">${escapeText(project.context)}</p>` : "") +
-      `<hr class="project-title-divider">` +
-      (project.bodyHtml ? `<div class="project-prose">${proseHtml(project.bodyHtml)}</div>` : "") +
-      `<div class="project-gallery" data-justified-gallery>${figures.join("\n")}</div></div>`,
+      (project.bodyHtml ? proseMarkup(project.bodyHtml) : "") +
+      `</div><div class="project-gallery" data-justified-gallery>${figures.join("\n")}</div></div>`,
     `</details>`,
   ].join("\n");
 }
 
-/** Marks the short facts ("Year ▸ 2016") and empty lines, which css/projects.css sets closer on phones. */
-function proseHtml(html: string): string {
-  return html
+/**
+ * The text, then a list of its short facts ("Year ▸ 2016"), one entry for each ▸ of a fact. Empty
+ * lines get an element, which css/projects.css makes as high as the gap between two paragraphs.
+ */
+function proseMarkup(html: string): string {
+  const facts: string[] = [];
+  const prose = html
     .replace(
-      /<p class="card-text">(?=<strong>[^<]*<\/strong>\s*(?:<br>)?\s*(?:&rtrif;|▸))/g,
-      '<p class="card-text project-fact">',
+      /<p(?: [^>]*)?>\s*<strong>([^<]*)<\/strong>\s*(?:<br>)?\s*(?:&rtrif;|▸)([\s\S]*?)<\/p>/g,
+      (_, label: string, rest: string) => {
+        const entries = rest.split(/(?:<br>)?\s*(?:&rtrif;|▸)/).map((entry) => entry.trim());
+        facts.push(
+          `<div><dt>${label}</dt>${entries.map((entry) => `<dd>${entry}</dd>`).join("")}</div>`,
+        );
+        return "";
+      },
     )
     .replace(/<br>\s*<br>/g, '<br><span class="project-gap"><br></span>');
+  return (
+    (prose.trim() ? `<div class="project-prose">${prose}</div>` : "") +
+    (facts.length ? `<dl class="project-facts">${facts.join("")}</dl>` : "")
+  );
 }
 
 /** The home page's cards reuse the project banner, as links with a preview in place of the cover. */

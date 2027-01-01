@@ -574,13 +574,6 @@
   min-height: 100vh;
 }
 
-/* In step with the title on the large picture. */
-@media (max-width: 720px) {
-  .bookmark-projects .project-body > h2 {
-    font-size: 30px;
-  }
-}
-
 /* One bookmark can be wide: at home the one under the pointer, and else the open one. Both are three
    times as wide as a project's is with none of them wide, so choosing one moves nothing sideways.
    js/bookmarks.js measures the shares. */
@@ -604,6 +597,11 @@
   }
 }
 
+/* The bar over a scrolled page, at rest. */
+.has-bookmarks {
+  --bar-height: calc(clamp(170px, 25vh, 210px) + 18px);
+}
+
 .bookmark-bar {
   position: fixed;
   z-index: 1040;
@@ -624,10 +622,9 @@
 }
 
 .bookmark-bar .bookmarks {
-  --resting-height: calc(clamp(170px, 25vh, 210px) + 18px);
   /* js/bookmarks.js reads this one: it stays put while the height below grows. */
-  min-height: var(--resting-height);
-  height: var(--resting-height);
+  min-height: var(--bar-height);
+  height: var(--bar-height);
   margin: 0 auto;
   padding-block: 14px 16px;
   border: 0;
@@ -1100,15 +1097,6 @@
     line-height: 1.4;
   }
 
-  /* The project needs no box of its own under the line. */
-  .has-bookmarks .bookmark-projects :is(details, .project-body) {
-    border: 0;
-    box-shadow: none;
-  }
-
-  .has-bookmarks .bookmark-projects .project-body {
-    padding: 0 0 30px;
-  }
 }
 
 /* Held sideways there is width to spare and no height: the small pictures stand beside the large one. */
