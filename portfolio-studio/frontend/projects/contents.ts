@@ -64,6 +64,8 @@ export const addFiles = (
   sources: string[],
   describe: (src: string) => string,
   at: number,
+  /** Whether the owner kept this video's sound, which its path does not tell. */
+  keepsSound: (src: string) => boolean = () => false,
 ): Project =>
   insertItems(
     project,
@@ -74,6 +76,7 @@ export const addFiles = (
       alt: describe(src),
       caption: "",
       credit: "",
+      ...(isVideo(src) && keepsSound(src) ? { sound: true as const } : {}),
     })),
     at,
   );

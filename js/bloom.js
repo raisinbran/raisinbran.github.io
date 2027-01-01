@@ -3,7 +3,7 @@
 (() => {
 "use strict";
 const row = document.querySelector(".has-bookmarks .bookmarks");
-if (!row || matchMedia("(prefers-reduced-motion: reduce), (max-width: 720px), (max-height: 500px)").matches) return;
+if (!row || matchMedia("(prefers-reduced-motion: reduce), (max-width: 1130px), (max-height: 500px)").matches) return;
 
 // Positions below are in the approved drawing's own units, a row of 1220 by 262, scaled to the
 // real row, so the light always takes DUR seconds to cross.
@@ -29,7 +29,7 @@ const position = t => -150 + 1370 * t + 28 * Math.sin(t * 5.5);
 const bend = (x, y) => 55 * ((y - 110) / 170) ** 2 + 36 * (noise(x / 240, y / 130) - .5);
 
 // Titles stay hidden until the light reaches them.
-const titles = [...row.querySelectorAll(".bookmark-text")];
+const titles = [...row.querySelectorAll(".bookmark-short, .bookmark-text")];
 const spans = titles.flatMap(title => [...title.childNodes].map(node => {
   const span = document.createElement("span");
   span.style.cssText = "display:block;color:transparent";
@@ -144,9 +144,7 @@ function play() {
       const edge = (p - EDGE - bend(cx * sx, cy * sy) + LEAN * (cy * sy - 130)) / sx;
       const stop = (edge - cx) / length + extent / 2;
       const tail = COLOR_PX / sx;
-      // Sideways titles are turned half way round, and their gradient with them.
-      const turned = getComputedStyle(span.closest(".bookmark-text")).writingMode !== "horizontal-tb";
-      span.style.backgroundImage = `linear-gradient(${angle * 180 / Math.PI + (turned ? 180 : 0)}deg,`
+      span.style.backgroundImage = `linear-gradient(${angle * 180 / Math.PI}deg,`
         + `#fff ${stop - tail}px,rgb(240,190,135) ${stop - tail * .55}px,`
         + `rgb(238,160,85) ${stop - 6 / sx}px,transparent ${stop + 4 / sx}px)`;
       span.style.backgroundClip = span.style.webkitBackgroundClip = "text";

@@ -1,9 +1,10 @@
 // Over 400 lines: every way to move something needs the same list, selection and open project.
 import { Button, Group, Stack, Text, TextInput, Title } from "@mantine/core";
 import { useEffect, useState } from "react";
-import type { Catalogs, PortfolioView } from "../../backend/api/api";
+import type { Catalogs, ClipHandle, PortfolioView } from "../../backend/api/api";
 import {
   describeSource,
+  hasKeptSound,
   joinPhotography,
   leavePhotography,
   photographyProblem,
@@ -35,6 +36,7 @@ import {
   type Measured,
 } from "./contents";
 import { ContentsGrid, photoTile, tileOf } from "./ContentsGrid";
+import { ClipWindow } from "./ClipWindow";
 import { DetailsDrawer, NEW_TEXT } from "./DetailsDrawer";
 import { useDrag, type Dragged, type Spot } from "./drag";
 import { DragLabel } from "./DragLabel";
@@ -84,6 +86,10 @@ export function ProjectsView(props: ProjectsViewProps) {
   const [adding, setAdding] = useState(false);
   const [naming, setNaming] = useState<Place | null>(null);
   const [joining, setJoining] = useState<Joining | null>(null);
+  // Videos wait here for the owner to choose their original or smaller version.
+  const [clips, setClips] = useState<ClipHandle[]>([]);
+  // Videos imported this session with their sound kept; the catalog learns it when they are added.
+  const [kept] = useState(() => new Set<string>());
 
   const items = current ? contentsOf(current) : [];
   const count = current ? items.length : photos.length;
@@ -227,7 +233,13 @@ export function ProjectsView(props: ProjectsViewProps) {
     if (gallery) return setJoining({ sources, at: count });
     editInOneStep((now) => {
       const next = editProject(now, open, (each) =>
-        addFiles(each, sources, (src) => describeSource(now, src), count),
+        addFiles(
+          each,
+          sources,
+          (src) => describeSource(now, src),
+          count,
+          (src) => kept.has(src) || hasKeptSound(now, src),
+        ),
       );
       // A file from another page joins this project's page too.
       return { ...next, library: repairLibrary(next.library, next) };
@@ -237,8 +249,11 @@ export function ProjectsView(props: ProjectsViewProps) {
 
   async function importFiles() {
     const imported = await call(window.portfolio["media.import"](PLACE_PAGE[current!.place], open));
-    const sources = (imported ?? []).map((item) => item.src);
+    if (!imported) return [];
+    const sources = imported.media.map((item) => item.src);
+    for (const item of imported.media) if (item.sound) kept.add(item.src);
     if (sources.length) editCatalogs((now) => addToLibrary(now, sources));
+    setClips(imported.clips);
     return sources;
   }
 
@@ -420,6 +435,17 @@ export function ProjectsView(props: ProjectsViewProps) {
         onClose={() => setAdding(false)}
         onPick={add}
       />
+      {clips.length > 0 && (
+        <ClipWindow
+          clips={clips}
+          onUse={(media) => {
+            if (media.sound) kept.add(media.src);
+            editCatalogs((now) => addToLibrary(now, [media.src]));
+            add([media.src]);
+          }}
+          onClose={() => setClips([])}
+        />
+      )}
       <TagsWindow sources={joining?.sources ?? []} onClose={() => setJoining(null)} onAdd={join} />
       <NewProject
         place={naming}
