@@ -759,7 +759,7 @@
   .bookmark-select {
     --shown-share: 1.6;
     --small-height: clamp(72px, 16svh, 104px);
-    --small-rise: 12px;
+    --small-rise: 0px;
     --second-line: 0px;
     --stage-height: 150px;
   }
@@ -912,12 +912,27 @@
     stroke-linejoin: round;
   }
 
+  /* The chosen one is marked by corner brackets, as on computers, and is not taller than the others. */
   .has-bookmarks .bookmark.is-shown {
     z-index: 1;
     flex-grow: var(--shown-share);
-    height: calc(var(--small-height) + var(--small-rise));
-    margin-top: calc(-1 * var(--small-rise));
-    box-shadow: 0 4px 12px rgba(10, 18, 23, .55);
+  }
+
+  .has-bookmarks .bookmark.is-shown::after {
+    --arm: 9px;
+    --inset: 3px;
+    --thick: 2px;
+    background:
+      linear-gradient(#fff, #fff) var(--inset) var(--inset) / var(--arm) var(--thick) no-repeat,
+      linear-gradient(#fff, #fff) var(--inset) var(--inset) / var(--thick) var(--arm) no-repeat,
+      linear-gradient(#fff, #fff) calc(100% - var(--inset)) var(--inset) / var(--arm) var(--thick) no-repeat,
+      linear-gradient(#fff, #fff) calc(100% - var(--inset)) var(--inset) / var(--thick) var(--arm) no-repeat,
+      linear-gradient(#fff, #fff) var(--inset) calc(100% - var(--inset)) / var(--arm) var(--thick) no-repeat,
+      linear-gradient(#fff, #fff) var(--inset) calc(100% - var(--inset)) / var(--thick) var(--arm) no-repeat,
+      linear-gradient(#fff, #fff) calc(100% - var(--inset)) calc(100% - var(--inset)) / var(--arm) var(--thick) no-repeat,
+      linear-gradient(#fff, #fff) calc(100% - var(--inset)) calc(100% - var(--inset)) / var(--thick) var(--arm) no-repeat;
+    filter: drop-shadow(1px 0 0 rgba(10, 18, 23, .85)) drop-shadow(-1px 0 0 rgba(10, 18, 23, .85))
+      drop-shadow(0 1px 0 rgba(10, 18, 23, .85)) drop-shadow(0 -1px 0 rgba(10, 18, 23, .85));
   }
 
   /* The large picture has the title; this one is for screen readers. */
@@ -1010,7 +1025,7 @@
      tap opens another project. */
   .has-open-project .bookmark-select {
     --small-height: 52px;
-    --small-rise: 8px;
+    --small-rise: 0px;
 
     position: fixed;
     z-index: 1040;
@@ -1181,7 +1196,7 @@
 
   .bookmark-select {
     --small-height: clamp(96px, 15svh, 168px);
-    --small-rise: 18px;
+    --small-rise: 0px;
   }
 
   .bookmark-select:has(.is-wrapped) {
@@ -1237,7 +1252,7 @@
 
   .has-open-project .bookmark-select {
     --small-height: 84px;
-    --small-rise: 12px;
+    --small-rise: 0px;
     gap: 14px;
     padding-block: 6px max(12px, env(safe-area-inset-bottom));
   }
@@ -1354,6 +1369,10 @@
   display: none;
 }
 
+.group-icon {
+  display: none;
+}
+
 .group-label {
   position: absolute;
   top: 0;
@@ -1427,8 +1446,26 @@
   .has-bookmarks .group-label {
     top: auto;
     bottom: 0;
+    align-items: center;
     gap: 5px;
     font-size: 11px;
+  }
+
+  /* An icon marks the group: it fits under any width, and the names are for computers. */
+  .has-bookmarks .group-name {
+    display: none;
+  }
+
+  .has-bookmarks .group-icon {
+    display: block;
+    flex: none;
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 }
 

@@ -36,13 +36,27 @@ if (brand) {
 const labels = document.createElement("div");
 labels.className = "bookmarks-labels";
 labels.setAttribute("aria-hidden", "true");
+// On phones a group is marked by an icon, which fits under any width and has no other one beside it
+// (the bookmarks have their own); on computers by its name.
+const GROUP_ICONS = {
+  engineering: '<path d="M19.51 10.81 L22.15 10.96 L22.15 13.04 L19.51 13.19 L18.15 16.47 L19.91 18.44 L18.44 19.91 L16.47 18.15 L13.19 19.51 L13.04 22.15 L10.96 22.15 L10.81 19.51 L7.53 18.15 L5.56 19.91 L4.09 18.44 L5.85 16.47 L4.49 13.19 L1.85 13.04 L1.85 10.96 L4.49 10.81 L5.85 7.53 L4.09 5.56 L5.56 4.09 L7.53 5.85 L10.81 4.49 L10.96 1.85 L13.04 1.85 L13.19 4.49 L16.47 5.85 L18.44 4.09 L19.91 5.56 L18.15 7.53Z"/><circle cx="12" cy="12" r="3.2"/>',
+  photography: '<circle cx="12" cy="12" r="9.5"/><path d="M14.3 7.6l5.4 9.4M9.7 7.6h10.8M7.4 12l5.4-9.4M9.7 16.4 4.3 7M14.3 16.4H3.5M16.6 12l-5.4 9.4"/>',
+  archive: '<circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l3.6 2.2"/>',
+};
 for (const name of ["engineering", "photography", "archive"]) {
   const label = document.createElement("span");
   label.className = "group-label";
   label.dataset.group = name;
-  label.textContent = name === "engineering" ? "Engineering"
+  const text = document.createElement("span");
+  text.className = "group-name";
+  text.textContent = name === "engineering" ? "Engineering"
     : name === "photography" ? "Photography"
     : row.querySelector(".bookmarks-archive-title")?.textContent ?? "";
+  const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  icon.setAttribute("class", "group-icon");
+  icon.setAttribute("viewBox", "0 0 24 24");
+  icon.innerHTML = GROUP_ICONS[name];
+  label.append(text, icon);
   labels.append(label);
 }
 row.append(labels);
