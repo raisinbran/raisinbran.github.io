@@ -13,7 +13,7 @@ const indexFile = path.join(repositoryDir, "index.html");
 const settled = <T>(read: () => T) => expect.poll(read, { timeout: 10_000 });
 
 const TIMES = ["Day", "Dusk", "Dark"];
-const ENGINEERING = ["Trains", "Cars", "Peeler", "Outlets", "Heat Pad", "Plastics", "Kitchen"];
+const ENGINEERING = ["Trains", "Cars", "Peeler", "Outlets", "Heat", "Plastics", "Kitchen"];
 const SIZES = [
   { width: 1440, height: 900 },
   { width: 1131, height: 640 },
@@ -48,7 +48,14 @@ async function open(page: Page) {
   if (await page.locator(".bookmark-stage").isVisible())
     await page.locator(".bookmark-stage").click();
   await page.waitForFunction(() => document.querySelector("#photography[open] .photo-tile"));
-  await settled(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+  await settled(() =>
+    page.evaluate(
+      () =>
+        document
+          .getAnimations()
+          .filter((one) => one.effect?.getComputedTiming().iterations !== Infinity).length,
+    ),
+  ).toBe(0);
 }
 
 /** The bookmarks in view: the row, or its copy in the bar over a scrolled page. */
@@ -267,7 +274,14 @@ describe("Photography on the main page", () => {
         listed.map((photo) => photo.file).sort(),
       );
       await page.getByRole("button", { name: "Moody" }).click();
-      await settled(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+      await settled(() =>
+        page.evaluate(
+          () =>
+            document
+              .getAnimations()
+              .filter((one) => one.effect?.getComputedTiming().iterations !== Infinity).length,
+        ),
+      ).toBe(0);
       const moody = await shown();
       expect(moody.files.sort()).toEqual(
         listed
@@ -277,7 +291,14 @@ describe("Photography on the main page", () => {
       );
       expect(moody.hasLead).toBe(false);
       await page.getByRole("button", { name: "All" }).click();
-      await settled(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+      await settled(() =>
+        page.evaluate(
+          () =>
+            document
+              .getAnimations()
+              .filter((one) => one.effect?.getComputedTiming().iterations !== Infinity).length,
+        ),
+      ).toBe(0);
       expect(await shown()).toEqual(all);
     }),
   );

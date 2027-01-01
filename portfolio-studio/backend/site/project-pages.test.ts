@@ -31,7 +31,14 @@ async function withHome(size: { width: number; height: number }, run: (page: Pag
 async function open(page: Page, id: string) {
   await page.evaluate((id) => (location.hash = id), id);
   await page.waitForFunction((id) => document.getElementById(id)!.matches("[open]"), id);
-  await settled(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+  await settled(() =>
+    page.evaluate(
+      () =>
+        document
+          .getAnimations()
+          .filter((one) => one.effect?.getComputedTiming().iterations !== Infinity).length,
+    ),
+  ).toBe(0);
   await settled(() =>
     page
       .locator(`#${id} .project-gallery img`)

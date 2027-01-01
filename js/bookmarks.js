@@ -228,12 +228,17 @@ function sizePictures() {
   originals.forEach((link, at) => {
     // With a second one wide as well, which is as narrow as the others get.
     const place = units.indexOf(link);
-    widen(link, units[(Math.max(place, 0) + Math.floor(units.length / 2)) % units.length]);
+    const partner = units[(Math.max(place, 0) + Math.floor(units.length / 2)) % units.length];
+    // The archive's two, slimmer, are sized by states with one wide bookmark: their titles may lose
+    // a few pixels at the edges while two are wide.
+    const two = !link.closest(".bookmarks-archive");
+    widen(link, two ? partner : undefined);
     set(at, "--picture-width", link.offsetWidth);
     set(at, "--picture-height", link.offsetHeight);
     set(at, "--full-height", link.querySelector(".bookmark-text")?.offsetHeight ?? 0);
     originals.forEach((other, index) => {
-      if (other.offsetWidth) least[index] = Math.min(least[index], other.offsetWidth);
+      if (other.offsetWidth && !(two && other.closest(".bookmarks-archive")))
+        least[index] = Math.min(least[index], other.offsetWidth);
     });
   });
   least.forEach((width, at) => { if (Number.isFinite(width)) set(at, "--title-width", width); });
@@ -288,12 +293,14 @@ const UNIT = "a.bookmark:not(.bookmark--logo, .bookmark--photography, .bookmark-
 const unitsOf = list => [...list.querySelectorAll(UNIT)];
 function spread(list, extra) {
   const units = unitsOf(list);
+  // A closed bookmark's share: the archive's two are two thirds of a project's.
+  const share = unit => unit.closest(".bookmarks-archive") ? 2 / 3 : 1;
   const wide = units.filter(unit => unit === extra || unit.classList.contains("is-wide") || unit.hasAttribute("aria-current"));
-  const others = units.length - wide.length;
-  // Each wide one is WIDER times a closed one's share of the whole: g / (others + wide * g) = WIDER / units.
-  const grow = wide.length && WIDER * wide.length < units.length
-    ? WIDER * others / (units.length - WIDER * wide.length) : 1;
-  for (const unit of units) unit.style.setProperty("--g", wide.includes(unit) ? grow : 1);
+  const total = units.reduce((sum, unit) => sum + share(unit), 0);
+  const wideShares = wide.reduce((sum, unit) => sum + share(unit), 0);
+  // Each wide one is WIDER times its closed share of the whole: g / (closed + sum of the g) = WIDER * share / total.
+  const scale = wide.length && WIDER * wideShares < total ? WIDER * (total - wideShares) / (total - WIDER * wideShares) : 1;
+  for (const unit of units) unit.style.setProperty("--g", share(unit) * (wide.includes(unit) ? scale : 1));
   // A group is as wide as its bookmarks together.
   for (const group of list.querySelectorAll(".bookmarks-archive, .bookmarks-times"))
     group.style.setProperty("--g", unitsOf(group).reduce((sum, unit) => sum + parseFloat(unit.style.getPropertyValue("--g")), 0));

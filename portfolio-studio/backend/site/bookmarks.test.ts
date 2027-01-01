@@ -22,7 +22,10 @@ const settled = <T>(read: () => T) => expect.poll(read, { timeout: 10_000 });
 
 /** How many moves js/bookmarks.js has under way. The styles' own transitions don't count. */
 const gliding = () =>
-  document.getAnimations().filter((one) => one.constructor === Animation).length;
+  document
+    .getAnimations()
+    .filter((one) => one.constructor === Animation)
+    .filter((one) => one.effect?.getComputedTiming().iterations !== Infinity).length;
 
 /** The home page's own bookmarks. Photography's times and their two neighbors show only with it. */
 const BOOKMARK = "a.bookmark:not(.bookmark--logo, .bookmark--time, .bookmark--group)";
@@ -31,7 +34,14 @@ const UNITS = "a.bookmark:not(.bookmark--logo, .bookmark--photography, .bookmark
 
 /** Waits until nothing in `part` moves any more. */
 const atRest = async (part: Locator) => {
-  await settled(() => part.evaluate((one) => one.getAnimations({ subtree: true }).length)).toBe(0);
+  await settled(() =>
+    part.evaluate(
+      (one) =>
+        one
+          .getAnimations({ subtree: true })
+          .filter((one) => one.effect?.getComputedTiming().iterations !== Infinity).length,
+    ),
+  ).toBe(0);
   // An animation can be over before the frame that shows its end.
   await part.evaluate(
     () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
@@ -115,7 +125,12 @@ describe("project bookmarks on the Home page", () => {
         expect(page.url()).toContain(`index.html#${id}`);
         // The bookmark has its final size once nothing in the row moves any more.
         await settled(() =>
-          row.evaluate((all) => all.getAnimations({ subtree: true }).length),
+          row.evaluate(
+            (all) =>
+              all
+                .getAnimations({ subtree: true })
+                .filter((one) => one.effect?.getComputedTiming().iterations !== Infinity).length,
+          ),
         ).toBe(0);
         return page.evaluate((open) => {
           const box = (element: Element) => element.getBoundingClientRect();
@@ -133,8 +148,8 @@ describe("project bookmarks on the Home page", () => {
         const archived = await look(link);
         expect(archived.project).toEqual(current.project);
         expect(archived.bookmark.bottom).toBeCloseTo(current.bookmark.bottom, 0);
-        // Three times a closed one's width, as wide as any other.
-        expect(archived.bookmark.width / current.bookmark.width).toBeCloseTo(1, 1);
+        // Three times its own closed width, so two thirds of a project's.
+        expect(archived.bookmark.width / current.bookmark.width).toBeCloseTo(2 / 3, 1);
       }
     } finally {
       await browser.close();
@@ -194,7 +209,14 @@ describe("project bookmarks on the Home page", () => {
       await page.locator(`.bookmarks--page ${BOOKMARK}`).first().click();
       // The page's height is compared below, so the row must have finished its move.
       await settled(() =>
-        page.locator(".bookmarks--page").evaluate((row) => row.getAnimations().length),
+        page
+          .locator(".bookmarks--page")
+          .evaluate(
+            (row) =>
+              row
+                .getAnimations()
+                .filter((one) => one.effect?.getComputedTiming().iterations !== Infinity).length,
+          ),
       ).toBe(0);
       await page.mouse.move(600, 700);
       await atRest(page.locator(".bookmarks--page"));
@@ -759,18 +781,27 @@ describe("project bookmarks on the Home page", () => {
         const page = await browser.firstWindow();
         await page.setViewportSize(size);
         await page.waitForFunction(() => document.querySelector(".has-bookmarks"));
+        // Projects and times of day have one width, and the archive's two bookmarks two thirds of it.
         const widths = (container: string) =>
           page.locator(container).evaluate((row) => {
-            return [
-              ...row.querySelectorAll(
-                "a.bookmark:not([aria-current], .bookmark--logo, .bookmark--photography, .bookmark--group)",
-              ),
-            ].map((one) => parseFloat(getComputedStyle(one).width));
+            const of = (selector: string) =>
+              [...row.querySelectorAll(selector)].map((one) =>
+                parseFloat(getComputedStyle(one).width),
+              );
+            const closed =
+              "a.bookmark:not([aria-current], .bookmark--logo, .bookmark--photography, .bookmark--group)";
+            return {
+              same: of(`${closed}:not(.bookmark--archive)`),
+              archive: of(`${closed}.bookmark--archive`),
+            };
           });
         const check = async (container: string) => {
           const uneven = async () => {
-            const all = await widths(container);
-            return Math.max(...all.map((one) => Math.abs(one - all[0])));
+            const { same, archive } = await widths(container);
+            return Math.max(
+              ...same.map((one) => Math.abs(one - same[0])),
+              ...archive.map((one) => Math.abs(one - (same[0] * 2) / 3)),
+            );
           };
           await settled(uneven).toBeLessThan(0.5);
         };
@@ -869,11 +900,11 @@ describe("project bookmarks on the Home page", () => {
       const widths = await links.evaluateAll((all) =>
         all.map((one) => one.getBoundingClientRect().width),
       );
-      // Twelve bookmarks, and three of the twelve for each of the two wide ones.
+      // Ten bookmarks of one share and two of two thirds, and three of the whole for each wide one.
       const total = widths.reduce((sum, one) => sum + one, 0);
-      expect(widths[0] / total).toBeCloseTo(0.25, 2);
-      expect(widths[5] / total).toBeCloseTo(0.25, 2);
-      expect(widths[2]).toBeLessThan(total / 12);
+      expect(widths[0] / total).toBeCloseTo(3 / (10 + 4 / 3), 2);
+      expect(widths[5] / total).toBeCloseTo(3 / (10 + 4 / 3), 2);
+      expect(widths[2]).toBeLessThan(total / (10 + 4 / 3));
     } finally {
       await browser.close();
     }

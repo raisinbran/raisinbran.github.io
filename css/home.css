@@ -510,7 +510,9 @@
   .has-bookmarks .bookmark .bookmark-text {
     z-index: 2;
     bottom: 0;
-    left: 0;
+    /* Centred on the bookmark, which is narrower than this width while the others are wide too. */
+    left: 50%;
+    transform: translateX(-50%);
     box-sizing: border-box;
     width: var(--picture-width);
     height: auto;
@@ -524,12 +526,6 @@
     letter-spacing: -.02em;
     text-align: center;
     text-wrap: balance;
-  }
-
-  .has-bookmarks .bookmark--photography .bookmark-text {
-    left: 50%;
-    transform: translateX(-50%);
-    text-align: center;
   }
 
   .has-bookmarks .bookmark:not(.bookmark--logo)::before {
@@ -634,7 +630,12 @@
   }
 
   .has-bookmarks .bookmarks-archive {
-    flex: var(--g, 2) 1 0;
+    flex: var(--g, 1.333) 1 0;
+  }
+
+  /* Two thirds of a project's width. */
+  .has-bookmarks .bookmarks-archive .bookmark {
+    flex-grow: var(--g, .667);
   }
 
   .has-bookmarks .bookmark[aria-current] {
@@ -1321,6 +1322,13 @@
       drop-shadow(0 1px 0 rgba(10, 18, 23, .85)) drop-shadow(0 -1px 0 rgba(10, 18, 23, .85))
       drop-shadow(0 0 3px rgba(10, 18, 23, .6));
   }
+  /* Pointed at or focused, the brackets breathe: in toward the middle and back. */
+  @media (prefers-reduced-motion: no-preference) {
+    .has-bookmarks .bookmark:not(.bookmark--logo, [aria-current]):is(:focus-visible, .is-wide, :hover)::after {
+      animation: breathe 1.6s ease-in-out infinite;
+    }
+  }
+
   /* The open bookmark's brackets are heavier than those of one only pointed at. */
   .has-bookmarks .bookmark:not(.bookmark--logo)[aria-current]::after {
     --arm: 18px;
@@ -1412,5 +1420,18 @@
     bottom: 0;
     gap: 5px;
     font-size: 11px;
+  }
+}
+
+/* The brackets' inset grows and shrinks by a few pixels. */
+@property --inset {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 7px;
+}
+
+@keyframes breathe {
+  50% {
+    --inset: 12px;
   }
 }

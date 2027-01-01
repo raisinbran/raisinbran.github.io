@@ -107,6 +107,20 @@ html:not(.has-bookmarks) .photo-filter-bar {
       linear-gradient(currentColor, currentColor) calc(100% - var(--inset)) calc(100% - var(--inset)) / var(--arm) var(--thick) no-repeat,
       linear-gradient(currentColor, currentColor) calc(100% - var(--inset)) calc(100% - var(--inset)) / var(--thick) var(--arm) no-repeat;
   outline: 0;
+  animation: breathe-tag 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo-filter-chip[aria-pressed="false"]:hover,
+  .photo-filter-chip[aria-pressed="false"]:focus-visible {
+    animation: none;
+  }
+}
+
+@keyframes breathe-tag {
+  50% {
+    --inset: 5px;
+  }
 }
 
 /* Only js/bookmarks.js shows these, while Photography is open. */
