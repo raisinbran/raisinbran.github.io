@@ -585,7 +585,7 @@ describe("project bookmarks on the Home page", () => {
   // A title that sticks out of its bookmark is cut off.
   it.each([
     { width: 1250, height: 501 },
-    { width: 1280, height: 700 },
+    { width: 1366, height: 625 },
     { width: 1400, height: 800 },
   ])(
     "gives a $width px wide screen the logo bookmark, and room for every title",
@@ -634,6 +634,19 @@ describe("project bookmarks on the Home page", () => {
         const bar = page.locator(".bookmark-bar");
         await settled(() => bar.isVisible()).toBe(true);
         expect(await room(bar)).toBeGreaterThan(1);
+        // The bar takes over from the row while the page scrolls, so its titles must look the same.
+        const lines = (container: typeof row) =>
+          container.locator(".bookmark-text").evaluateAll((titles) =>
+            titles.map((title) => {
+              // The load bloom leaves a box around the row's own words.
+              let words: Node = title;
+              while (words.firstChild) words = words.firstChild;
+              const range = document.createRange();
+              range.selectNodeContents(words);
+              return range.getClientRects().length;
+            }),
+          );
+        expect(await lines(bar)).toEqual(await lines(row));
         expect(await bar.locator(".bookmark-name").isVisible()).toBe(true);
 
         await bar.locator(".bookmark--logo").click();

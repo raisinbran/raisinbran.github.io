@@ -502,12 +502,14 @@
     align-content: start;
     align-items: center;
     justify-content: stretch;
+    justify-items: start;
     writing-mode: vertical-rl;
     transform: rotate(180deg);
-    padding: 14px 0;
+    /* The end of the title is at the top. In the bar of a short window it needs every pixel. */
+    padding: 10px 0 0;
     background: linear-gradient(270deg, rgba(10, 18, 23, .66) var(--title-width), rgba(10, 18, 23, 0) calc(var(--title-width) + 44px));
     mask-image: linear-gradient(180deg, #000 300px, transparent 440px);
-    font-size: 15px;
+    font-size: 13px;
     line-height: 1.2;
   }
 }
@@ -582,7 +584,7 @@
 }
 
 .bookmark-bar .bookmarks {
-  --resting-height: calc(clamp(160px, 25vh, 210px) + 8px);
+  --resting-height: calc(clamp(170px, 25vh, 210px) + 8px);
   /* js/bookmarks.js reads this one: it stays put while the height below grows. */
   min-height: var(--resting-height);
   height: var(--resting-height);
