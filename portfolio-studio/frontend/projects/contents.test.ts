@@ -127,22 +127,28 @@ describe("Photography", () => {
     expect(toPhotographyProblem(catalogs, contentsOf(bolt).slice(1, 3))).toBeNull();
   });
 
-  it("keeps the caption while the photo is there, for its way back", () => {
+  it("keeps the caption and the crop while the photo is there, for its way back", () => {
     const captioned = structuredClone(catalogs);
-    Object.assign(captioned.projects.projects[0].media[1], { caption: "Second", credit: "Me" });
+    const crop = { cropMode: "square", displayRatio: 1, position: "10% 20%", variant: "crop" };
+    Object.assign(captioned.projects.projects[0].media[1], {
+      ...{ caption: "Second", credit: "Me" },
+      ...crop,
+    });
+    const before = structuredClone(captioned.projects.projects[0].media[1]);
     const there = moveToPhotography(captioned, "bolt", [2], measured, ["Night"]);
 
     expect(shown(there)[0]).toEqual(["Bolt", "1.webp", "v.mp4"]);
     expect(there.photography.photos).toMatchObject([
       { file: "2.webp", alt: "about images/a/2.webp", tags: ["Night"], caption: "Second" },
     ]);
+    expect(there.photography.photos[0].projectCrop).toEqual(crop);
     expect(there.library.items.find((item) => item.src === "images/a/2.webp")?.pages).toEqual([
       "photography",
     ]);
 
     const back = moveFromPhotography(there, ["2.webp"], "art", 0);
     expect(back.photography.photos).toEqual([]);
-    expect(back.projects.projects[1].media[0]).toMatchObject({ caption: "Second", credit: "Me" });
+    expect(back.projects.projects[1].media[0]).toEqual({ ...before, id: undefined });
     expect(back.library.items.find((item) => item.src === "images/a/2.webp")?.pages).toEqual([
       "archive",
     ]);

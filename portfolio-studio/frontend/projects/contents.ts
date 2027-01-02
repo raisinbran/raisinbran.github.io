@@ -145,9 +145,17 @@ export function toPhotographyProblem(catalogs: Catalogs, items: Item[]): string 
   return sources.map((src) => photographyProblem(catalogs, src)).find(Boolean) ?? null;
 }
 
+/** The crop that an item has in its project, as Photography keeps it. */
+function cropOf({ cropMode, displayRatio, position, variant }: Media): Pick<Photo, "projectCrop"> {
+  const set = Object.entries({ cropMode, displayRatio, position, variant }).filter(
+    ([, value]) => value !== undefined,
+  );
+  return set.length ? { projectCrop: Object.fromEntries(set) } : {};
+}
+
 /**
- * Moves photos from a project to the end of Photography. Photography shows no captions or credits, so
- * the photo keeps them for a move back.
+ * Moves photos from a project to the end of Photography. Photography shows no captions, credits or
+ * project crops, so the photo keeps them for a move back.
  */
 export function moveToPhotography(
   catalogs: Catalogs,
@@ -174,6 +182,7 @@ export function moveToPhotography(
                 displayPriority: item.prominence ?? "normal",
                 ...(item.caption ? { caption: item.caption } : {}),
                 ...(item.credit ? { credit: item.credit } : {}),
+                ...cropOf(item),
               },
         ),
       },
@@ -192,6 +201,7 @@ const itemOf = (photo: Photo): Media => ({
   alt: photo.alt,
   caption: photo.caption ?? "",
   credit: photo.credit ?? "",
+  ...photo.projectCrop,
   ...(photo.displayPriority === "normal" ? {} : { prominence: photo.displayPriority }),
 });
 
