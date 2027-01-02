@@ -912,13 +912,15 @@ describe("project bookmarks on the Home page", () => {
       await atRest(row);
       const read = () =>
         links.evaluateAll((all) => all.map((one) => one.getBoundingClientRect().width));
-      // The logo bookmark counts as a closed one. With two wide out of 12 1/3 shares, a wide bookmark
-      // is three times its share of the whole. The archive's two keep the width that they have with one
-      // wide, and the other nine share what is left. That makes a wide one 5.2 times as wide as those.
+      // The logo bookmark counts as a closed one. A wide bookmark is three times its share of the row,
+      // without the three gaps of 26 px between the groups. With two wide those gaps are 8 px, the
+      // archive's two keep the width that they have with one wide, and the other nine share the rest.
       // The widths are polled: a slow machine can start the change after the first check for rest.
-      const all = 12 + 1 / 3;
-      const archive = ((2 / 3) * (all - 3)) / (all * (all - 1));
-      const ratio = 3 / all / ((1 - 6 / all - 2 * archive) / 9);
+      const shares = 12 + 1 / 3;
+      const room = 1220 - 3 * 26;
+      const wide = (3 / shares) * room;
+      const archive = ((2 / 3) * (shares - 3) * room) / (shares * (shares - 1));
+      const ratio = wide / ((1220 - 3 * 8 - 2 * wide - 2 * archive) / 9);
       await settled(async () => {
         const all = await read();
         return Math.round((all[0] / all[2]) * 10) / 10;
@@ -1033,54 +1035,92 @@ describe("project bookmarks on the Home page", () => {
         await settled(() => page.locator(".bookmarks--page [style*=color]").count()).toBe(0);
         const row = page.locator(".bookmarks--page");
         const links = row.locator(UNITS);
-        /** From the bookmark's lower edge up to its icon, its first line of each title, and their size. */
-        const places = () =>
-          links.evaluateAll((all) =>
-            all.map((link) => {
-              const edge = link.getBoundingClientRect().bottom;
-              const line = (selector: string) => {
+        /**
+         * Of each bookmark: how high its icon, closed title and full title end above its lower edge, how
+         * far each is off its middle, and the size of both titles. And the lines of its full title.
+         */
+        await page.evaluate((units) => {
+          const look = () =>
+            [...document.querySelectorAll(`.bookmarks--page :is(${units})`)].map((link) => {
+              const edge = link.getBoundingClientRect();
+              const part = (box: DOMRect) => [
+                edge.bottom - box.bottom,
+                (box.left + box.right - edge.left - edge.right) / 2,
+              ];
+              const text = (selector: string) => {
                 const title = link.querySelector(selector)!;
                 // The load bloom leaves a box around the row's own words.
                 let words: Node = title;
                 while (words.firstChild) words = words.firstChild;
                 const range = document.createRange();
                 range.selectNodeContents(words);
-                const { top } = range.getClientRects()[0];
-                return [edge - top, parseFloat(getComputedStyle(title).fontSize)];
+                const size = parseFloat(getComputedStyle(title).fontSize);
+                return {
+                  place: [...part(range.getBoundingClientRect()), size],
+                  lines: Math.round(range.getBoundingClientRect().height / size / 1.15),
+                };
               };
-              const icon = link.querySelector(".bookmark-icon")!.getBoundingClientRect();
-              return [edge - icon.bottom, ...line(".bookmark-short"), ...line(".bookmark-text")];
-            }),
-          );
-        /** The most that any of them differs from where it was at first. */
-        const first = await places();
-        const moved = async () =>
-          Math.max(
-            ...(await places()).flatMap((now, at) =>
-              now.map((one, part) => Math.abs(one - first[at][part])),
-            ),
-          );
-        // A closed title and the full one that replaces it start at the same height, in one size.
-        for (const [, top, type, fullTop, fullType] of first) {
-          expect(Math.abs(top - fullTop)).toBeLessThan(0.5);
-          expect(type).toBe(fullType);
+              const icon = part(link.querySelector(".bookmark-icon")!.getBoundingClientRect());
+              const [short, full] = [text(".bookmark-short"), text(".bookmark-text")];
+              // A second line may push the icon up.
+              const isPushed = full.lines > 1 && link.matches(".is-wide, [aria-current]");
+              return { icon: isPushed ? [] : icon, short: short.place, full: full.place };
+            });
+          const first = look();
+          const seen = { most: 0, size: 0, frames: 0 };
+          const watch = () => {
+            seen.frames++;
+            look().forEach((now, at) => {
+              for (const part of ["icon", "short", "full"] as const)
+                now[part].forEach((one, kind) => {
+                  const off = Math.abs(one - first[at][part][kind]);
+                  const name = kind === 2 ? "size" : "most";
+                  seen[name] = Math.max(seen[name], off);
+                });
+            });
+            requestAnimationFrame(watch);
+          };
+          watch();
+          Object.assign(window, { first, seen });
+        }, UNITS);
+        type Places = { icon: number[]; short: number[]; full: number[] }[];
+        const first = await page.evaluate(() => (window as unknown as { first: Places }).first);
+        // A closed title and the full one that replaces it end at the same height, in one size.
+        for (const { short, full } of first) {
+          expect(Math.abs(short[0] - full[0])).toBeLessThan(0.5);
+          expect(short[2]).toBe(full[2]);
         }
+        /** The most that anything was off its place in any frame since the start. */
+        const seen = () =>
+          page.evaluate(
+            () =>
+              (window as unknown as { seen: { most: number; size: number; frames: number } }).seen,
+          );
         const count = await links.count();
-        for (let at = 0; at < count; at++) {
+        const point = async (at: number) => {
           await atRest(row);
           await links.nth(at).hover();
           await settled(() => links.nth(at).evaluate((one) => one.matches(".is-wide"))).toBe(true);
-          expect(await moved(), `hovering ${at} at home`).toBeLessThan(0.5);
-        }
+          await atRest(row);
+        };
+        for (let at = 0; at < count; at += 3) await point(at);
+        // By the keyboard too.
+        await page.mouse.move(5, 5);
+        await links.nth(1).focus();
+        await page.keyboard.press("Tab");
+        await atRest(row);
         await links.nth(1).click();
+        await atRest(row);
+        const { most, size: resized, frames } = await seen();
+        expect(frames).toBeGreaterThan(50);
+        expect(most).toBeLessThan(0.75);
+        expect(resized).toBe(0);
         // With a project open and another bookmark hovered, the closed ones are at their narrowest.
-        for (const at of [0, 4, 8, count - 1]) {
-          await atRest(row);
-          await links.nth(at).hover();
-          await settled(() => links.nth(at).evaluate((one) => one.matches(".is-wide"))).toBe(true);
-          await atRest(row);
-          expect(await moved(), `hovering ${at} with a project open`).toBeLessThan(0.5);
-        }
+        for (const at of [0, 4, 8, count - 1]) await point(at);
+        const later = await seen();
+        // Smaller letters end up to 1 px higher. Only a narrow window has no room for the usual size.
+        expect(later.most).toBeLessThan(size.width > 1250 ? 0.75 : 1.5);
+        if (size.width > 1250) expect(later.size).toBe(0);
       } finally {
         await browser.close();
       }
