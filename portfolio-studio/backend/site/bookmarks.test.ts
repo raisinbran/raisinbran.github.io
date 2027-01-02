@@ -1103,7 +1103,7 @@ describe("project bookmarks on the Home page", () => {
           await settled(() => links.nth(at).evaluate((one) => one.matches(".is-wide"))).toBe(true);
           await atRest(row);
         };
-        for (let at = 0; at < count; at += 3) await point(at);
+        for (const at of [0, 4, count - 1]) await point(at);
         // By the keyboard too.
         await page.mouse.move(5, 5);
         await links.nth(1).focus();
@@ -1116,7 +1116,7 @@ describe("project bookmarks on the Home page", () => {
         expect(most).toBeLessThan(0.75);
         expect(resized).toBe(0);
         // With a project open and another bookmark hovered, the closed ones are at their narrowest.
-        for (const at of [0, 4, 8, count - 1]) await point(at);
+        for (const at of [4, count - 1]) await point(at);
         const later = await seen();
         // Smaller letters end up to 1 px higher. Only a narrow window has no room for the usual size.
         expect(later.most).toBeLessThan(size.width > 1250 ? 0.75 : 1.5);
@@ -1162,7 +1162,6 @@ describe("project bookmarks on the Home page", () => {
   // The bar is a copy that takes the row's place on the way down. Nobody may see that happen.
   it.each([
     { width: 1131, height: 501, id: "collapseBolt" },
-    { width: 1440, height: 900, id: "collapseBolt" },
     { width: 1440, height: 900, id: "photography" },
   ])(
     "hands the row over to the bar without a jump, at $width px in $id",

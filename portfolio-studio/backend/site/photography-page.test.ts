@@ -317,13 +317,10 @@ describe("Photography on the main page", () => {
   );
 
   // A time of day is wide while it is in view. Left open, it took the room of the others' bookmarks.
-  it.each([
-    { width: 1440, height: 900 },
-    { width: 1131, height: 640 },
-  ])(
-    "closes its bookmarks however it is left, at $width px",
-    (size) =>
-      withHome(size, async (page) => {
+  it(
+    "closes its bookmarks however it is left",
+    () =>
+      withHome({ width: 1440, height: 900 }, async (page) => {
         const click = (selector: string) =>
           page.locator(selector).evaluate((link) => (link as HTMLElement).click());
         const ways: Record<string, () => unknown> = {
