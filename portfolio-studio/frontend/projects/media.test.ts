@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Catalogs } from "../../backend/api/api";
 import { deriveLibrary } from "../../shared/library";
+import { addFiles } from "./contents";
 import {
-  addMedia,
   mediaKeys,
   moveProject,
   newProject,
@@ -20,9 +20,9 @@ it("makes new projects active", () => {
   expect([bolt.visible, art.visible]).toEqual([true, true]);
 });
 
-describe("addMedia", () => {
+describe("addFiles", () => {
   it("gives a project without a cover its first image, skipping videos", () => {
-    const added = addMedia(bolt, files("a.mp4", "b.webp"), describeFile);
+    const added = addFiles(bolt, files("a.mp4", "b.webp"), describeFile, 0);
 
     expect(added.cover).toBe("b.webp");
     expect(added.media.map((item) => item.kind)).toEqual(["video", "image"]);
@@ -33,7 +33,7 @@ describe("addMedia", () => {
   });
 
   it("keeps a cover the project already has", () => {
-    expect(addMedia({ ...bolt, cover: "own.jpg" }, files("b.webp"), describeFile).cover).toBe(
+    expect(addFiles({ ...bolt, cover: "own.jpg" }, files("b.webp"), describeFile, 0).cover).toBe(
       "own.jpg",
     );
   });
@@ -41,7 +41,7 @@ describe("addMedia", () => {
 
 describe("replaceSource", () => {
   it("drops the poster and crop class and follows the new file's kind", () => {
-    const [video] = addMedia(bolt, [{ src: "a.mp4", sound: true }], describeFile).media;
+    const [video] = addFiles(bolt, [{ src: "a.mp4", sound: true }], describeFile, 0).media;
     expect(video).toMatchObject({ sound: true });
 
     const replaced = replaceSource(
@@ -64,7 +64,7 @@ describe("mediaKeys", () => {
 });
 
 describe("moving a project", () => {
-  const project = { ...addMedia(bolt, files("images/a.webp", "video/b.mp4"), describeFile) };
+  const project = { ...addFiles(bolt, files("images/a.webp", "video/b.mp4"), describeFile, 0) };
   const content = {
     photography: { schemaVersion: 1 as const, photoTags: [], photos: [] },
     projects: { schemaVersion: 1 as const, projects: [project, art] },

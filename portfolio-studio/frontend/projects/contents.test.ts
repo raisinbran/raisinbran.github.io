@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { Catalogs } from "../../backend/api/api";
 import { deriveLibrary } from "../../shared/library";
 import {
+  addFiles,
   contentsOf,
+  follow,
   insertItems,
   landing,
   moveContents,
@@ -13,19 +15,20 @@ import {
   toPhotographyProblem,
   withContents,
 } from "./contents";
-import { addMedia, newProject, type Project } from "./media";
+import { newProject, type Project } from "./media";
 
 const about = (src: string) => `about ${src}`;
 const text = (html: string) => ({ kind: "text" as const, html });
 const bolt: Project = {
-  ...addMedia(
+  ...addFiles(
     newProject("bolt", "Bolt", "main"),
     [{ src: "images/a/1.webp" }, { src: "images/a/2.webp" }, { src: "v.mp4", sound: true }],
     about,
+    0,
   ),
   bodyHtml: "<p>Bolt</p>",
 };
-const art = addMedia(newProject("art", "Art", "archive"), [{ src: "images/b/3.webp" }], about);
+const art = addFiles(newProject("art", "Art", "archive"), [{ src: "images/b/3.webp" }], about, 0);
 const content = {
   photography: { schemaVersion: 1 as const, photoTags: ["Night"], photos: [] },
   projects: { schemaVersion: 1 as const, projects: [bolt, art] },
@@ -150,5 +153,34 @@ describe("Photography", () => {
     expect(back.library.items.find((item) => item.src === "images/a/2.webp")?.pages).toEqual([
       "archive",
     ]);
+  });
+});
+
+describe("follow", () => {
+  const [words, first, second, video] = contentsOf(bolt);
+
+  // An open editor writes to the place it holds, so a wrong place would change another item.
+  it.each([
+    { name: "moved", after: [words, second, first, video], index: 1, to: 2 },
+    { name: "behind an item that left", after: [words, second, video], index: 2, to: 1 },
+    { name: "a first text, made anew", after: [first, text("<p>Bolt</p>")], index: 0, to: 1 },
+    {
+      name: "edited in its place",
+      after: [words, { ...first, caption: "New" }, second, video],
+      index: 1,
+      to: 1,
+    },
+    { name: "gone", after: [words, second, video], index: 1, to: undefined },
+    { name: "gone, with another at its place", after: [words, second, video, text("x")], index: 1 },
+  ])("finds an item: $name", ({ after, index, to }) => {
+    expect(follow([words, first, second, video], after, index)).toBe(to);
+  });
+
+  it("does not take a text for another that reads the same", () => {
+    const same = () => text("<p>Same</p>");
+    // Undoing an edit makes the last text read like the first one.
+    expect(follow([same(), first, text("<p>Edited</p>")], [same(), first, same()], 2)).toBe(2);
+    // Undoing an added text leaves the first one, which reads the same.
+    expect(follow([same(), first, same()], [same(), first], 2)).toBeUndefined();
   });
 });

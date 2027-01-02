@@ -44,16 +44,34 @@ export function editCatalogs(change: (catalogs: Catalogs) => Catalogs): void {
   useEditor.setState(({ catalogs }) => ({ catalogs: catalogs && change(catalogs) }));
 }
 
-// Undo and redo bypass handleSet, so the next edit must start a new undo step.
-export function undo(): void {
+/** An edit that undo takes back alone, such as a move, however soon it follows another. */
+export function editInOneStep(change: (catalogs: Catalogs) => Catalogs): void {
   lastEdit = 0;
-  useEditor.temporal.getState().undo();
+  editCatalogs(change);
+  lastEdit = 0;
 }
 
-export function redo(): void {
-  lastEdit = 0;
-  useEditor.temporal.getState().redo();
+type StepListener = (before: Catalogs, after: Catalogs) => void;
+const stepListeners = new Set<StepListener>();
+
+/** Calls `listener` after each undo and redo, for a screen that holds places in the catalogs. */
+export function onHistoryStep(listener: StepListener): () => void {
+  stepListeners.add(listener);
+  return () => void stepListeners.delete(listener);
 }
+
+function step(direction: "undo" | "redo"): void {
+  const before = useEditor.getState().catalogs;
+  // Undo and redo bypass handleSet, so the next edit must start a new undo step.
+  lastEdit = 0;
+  useEditor.temporal.getState()[direction]();
+  const after = useEditor.getState().catalogs;
+  if (before && after && before !== after)
+    for (const listener of stepListeners) listener(before, after);
+}
+
+export const undo = (): void => step("undo");
+export const redo = (): void => step("redo");
 
 export function confirmDiscard(): boolean {
   return !isDirty(useEditor.getState()) || window.confirm("Discard unsaved edits?");

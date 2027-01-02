@@ -5,16 +5,15 @@ import type { ApiError, PortfolioView, SitePage } from "../../backend/api/api";
 import { PLACE_PAGE } from "../../shared/library";
 import { HomeView } from "../home/HomeView";
 import { PhotoEditor } from "../photo-editor/PhotoEditor";
-import { PhotographyView } from "../photography/PhotographyView";
 import { HelpView } from "../help/HelpView";
 import { MediaView } from "../media/MediaView";
-import type { Place } from "../projects/media";
 import { ProjectsView } from "../projects/ProjectsView";
+import { PHOTOGRAPHY } from "../projects/Shelf";
 import { Settings } from "../settings/Settings";
 import { confirmDiscard, isDirty, loadView, redo, showSaved, undo, useEditor } from "./editor";
 import { call, runShowingErrors } from "./portfolio";
 import { Notices } from "./Notices";
-import { isPage, Sidebar, type Section } from "./Sidebar";
+import { Sidebar, type Section } from "./Sidebar";
 
 const SAVED_MESSAGE = "Saved. To publish, commit and push in GitHub Desktop.";
 
@@ -25,7 +24,8 @@ export function App() {
   const [section, setSection] = useState<Section>("settings");
   const [error, setError] = useState<Pick<ApiError, "message" | "problems"> | null>(null);
   const [saving, setSaving] = useState(false);
-  const [projectPlace, setProjectPlace] = useState<Place>("main");
+  /** The project that Projects shows; another section keeps it. */
+  const [open, setOpen] = useState("");
   const [savedMessage, setSavedMessage] = useState(false);
   const [changedOutside, setChangedOutside] = useState<string | null>(null);
   const [editImage, setEditImage] = useState<{ photoKey: string } | null>(null);
@@ -36,13 +36,14 @@ export function App() {
     await runShowingErrors(action, (message) => setError({ message }));
   }
 
-  // The Projects section previews the page of the selected project.
-  const previewPage =
-    section === "projects" ? PLACE_PAGE[projectPlace] : isPage(section) ? section : null;
+  // The Projects section previews the page of the open project.
+  const project = catalogs?.projects.projects.find((each) => each.id === open);
+  const projectPage = open === PHOTOGRAPHY ? "photography" : PLACE_PAGE[project?.place ?? "main"];
+  const previewPage = section === "projects" ? projectPage : section === "home" ? section : null;
 
   function show(next: PortfolioView | null) {
     loadView(next);
-    setSection(next ? "photography" : "settings");
+    setSection(next ? "projects" : "settings");
   }
 
   const reload = () => run(async () => loadView(await call(window.portfolio["portfolio.load"]())));
@@ -86,7 +87,7 @@ export function App() {
   }, []);
 
   return (
-    <AppShell header={{ height: 52 }} navbar={{ width: 220, breakpoint: 0 }} padding="md">
+    <AppShell header={{ height: 52 }} navbar={{ width: 160, breakpoint: 0 }} padding="md">
       <AppShell.Header px="md">
         <Group h="100%" align="center" justify="space-between" wrap="nowrap">
           <Text fw={600} truncate style={{ minWidth: 0 }}>
@@ -112,22 +113,22 @@ export function App() {
       </AppShell.Navbar>
       <AppShell.Main>
         {catalogs && section === "home" && <HomeView catalogs={catalogs} />}
-        {catalogs && section === "photography" && (
-          <PhotographyView
-            catalog={catalogs.photography}
+        {catalogs && section === "projects" && (
+          <ProjectsView
+            catalogs={catalogs}
+            open={open}
+            onOpen={setOpen}
             onEditImage={(photoKey) => {
               setEditImage({ photoKey });
               setSection("photo-editor");
             }}
+            onOpenPhotoEditor={() => setSection("photo-editor")}
             onPhotoSaved={(updated, warning) => {
               loadView(updated);
               setSavedMessage(true);
               if (warning) setError({ message: warning });
             }}
           />
-        )}
-        {catalogs && section === "projects" && (
-          <ProjectsView projects={catalogs.projects.projects} onPlace={setProjectPlace} />
         )}
         {catalogs && section === "media" && <MediaView catalogs={catalogs} />}
         {/* Hidden rather than unmounted, so switching sections keeps the photo being edited. */}
@@ -139,7 +140,8 @@ export function App() {
                 loadView(added);
                 setSavedMessage(true);
                 setEditImage(null);
-                setSection(pages.includes("photography") ? "photography" : "media");
+                if (pages.includes("photography")) setOpen(PHOTOGRAPHY);
+                setSection(pages.includes("photography") ? "projects" : "media");
               }}
             />
           </div>

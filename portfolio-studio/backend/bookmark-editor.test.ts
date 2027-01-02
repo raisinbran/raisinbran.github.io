@@ -29,12 +29,13 @@ it("writes a bookmark's title and dragged picture to the Home page, and leaves t
   });
   try {
     const page = await studio.firstWindow();
-    await page.getByText("Projects", { exact: true }).click();
+    await page.getByRole("button", { name: "Details" }).click();
     const bookmark = page.getByRole("group", { name: "Bookmark" });
     await bookmark.getByLabel("Bookmark title").fill("Signals & trains");
 
     const crop = bookmark.getByRole("slider", { name: "Bookmark crop" });
-    await crop.scrollIntoViewIfNeeded();
+    // Also waits until the drawer has stopped sliding in; a drag before that lands beside it and closes it.
+    await crop.hover();
     await crop.locator("img").first().waitFor();
     // Another test's window can send this one the real pointer's place in the middle of a drag.
     let dragged = "";
@@ -70,6 +71,7 @@ it("writes a bookmark's title and dragged picture to the Home page, and leaves t
     await bookmark.getByRole("img", { name: "Pencil" }).click();
     await expect.poll(() => icon("Pencil").isChecked()).toBe(true);
 
+    await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Save" }).click();
     await page.getByText("Saved. To publish").waitFor({ timeout: 10_000 });
     expect(readFileSync(site("index.html"), "utf8")).toContain(
@@ -78,7 +80,9 @@ it("writes a bookmark's title and dragged picture to the Home page, and leaves t
     expect(readFileSync(site("engineeringdesign.html"), "utf8")).toBe(engineering);
 
     // Off takes the project off the row; the catalog keeps it.
-    await page.getByRole("switch", { name: "Active" }).uncheck();
+    await page.getByRole("button", { name: "Details" }).click();
+    await page.getByText("Active", { exact: true }).click();
+    await page.keyboard.press("Escape");
     await page.getByText("Inactive").waitFor();
     await page.getByRole("button", { name: "Save" }).click();
     await expect

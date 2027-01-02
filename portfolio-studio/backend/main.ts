@@ -9,7 +9,7 @@ import { photoHandlers, previewResponse } from "./imaging/photos";
 import { METHODS } from "./ipc";
 import { readSettings, writeSettings } from "./settings";
 import { homePreview } from "./site/preview";
-import { resolveSiteImage } from "./storage/images";
+import { resolveSiteFile } from "./storage/images";
 import { loadPortfolio, savePortfolio } from "./storage/portfolio";
 import { Clips } from "./video/clips";
 import { ffmpegPath, ffmpegVersion } from "./video/encode";
@@ -115,8 +115,10 @@ function serveImages(): void {
     if (url.host === "preview") return previewResponse(url);
     if (url.host === "clip") return clipResponse(clips, url, request.headers.get("range"));
     const { folder } = readSettings();
-    const file = folder ? await resolveSiteImage(folder, request.url) : null;
-    return file ? net.fetch(pathToFileURL(file).href) : new Response("Not found", { status: 404 });
+    const file = folder ? await resolveSiteFile(folder, request.url) : null;
+    return file
+      ? net.fetch(pathToFileURL(file).href, { headers: request.headers })
+      : new Response("Not found", { status: 404 });
   });
 }
 

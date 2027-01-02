@@ -10,7 +10,7 @@ import {
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { resolveSiteImage } from "./images";
+import { resolveSiteFile, resolveSiteImage } from "./images";
 import { COPY_TIMEOUT_MS, copyRepository } from "./test-folder";
 
 let folder: string;
@@ -40,6 +40,19 @@ describe("resolveSiteImage", () => {
       realpathSync.native(path.join(folder, "photography/thumbnails/DSCF3655_crop.jpg.webp")),
     );
     expect(results).toEqual(refused.map(() => null));
+  });
+
+  // The project screen plays the site's own videos, but the photo tools must never be handed one.
+  it("resolves a video only for the window", async () => {
+    mkdirSync(path.join(folder, "video", "test"), { recursive: true });
+    writeFileSync(path.join(folder, "video", "test", "clip.mp4"), "");
+    const video = "portfolio://site/video/test/clip.mp4";
+
+    expect(await resolveSiteImage(folder, video)).toBeNull();
+    expect(await resolveSiteFile(folder, video)).toBe(
+      realpathSync.native(path.join(folder, "video/test/clip.mp4")),
+    );
+    expect(await resolveSiteFile(folder, "portfolio://site/data/media-catalog.json")).toBeNull();
   });
 
   it.each(["photography", "thumbnails", "images"] as const)(

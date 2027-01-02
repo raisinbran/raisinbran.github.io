@@ -8,13 +8,16 @@ function pinLocked(photos: Photo[], unlocked: Photo[]): Photo[] {
   return photos.map((photo) => (photo.locked ? photo : unlocked[next++]));
 }
 
-/** Moves the photo at `from` to index `to`, as a drag does; locked photos keep their indexes and never move. */
-export function movePhoto(photos: Photo[], from: number, to: number): Photo[] {
-  const moved = photos[from];
-  if (moved.locked || from === to) return photos;
-  const others = (list: Photo[]) => list.filter((photo) => !photo.locked && photo !== moved);
+/**
+ * Moves the photos at `indexes` together before the photo at `at`, as a drag does. Locked photos keep
+ * their indexes and never move.
+ */
+export function movePhotos(photos: Photo[], indexes: number[], at: number): Photo[] {
+  const moving = photos.filter((photo, index) => indexes.includes(index) && !photo.locked);
+  const others = (list: Photo[]) =>
+    list.filter((photo) => !photo.locked && !moving.includes(photo));
   const unlocked = others(photos);
-  unlocked.splice(others(photos.slice(0, to > from ? to + 1 : to)).length, 0, moved);
+  unlocked.splice(others(photos.slice(0, at)).length, 0, ...moving);
   return pinLocked(photos, unlocked);
 }
 

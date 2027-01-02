@@ -42,37 +42,6 @@ export function newMediaId(project: Project): string {
   return id;
 }
 
-/**
- * Adds files to the end of a project, each with the description the library has for it. A project
- * without a cover takes the first added image.
- */
-export function addMedia(
-  project: Project,
-  files: Pick<ImportedMedia, "src" | "sound">[],
-  describe: (src: string) => string,
-): Project {
-  const added = files.reduce<Project>(
-    (current, { src, sound }) => ({
-      ...current,
-      media: [
-        ...current.media,
-        {
-          id: newMediaId(current),
-          kind: isVideo(src) ? "video" : "image",
-          src,
-          alt: describe(src),
-          caption: "",
-          credit: "",
-          ...(sound ? { sound } : {}),
-        },
-      ],
-    }),
-    project,
-  );
-  if (project.cover) return added;
-  return { ...added, cover: files.find(({ src }) => !isVideo(src))?.src ?? "" };
-}
-
 /** Points a media item at another file; keeps its caption, credit and position, not its crop class. */
 export function replaceSource(
   item: Media,
@@ -136,6 +105,10 @@ export function moveProject(catalogs: Catalogs, from: number, to: number, place:
   const files = [project.cover, project.bookmark?.image, ...filesOf(project.media)];
   return leavePage(next, files, PLACE_PAGE[project.place]);
 }
+
+/** Moves the project at `from` before the one at `at`, in `place`, where a dragged bookmark was dropped. */
+export const dropProject = (catalogs: Catalogs, from: number, at: number, place: Place): Catalogs =>
+  moveProject(catalogs, from, at > from ? at - 1 : at, place);
 
 /** Every file that the items use. */
 export const filesOf = (items: Item[]): (string | undefined)[] =>

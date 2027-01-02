@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Catalogs } from "../../backend/api/api";
-import { arrangePhotos, movePhoto, reverseUnlocked, suggestArrangement } from "./arrangement";
+import { arrangePhotos, movePhotos, reverseUnlocked, suggestArrangement } from "./arrangement";
 import type { AppearanceMap } from "./arrangement";
 
 type Photo = Catalogs["photography"]["photos"][number];
@@ -32,13 +32,18 @@ describe("arrangement", () => {
   it.each([
     {
       name: "drag down past a lock",
-      arrange: () => movePhoto([night, day, pinned, dusk], 0, 3),
+      arrange: () => movePhotos([night, day, pinned, dusk], [0], 4),
       expected: ["day", "dusk", "pinned", "night"],
     },
     {
       name: "drag up past a lock",
-      arrange: () => movePhoto([night, day, pinned, dusk], 3, 0),
+      arrange: () => movePhotos([night, day, pinned, dusk], [3], 0),
       expected: ["dusk", "night", "pinned", "day"],
+    },
+    {
+      name: "drag several, the locked one among them",
+      arrange: () => movePhotos([night, day, pinned, dusk, untagged], [0, 2, 3], 5),
+      expected: ["day", "untagged", "pinned", "night", "dusk"],
     },
     {
       name: "Suggest Arrangement alternates shapes by tag",
