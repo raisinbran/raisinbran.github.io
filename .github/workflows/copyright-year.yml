@@ -1,0 +1,47 @@
+name: Copyright year
+
+# The site is plain files with no build step, so nothing stamps the footer's year. Each January 1 this
+# opens a pull request that changes it. The owner merges it.
+on:
+  schedule:
+    - cron: "15 0 1 1 *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+      - name: Change the year in the footers
+        id: bump
+        run: |
+          year=$(date -u +%Y)
+          files="index.html engineeringdesign.html creativedesign.html photography.html"
+          sed -i -E "s/© [0-9]{4} /© $year /" $files
+          if git diff --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "year=$year" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Open the pull request
+        if: steps.bump.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          YEAR: ${{ steps.bump.outputs.year }}
+        run: |
+          branch="site/copyright-$YEAR"
+          git config user.name Brancin
+          git config user.email 18476133+raisinbran@users.noreply.github.com
+          git checkout -b "$branch"
+          git commit -am "Footer: copyright year $YEAR"
+          git push origin "$branch"
+          gh pr create --base master --head "$branch" \
+            --title "Footer: copyright year $YEAR" \
+            --body "Changes the year in the footer of the four pages. Squash and merge, then delete the branch."

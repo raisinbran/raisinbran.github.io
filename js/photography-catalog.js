@@ -9,6 +9,7 @@ window.PORTFOLIO_PHOTOS = [
       "Moody",
       "\"It's just rocks\""
     ],
+    "time": "Day",
     "thumbnail": "images/Photography/DSCF3655_crop.jpg.webp",
     "thumbnailVersion": "0e7d9cdb990e",
     "thumbnailWidth": 450,
@@ -20,9 +21,10 @@ window.PORTFOLIO_PHOTOS = [
     "visible": true,
     "displayPriority": "normal",
     "tags": [
-      "Day",
       "Concrete Jungle"
     ],
+    "time": "Day",
+    "timeCover": "50% 20%",
     "thumbnail": "images/Photography/DSCF1024_edit_crop.jpg.webp",
     "thumbnailVersion": "4363c46265e5",
     "thumbnailWidth": 800,
@@ -34,9 +36,9 @@ window.PORTFOLIO_PHOTOS = [
     "visible": true,
     "displayPriority": "normal",
     "tags": [
-      "Day",
       "Concrete Jungle"
     ],
+    "time": "Day",
     "thumbnail": "images/Photography/DSCF1464_crop.jpg.webp",
     "thumbnailVersion": "7ef929fa6a5a",
     "thumbnailWidth": 800,
@@ -48,9 +50,9 @@ window.PORTFOLIO_PHOTOS = [
     "visible": true,
     "displayPriority": "normal",
     "tags": [
-      "Dusk",
       "\"It's just rocks\""
     ],
+    "time": "Dusk",
     "thumbnail": "images/Photography/IMG_8889_edit_crop.jpg.webp",
     "thumbnailVersion": "dd709db1c8af",
     "thumbnailWidth": 800,
@@ -63,9 +65,9 @@ window.PORTFOLIO_PHOTOS = [
     "displayPriority": "normal",
     "tags": [
       "Sky",
-      "Day",
       "\"It's just rocks\""
     ],
+    "time": "Day",
     "thumbnail": "images/Photography/IMG_5598_edit_crop.jpg.webp",
     "thumbnailVersion": "1c1b41161f91",
     "thumbnailWidth": 800,
@@ -77,9 +79,9 @@ window.PORTFOLIO_PHOTOS = [
     "visible": true,
     "displayPriority": "normal",
     "tags": [
-      "Day",
       "\"It's just rocks\""
     ],
+    "time": "Day",
     "thumbnail": "images/Photography/20221006_210129324_iOS_fix.jpg.webp",
     "thumbnailVersion": "9a08135d5398",
     "thumbnailWidth": 800,
@@ -91,9 +93,9 @@ window.PORTFOLIO_PHOTOS = [
     "visible": true,
     "displayPriority": "normal",
     "tags": [
-      "Day",
       "\"It's just rocks\""
     ],
+    "time": "Day",
     "thumbnail": "images/Photography/20230904_205424749_iOS_crop.jpg.webp",
     "thumbnailVersion": "a9bb9c21a2ee",
     "thumbnailWidth": 800,
@@ -105,9 +107,9 @@ window.PORTFOLIO_PHOTOS = [
     "visible": true,
     "displayPriority": "normal",
     "tags": [
-      "Day",
       "\"It's just rocks\""
     ],
+    "time": "Day",
     "thumbnail": "images/Photography/20220511_191505848_iOS_crop.jpg.webp",
     "thumbnailVersion": "274899f843a7",
     "thumbnailWidth": 800,
@@ -119,9 +121,9 @@ window.PORTFOLIO_PHOTOS = [
     "visible": true,
     "displayPriority": "normal",
     "tags": [
-      "Day",
       "\"It's just rocks\""
     ],
+    "time": "Day",
     "thumbnail": "images/Photography/20230904_182542788_iOS_fix.jpg.webp",
     "thumbnailVersion": "581c625dd55b",
     "thumbnailWidth": 800,
@@ -133,9 +135,9 @@ window.PORTFOLIO_PHOTOS = [
     "visible": true,
     "displayPriority": "normal",
     "tags": [
-      "Day",
       "\"It's just rocks\""
     ],
+    "time": "Day",
     "thumbnail": "images/Photography/20221006_190227289_iOS_fix.jpg.webp",
     "thumbnailVersion": "85e73324f1d2",
     "thumbnailWidth": 800,
@@ -147,9 +149,9 @@ window.PORTFOLIO_PHOTOS = [
     "visible": true,
     "displayPriority": "normal",
     "tags": [
-      "Day",
       "\"It's just rocks\""
     ],
+    "time": "Day",
     "thumbnail": "images/Photography/DSCF2527_crop.jpg.webp",
     "thumbnailVersion": "92df010e3d3a",
     "thumbnailWidth": 800,
@@ -161,9 +163,9 @@ window.PORTFOLIO_PHOTOS = [
     "visible": true,
     "displayPriority": "normal",
     "tags": [
-      "Day",
       "Concrete Jungle"
     ],
+    "time": "Day",
     "thumbnail": "images/Photography/DSCF0272_crop.jpg.webp",
     "thumbnailVersion": "4aea3f3a60ff",
     "thumbnailWidth": 533,
@@ -178,6 +180,7 @@ window.PORTFOLIO_PHOTOS = [
       "Moody",
       "\"It's just rocks\""
     ],
+    "time": "Day",
     "thumbnail": "images/Photography/DSCF7534_crop.jpg.webp",
     "thumbnailVersion": "88a137cb7300",
     "thumbnailWidth": 800,
@@ -189,9 +192,9 @@ window.PORTFOLIO_PHOTOS = [
     "visible": true,
     "displayPriority": "normal",
     "tags": [
-      "Sky",
-      "Dusk"
+      "Sky"
     ],
+    "time": "Dusk",
     "thumbnail": "images/Photography/DSCF1520_crop.jpg.webp",
     "thumbnailVersion": "efc45b59de0b",
     "thumbnailWidth": 533,
@@ -204,10 +207,10 @@ window.PORTFOLIO_PHOTOS = [
     "displayPriority": "normal",
     "tags": [
       "Sky",
-      "Dusk",
       "Concrete Jungle",
       "\"It's just rocks\""
     ],
+    "time": "Dusk",
     "thumbnail": "images/Photography/IMG_2553_edit_crop.jpg.webp",
     "thumbnailVersion": "66aa708ffe01",
     "thumbnailWidth": 800,
@@ -220,9 +223,9 @@ window.PORTFOLIO_PHOTOS = [
     "displayPriority": "normal",
     "tags": [
       "Moody",
-      "Day",
       "Concrete Jungle"
     ],
+    "time": "Day",
     "thumbnail": "images/Photography/20241012_222059210_iOS_crop.jpg.webp",
     "thumbnailVersion": "cf4195f843d7",
     "thumbnailWidth": 800,
@@ -234,9 +237,9 @@ window.PORTFOLIO_PHOTOS = [
     "visible": true,
     "displayPriority": "normal",
     "tags": [
-      "Day",
       "Concrete Jungle"
     ],
+    "time": "Day",
     "thumbnail": "images/Photography/DSCF3546_crop.jpg.webp",
     "thumbnailVersion": "3bb0918f5d6f",
     "thumbnailWidth": 800,
@@ -251,6 +254,7 @@ window.PORTFOLIO_PHOTOS = [
       "Moody",
       "Concrete Jungle"
     ],
+    "time": "Day",
     "thumbnail": "images/Photography/DSCF7939_edit_crop.jpg.webp",
     "thumbnailVersion": "2284dd5232dc",
     "thumbnailWidth": 800,
@@ -262,9 +266,10 @@ window.PORTFOLIO_PHOTOS = [
     "visible": true,
     "displayPriority": "normal",
     "tags": [
-      "Dusk",
       "Concrete Jungle"
     ],
+    "time": "Dusk",
+    "timeCover": "70% 70%",
     "thumbnail": "images/Photography/DSCF2848_crop.jpg.webp",
     "thumbnailVersion": "773b6a7ad4dc",
     "thumbnailWidth": 800,
@@ -276,9 +281,9 @@ window.PORTFOLIO_PHOTOS = [
     "visible": true,
     "displayPriority": "normal",
     "tags": [
-      "Dusk",
       "Concrete Jungle"
     ],
+    "time": "Dusk",
     "thumbnail": "images/Photography/DSCF0815_crop.jpg.webp",
     "thumbnailVersion": "e78cb02fd290",
     "thumbnailWidth": 533,
@@ -291,9 +296,9 @@ window.PORTFOLIO_PHOTOS = [
     "displayPriority": "normal",
     "aspectRatio": 0.75,
     "tags": [
-      "Dusk",
       "Concrete Jungle"
     ],
+    "time": "Dusk",
     "mediaVersion": "5a1bad205abd"
   },
   {
@@ -305,6 +310,7 @@ window.PORTFOLIO_PHOTOS = [
       "Moody",
       "Concrete Jungle"
     ],
+    "time": "Day",
     "thumbnail": "images/Photography/DSCF2447_edit_crop.jpg.webp",
     "thumbnailVersion": "30406a12834e",
     "thumbnailWidth": 800,
@@ -319,6 +325,7 @@ window.PORTFOLIO_PHOTOS = [
       "Moody",
       "Sky"
     ],
+    "time": "Dusk",
     "thumbnail": "images/Photography/DSCF0179_crop.jpg.webp",
     "thumbnailVersion": "64e30c31b7ef",
     "thumbnailWidth": 800,
@@ -330,9 +337,10 @@ window.PORTFOLIO_PHOTOS = [
     "visible": true,
     "displayPriority": "normal",
     "tags": [
-      "Night",
       "Concrete Jungle"
     ],
+    "time": "Dark",
+    "timeCover": "50% 40%",
     "thumbnail": "images/Photography/DSCF2868_crop.jpg.webp",
     "thumbnailVersion": "17c333b507b9",
     "thumbnailWidth": 800,
@@ -344,9 +352,9 @@ window.PORTFOLIO_PHOTOS = [
     "visible": true,
     "displayPriority": "normal",
     "tags": [
-      "Night",
       "Concrete Jungle"
     ],
+    "time": "Dark",
     "thumbnail": "images/Photography/Clipboard Jan 31, 2024 at 7.49 PM_edit_crop.jpg.webp",
     "thumbnailVersion": "755955cd6e8e",
     "thumbnailWidth": 800,
@@ -357,9 +365,8 @@ window.PORTFOLIO_PHOTOS = [
     "alt": "snowing bell",
     "visible": true,
     "displayPriority": "normal",
-    "tags": [
-      "Night"
-    ],
+    "tags": [],
+    "time": "Dark",
     "thumbnail": "images/Photography/DSCF1108_crop.jpg.webp",
     "thumbnailVersion": "10621f604088",
     "thumbnailWidth": 533,
@@ -371,9 +378,9 @@ window.PORTFOLIO_PHOTOS = [
     "visible": true,
     "displayPriority": "portraitBoost",
     "tags": [
-      "Moody",
-      "Night"
+      "Moody"
     ],
+    "time": "Dark",
     "thumbnail": "images/Photography/DSCF1359_crop.jpg.webp",
     "thumbnailVersion": "79d0fdc40109",
     "thumbnailWidth": 533,
@@ -385,9 +392,9 @@ window.PORTFOLIO_PHOTOS = [
     "visible": true,
     "displayPriority": "normal",
     "tags": [
-      "Sky",
-      "Dusk"
+      "Sky"
     ],
+    "time": "Dusk",
     "thumbnail": "images/Photography/DSCF1972_crop.jpg.webp",
     "thumbnailVersion": "27d890c793f5",
     "thumbnailWidth": 800,
@@ -399,13 +406,13 @@ window.PORTFOLIO_PHOTOS = [
     "visible": true,
     "displayPriority": "normal",
     "tags": [
-      "Dusk",
       "Concrete Jungle"
     ],
+    "time": "Dusk",
     "thumbnail": "images/Photography/DSCF4154_crop.webp",
     "thumbnailVersion": "1981012db02f",
     "thumbnailWidth": 800,
     "thumbnailHeight": 800
   }
 ];
-window.PHOTO_TAG_LABELS = ["Day", "Moody", "Dusk", "Night", "Concrete Jungle", "\"It's just rocks\"", "Sky"];
+window.PHOTO_TAG_LABELS = ["Moody", "Concrete Jungle", "\"It's just rocks\"", "Sky"];
