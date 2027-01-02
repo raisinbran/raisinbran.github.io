@@ -196,21 +196,6 @@ const cardSizes = new ResizeObserver(changes => {
   for (const { target } of changes) target.style.setProperty("--card-height", target.offsetHeight + "px");
 });
 for (const card of mount.querySelectorAll(".project-card")) cardSizes.observe(card);
-// After a choice the bar keeps its resting height until the pointer or focus comes back to it. One that
-// arrives under a still pointer, as the page scrolls, keeps it until that pointer moves.
-let scrolledAt = 0, arrivedByScroll = false;
-function settle(byScroll) {
-  arrivedByScroll = byScroll;
-  bar.classList.add("is-settled");
-}
-for (const type of ["pointerleave", "focusout"])
-  bar.addEventListener(type, () => bar.classList.remove("is-settled"));
-bar.addEventListener("pointermove", event => {
-  // A hand on a wheel is never quite still.
-  if (arrivedByScroll && event.pointerType === "mouse" && performance.now() - scrolledAt > 200)
-    bar.classList.remove("is-settled");
-});
-
 let openId = "";
 // An id with no project, such as "", is the home state: nothing open and a much taller row.
 function select(id) {
@@ -253,13 +238,51 @@ function update() {
   bar.style.setProperty("--row-end", end + "px");
   row.classList.toggle("is-covered", isOver);
   if (bar.hidden === isOver) {
-    if (isOver) settle(true);
     bar.hidden = !isOver;
     // Hidden, it had no sizes to place the names by.
     if (isOver) placeLabels(strip);
   }
   // Keeps a focused or linked element from landing behind the two bars or in the shadow's dark edge.
   document.documentElement.style.scrollPaddingTop = top + (isOver ? rest : 0) + 16 + "px";
+}
+// A closed title and the full one can share a word, or the start of one ("Trains", "Train Control"). That
+// part then moves from one to the other while the rest fades, instead of vanishing in between; css/home.css
+// does this with the offsets measured below. A title that is the same in both stays where it is.
+const shared = (one, two) => {
+  let n = 0;
+  while (n < one.length && n < two.length && one[n].toLowerCase() === two[n].toLowerCase()) n++;
+  return n;
+};
+function shareWords() {
+  for (const list of [row, strip]) for (const unit of unitsOf(list)) {
+    if (unit.dataset.shared) continue;
+    unit.dataset.shared = "1";
+    const closed = unit.querySelector(":scope > .bookmark-short"), full = unit.querySelector(":scope > .bookmark-text");
+    if (!closed || !full) continue;
+    const one = closed.textContent.trim(), two = full.textContent.trim();
+    if (one.toLowerCase() === two.toLowerCase()) { unit.classList.add("is-same"); continue; }
+    if (/\u00ad/.test(one + two)) continue;
+    const ones = one.split(/\s+/), twos = two.split(/\s+/);
+    let best = { n: 0, i: 0, j: 0 };
+    ones.forEach((word, i) => twos.forEach((other, j) => {
+      const n = shared(word, other);
+      if (n >= 4 && n > best.n) best = { n, i, j };
+    }));
+    if (!best.n) continue;
+    // The closed title keeps one word to a line: the shared part and what follows it in its word are one
+    // line, and each other word is one, that fades.
+    closed.textContent = "";
+    ones.forEach((word, k) => closed.append(k === best.i
+      ? part("", part("shared", word.slice(0, best.n)), part("rest", word.slice(best.n)))
+      : part("rest", word)));
+    full.textContent = "";
+    const [head, tail] = [twos.slice(0, best.j).join(" "), twos.slice(best.j + 1).join(" ")];
+    const word = twos[best.j];
+    // In one element, as the load bloom (js/bloom.js) makes a block of each child, and would split the lines.
+    full.append(part("", head ? head + " " : "", part("shared", word.slice(0, best.n)),
+      word.slice(best.n) + (tail ? " " + tail : "")));
+    unit.classList.add("has-shared");
+  }
 }
 // Measures how wide each bookmark gets, and sizes its picture once for its largest frame: wide, in
 // the tall row at home.
@@ -310,6 +333,22 @@ function sizePictures() {
   widen(null);
   sizeTitles(narrowest);
   respread();
+  // Where a shared part of a closed title goes when its bookmark is wide, in units of the font size.
+  units.forEach((unit, at) => {
+    const from = unit.querySelector(".bookmark-short .shared"), to = unit.querySelector(".bookmark-text .shared");
+    if (!from || !to) return;
+    widen(unit);
+    from.style.transition = "none";
+    from.style.transform = "none";
+    const one = from.getBoundingClientRect(), two = to.getBoundingClientRect();
+    const size = parseFloat(getComputedStyle(to).fontSize);
+    for (const copy of [unit, unitsOf(strip)[at]]) {
+      copy.style.setProperty("--dx", (two.left + two.width / 2 - one.left - one.width / 2) / size);
+      copy.style.setProperty("--dy", (two.top + two.height / 2 - one.top - one.height / 2) / size);
+    }
+    from.style.transition = from.style.transform = "";
+    widen(null);
+  });
   // The icons stand above the titles, which are now set in their final size: one height for all that
   // have one line, closed or wide.
   const linesOf = title => title
@@ -429,19 +468,16 @@ function widen(link, extra) {
 }
 const respread = () => { if (!phone.matches) { spread(row); spread(strip); } };
 phone.addEventListener("change", respread);
-const point = isPointed => { for (const list of [row, strip]) list.classList.toggle("is-pointed", isPointed); };
 for (const list of [row, strip]) {
   new MutationObserver(respread).observe(list, { subtree: true, attributes: true, attributeFilter: ["aria-current"] });
   list.addEventListener("pointermove", event => {
     if (event.pointerType !== "mouse" || phone.matches) return;
-    point(true);
     const link = event.target.closest(UNIT);
     if (link) widen(link);
   });
   // The row and its copy trade places under a pointer while the page scrolls. It hasn't left then.
   list.addEventListener("pointerleave", event => {
     if (event.relatedTarget instanceof Node && (row.contains(event.relatedTarget) || strip.contains(event.relatedTarget))) return;
-    point(false);
     widen(null);
   });
   list.addEventListener("focusin", event => {
@@ -452,7 +488,7 @@ for (const list of [row, strip]) {
     if (event.target.matches(".is-wide:not(:hover)")) widen(null);
   });
 }
-addEventListener("scroll", () => { scrolledAt = performance.now(); update(); }, { passive: true });
+addEventListener("scroll", update, { passive: true });
 // The row may still be getting shorter while the page already scrolls.
 new ResizeObserver(update).observe(row);
 // The extent of each group is that of its visible bookmarks.
@@ -478,8 +514,13 @@ function placeLabels(list) {
     const first = boxes[0], last = boxes.at(-1);
     // A group too narrow for its name is centred on its bookmarks, then kept in the row and clear
     // of the names beside it.
-    label.style.width = "auto";
-    const text = label.getBoundingClientRect().width + 8;
+    // Measured once: writing the width and reading it back for every label on every frame is what made
+    // scrolling a long page stutter. Forgotten when the window or the fonts change.
+    if (!(label.dataset.text > 0)) {
+      label.style.width = "auto";
+      label.dataset.text = label.getBoundingClientRect().width;
+    }
+    const text = +label.dataset.text + 8;
     let left = first.left, width = last.right - first.left;
     if (width < text) { left -= (text - width) / 2; width = text; }
     // Where the name itself stands: a wide group keeps its box and its name in the middle of it.
@@ -532,8 +573,15 @@ function followLabels() {
   requestAnimationFrame(step);
 }
 for (const list of [row, strip]) for (const name of ["transitionrun", "transitionend"]) list.addEventListener(name, followLabels);
-new MutationObserver(followLabels).observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ["aria-current", "class"] });
-addEventListener("resize", () => { sizePictures(); update(); fit(); followLabels(); }, { passive: true });
+// Only a real change counts: setting an attribute to the value it has is a record as well, and the
+// Photography page does that on every scroll.
+new MutationObserver(records => {
+  if (records.some(record => record.target.classList?.contains("bookmark")
+    && record.target.getAttribute(record.attributeName) !== record.oldValue)) followLabels();
+}).observe(document.documentElement, { attributes: true, attributeOldValue: true, subtree: true, attributeFilter: ["aria-current", "class"] });
+const forgetLabels = () => document.querySelectorAll(".bookmarks-labels > *").forEach(label => delete label.dataset.text);
+document.fonts.ready.then(() => { forgetLabels(); followLabels(); });
+addEventListener("resize", () => { forgetLabels(); sizePictures(); update(); fit(); followLabels(); }, { passive: true });
 
 // On a phone the large picture changes by itself, once through the current projects, until the first touch
 // or key. It never does for visitors who ask for less motion.
@@ -652,7 +700,6 @@ for (const bookmarks of [chooser, strip]) {
     event.preventDefault();
     const choose = () => {
       select(id);
-      if (bookmarks === strip) settle(false);
       if (location.hash !== "#" + id) history.pushState(null, "", "#" + id);
       if (phone.matches) {
         // The large picture that was chosen is hidden now.
@@ -694,6 +741,7 @@ for (const home of document.querySelectorAll(
 addEventListener("popstate", fromAddress);
 select(addressId());
 fit();
+shareWords();
 sizePictures();
 // The titles are measured again in the page's own font.
 document.fonts.ready.then(sizePictures);

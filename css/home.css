@@ -119,13 +119,19 @@
 /* A thin gray edge inside every picture, on phones too, so that a white one does not run into the
    page. The logo bookmark has its own. */
 .has-bookmarks .bookmark:not(.bookmark--logo)::after,
-.bookmark-stage::after {
+.bookmark-stage::after,
+.has-bookmarks .bookmark--logo::after {
   content: "";
   position: absolute;
   z-index: 3;
   inset: 0;
   box-shadow: inset 0 0 0 1px rgba(10, 18, 23, .6);
   pointer-events: none;
+}
+
+/* The logo bookmark's own edge is the fill's; its ::after carries only the brackets. */
+.has-bookmarks .bookmark--logo::after {
+  box-shadow: none;
 }
 
 /* One slim bookmark for each archive project, under one heading. */
@@ -275,17 +281,20 @@
 }
 
 /* With js/bookmarks.js, the row and the bar replace the project headers. */
-/* With a project open, the other pictures are grey. A pointer over the row brings their colour back. */
-@media (hover: hover) and (min-width: 1131px) and (min-height: 501px) {
-  .has-bookmarks .bookmarks:not(.bookmarks--home, .is-pointed, :has(:focus-visible)) .bookmark:not([aria-current], .bookmark--logo) img {
-    filter: grayscale(1);
-  }
-}
-
-@media (hover: none) and (min-width: 1131px) and (min-height: 501px) {
-  .has-bookmarks .bookmarks--page:not(.bookmarks--home) .bookmark:not([aria-current], .bookmark--logo) img,
+/* With a project open, a picture is grey unless it is the open one, or one in its group is under the
+   pointer or the keyboard's focus. Photography's three times of day count as one project: all of them
+   have their colour while it is open. The groups are Engineering (the row's own bookmarks), Photography
+   and Archival Work. */
+@media (min-width: 1131px) and (min-height: 501px) {
+  .has-bookmarks .bookmarks:not(.bookmarks--home) .bookmark:not([aria-current], .bookmark--logo) img,
   .bookmark-bar .bookmark:not([aria-current], .bookmark--logo) img {
     filter: grayscale(1);
+  }
+
+  .has-bookmarks .bookmarks:not(.bookmarks--home):has(> a.bookmark:not(.bookmark--logo):is(:hover, :focus-visible)) > a.bookmark:not(.bookmark--logo) img,
+  .has-bookmarks .bookmarks:not(.bookmarks--home) .bookmarks-times:is(:has(.bookmark:is(:hover, :focus-visible)), :has([aria-current])) .bookmark img,
+  .has-bookmarks .bookmarks:not(.bookmarks--home) .bookmarks-archive:has(.bookmark:is(:hover, :focus-visible)) .bookmark img {
+    filter: none;
   }
 }
 
@@ -477,6 +486,13 @@
     margin-bottom: calc(var(--open-height) - var(--row-height));
   }
 
+  /* With a project open the row is the bar as it rests over a scrolled page: the same height, the same
+     room above and below, so that nothing changes size when the bar takes over, or under the pointer. */
+  .has-bookmarks .bookmarks--page:not(.bookmarks--home) {
+    height: calc(var(--bar-height) - 14px);
+    padding-block: 22px 16px;
+  }
+
   .has-bookmarks .bookmarks--page.bookmarks--home {
     height: calc(100svh - 34px - var(--name-height) - 22px - var(--page-footer));
     margin-bottom: 22px;
@@ -574,6 +590,63 @@
     opacity: 0;
   }
 
+  /* A title that is the same closed and wide stays where it is. */
+  .has-bookmarks .bookmark.is-same .bookmark-short {
+    opacity: 1;
+  }
+
+  .has-bookmarks .bookmark.is-same .bookmark-text {
+    opacity: 0;
+  }
+
+  /* The shade behind a closed title is its own layer there, so that it fades while the words stay. */
+  .has-bookmarks .bookmark:is(.is-same, .has-shared) .bookmark-short {
+    background: none;
+  }
+
+  .has-bookmarks .bookmark:is(.is-same, .has-shared) .bookmark-short::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(0deg, rgba(10, 18, 23, .8), rgba(10, 18, 23, .62) 36px, rgba(10, 18, 23, 0));
+  }
+
+  .has-bookmarks .bookmark:is(.is-same, .has-shared):is(.is-wide, [aria-current]) .bookmark-short::before {
+    opacity: 0;
+  }
+
+  /* A word the closed and the full title share moves from one to the other, and the rest fades:
+     js/bookmarks.js measures how far, in units of the font size. The two copies swap at the end. */
+  .has-bookmarks .bookmark.has-shared .bookmark-short {
+    opacity: 1;
+  }
+
+  .has-bookmarks .bookmark.has-shared .bookmark-short > span {
+    white-space: nowrap;
+  }
+
+  .has-bookmarks .bookmark.has-shared .bookmark-short .shared {
+    display: inline-block;
+  }
+
+  .has-bookmarks .bookmark.has-shared:is(.is-wide, [aria-current]) .bookmark-short .rest {
+    opacity: 0;
+  }
+
+  .has-bookmarks .bookmark.has-shared:is(.is-wide, [aria-current]) .bookmark-short .shared {
+    opacity: 0;
+    transform: translate(calc(var(--dx, 0) * 1em), calc(var(--dy, 0) * 1em));
+  }
+
+  .has-bookmarks .bookmark.has-shared .bookmark-text .shared {
+    opacity: 0;
+  }
+
+  .has-bookmarks .bookmark.has-shared:is(.is-wide, [aria-current]) .bookmark-text .shared {
+    opacity: 1;
+  }
+
   /* The icon sits right above the title: above a closed title's lines, or above the full title. */
   .has-bookmarks .bookmark:not(.bookmark--logo) .bookmark-icon {
     position: absolute;
@@ -610,6 +683,40 @@
 
   .bookmarks-animate .bookmark:is(.is-wide, [aria-current]) .bookmark-short {
     transition-delay: 0s;
+  }
+
+  .bookmarks-animate .bookmark.is-same .bookmark-short,
+  .bookmarks-animate .bookmark.is-same .bookmark-text,
+  .bookmarks-animate .bookmark.has-shared .bookmark-short {
+    transition-property: font-size;
+  }
+
+  .bookmarks-animate .bookmark:is(.is-same, .has-shared) .bookmark-short::before {
+    transition: opacity .15s ease;
+  }
+
+  .bookmarks-animate .bookmark.has-shared .bookmark-short .rest {
+    transition: opacity .15s ease .15s;
+  }
+
+  .bookmarks-animate .bookmark.has-shared:is(.is-wide, [aria-current]) .bookmark-short .rest {
+    transition-delay: 0s;
+  }
+
+  .bookmarks-animate .bookmark.has-shared .bookmark-short .shared {
+    transition: transform .35s ease, opacity 0s;
+  }
+
+  .bookmarks-animate .bookmark.has-shared:is(.is-wide, [aria-current]) .bookmark-short .shared {
+    transition: transform .35s ease, opacity 0s .35s;
+  }
+
+  .bookmarks-animate .bookmark.has-shared .bookmark-text .shared {
+    transition: opacity 0s;
+  }
+
+  .bookmarks-animate .bookmark.has-shared:is(.is-wide, [aria-current]) .bookmark-text .shared {
+    transition: opacity 0s .35s;
   }
 
   .bookmarks-animate .bookmark::before,
@@ -773,34 +880,6 @@
       0 1px 0 var(--bar-line),
       0 3px 6px rgba(10, 18, 23, 0),
       0 -20px 32px 32px rgba(10, 18, 23, 0);
-  }
-}
-
-/* The logo bookmark grows a little under the pointer. */
-@media (min-width: 1131px) and (min-height: 501px) and (hover: hover) {
-  .has-bookmarks .bookmark--logo:hover {
-    z-index: 1;
-    transform: scale(1.03);
-  }
-}
-
-/* Under the pointer or keyboard focus the bar grows over the page to the row's own size with a
-   project open: the open bookmark is as tall as there. A choice settles it back, so the project shows. */
-@media (min-width: 1131px) and (min-height: 501px) {
-  .bookmark-bar:not(.is-settled) .bookmarks:is(:hover, :has(:focus-visible)) {
-    /* The row's own padding, and 22 px more that the bar has. */
-    height: calc(var(--open-height) + 31px);
-  }
-
-  .has-open-project .bookmark-bar:not(.is-settled) .bookmarks:is(:hover, :has(:focus-visible)) .bookmark:not([aria-current]) {
-    margin-bottom: calc(var(--open-height) - var(--row-height));
-  }
-}
-
-/* The short wait keeps the bar still when the pointer only passes over it. */
-@media (min-width: 1131px) and (min-height: 501px) and (prefers-reduced-motion: no-preference) {
-  .bookmarks-animate .bookmark-bar .bookmarks {
-    transition: height .35s ease .1s;
   }
 }
 
@@ -1162,6 +1241,8 @@
   .has-open-project .bookmark-select-logo {
     display: grid;
     flex: none;
+    /* On the line of the bookmarks, not in the middle of them and the names below. */
+    align-self: flex-start;
     place-items: center;
     width: 38px;
     height: 52px;
@@ -1398,8 +1479,8 @@
 /* Corner brackets mark the open bookmark, heavy, and the one under the pointer or the keyboard's
    focus, thin, on computers. White, with a dark edge, so that they read on light and on dark pictures. */
 @media (min-width: 1131px) and (min-height: 501px) {
-  .has-bookmarks .bookmark:not(.bookmark--logo):is([aria-current], :focus-visible, .is-wide)::after,
-  .has-bookmarks .bookmarks .bookmark:not(.bookmark--logo):hover::after {
+  .has-bookmarks .bookmark:is([aria-current], :focus-visible, .is-wide)::after,
+  .has-bookmarks .bookmarks .bookmark:hover::after {
     --arm: 12px;
     --inset: 7px;
     --thick: 1px;
@@ -1421,7 +1502,7 @@
   }
   /* Pointed at or focused, the brackets breathe: in toward the middle and back. */
   @media (prefers-reduced-motion: no-preference) {
-    .has-bookmarks .bookmark:not(.bookmark--logo, [aria-current]):is(:focus-visible, .is-wide, :hover)::after {
+    .has-bookmarks .bookmark:not([aria-current]):is(:focus-visible, .is-wide, :hover)::after {
       animation: breathe 1.6s ease-in-out infinite;
     }
   }
@@ -1546,13 +1627,6 @@
     stroke-linecap: round;
     stroke-linejoin: round;
   }
-}
-
-/* The brackets' inset grows and shrinks by a few pixels. */
-@property --inset {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 7px;
 }
 
 @keyframes breathe {
