@@ -145,6 +145,12 @@ describe("savePortfolio", () => {
     const view = await loadPortfolio(folder);
     const [first, second] = view.catalogs.projects.projects;
     const body = first.bodyHtml;
+    // The project's text as its card shows it, after the heading and the context.
+    const [, shown] = read("engineeringdesign.html").match(
+      new RegExp(
+        `id="${first.id}"[^]*?<p class="lead">[^<]*</p>([^]*?)</div><div class="project-gallery"`,
+      ),
+    )!;
     second.media.splice(1, 0, { kind: "text", html: body });
     second.media.push({ kind: "text", html: "<p>New<script>alert(1)</script></p>" });
     first.bodyHtml = "";
@@ -153,9 +159,11 @@ describe("savePortfolio", () => {
 
     const page = read("engineeringdesign.html");
     expect(page).toContain(
-      `</figure></div><div class="project-prose">${body}</div><div class="project-gallery" data-justified-gallery><figure`,
+      `</figure></div></div><div class="project-part"><div class="project-card">${shown}</div><div class="project-gallery" data-justified-gallery><figure`,
     );
-    expect(page).toContain('</figure></div><div class="project-prose"><p>New</p></div></div>');
+    expect(page).toContain(
+      '</figure></div></div><div class="project-part"><div class="project-card"><div class="project-prose"><p>New</p></div></div></div></div>',
+    );
   });
 
   // A save after a pull in GitHub Desktop must not overwrite the pulled changes.

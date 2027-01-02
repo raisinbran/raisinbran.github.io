@@ -11,6 +11,7 @@ import {
   type Media,
 } from "./media";
 
+const files = (...sources: string[]) => sources.map((src) => ({ src }));
 const describeFile = (src: string) => `about ${src}`;
 const bolt = newProject("collapseBolt", "Bolt", "main");
 const art = newProject("collapseArt", "Art", "archive");
@@ -21,7 +22,7 @@ it("makes new projects active", () => {
 
 describe("addFiles", () => {
   it("gives a project without a cover its first image, skipping videos", () => {
-    const added = addFiles(bolt, ["a.mp4", "b.webp"], describeFile, 0);
+    const added = addFiles(bolt, files("a.mp4", "b.webp"), describeFile, 0);
 
     expect(added.cover).toBe("b.webp");
     expect(added.media.map((item) => item.kind)).toEqual(["video", "image"]);
@@ -32,7 +33,7 @@ describe("addFiles", () => {
   });
 
   it("keeps a cover the project already has", () => {
-    expect(addFiles({ ...bolt, cover: "own.jpg" }, ["b.webp"], describeFile, 0).cover).toBe(
+    expect(addFiles({ ...bolt, cover: "own.jpg" }, files("b.webp"), describeFile, 0).cover).toBe(
       "own.jpg",
     );
   });
@@ -40,17 +41,19 @@ describe("addFiles", () => {
 
 describe("replaceSource", () => {
   it("drops the poster and crop class and follows the new file's kind", () => {
-    const [video] = addFiles(bolt, ["a.mp4"], describeFile, 0).media;
+    const [video] = addFiles(bolt, [{ src: "a.mp4", sound: true }], describeFile, 0).media;
+    expect(video).toMatchObject({ sound: true });
 
     const replaced = replaceSource(
       { ...(video as Media), caption: "Kept", poster: "p.jpg", variant: "crop" },
-      "b.webp",
+      { src: "b.webp" },
       "B",
     );
 
     expect(replaced).toMatchObject({ src: "b.webp", alt: "B", kind: "image", caption: "Kept" });
     expect(replaced.poster).toBeUndefined();
     expect(replaced.variant).toBeUndefined();
+    expect(replaced.sound).toBeUndefined();
   });
 });
 
@@ -61,7 +64,7 @@ describe("mediaKeys", () => {
 });
 
 describe("moving a project", () => {
-  const project = { ...addFiles(bolt, ["images/a.webp", "video/b.mp4"], describeFile, 0) };
+  const project = { ...addFiles(bolt, files("images/a.webp", "video/b.mp4"), describeFile, 0) };
   const content = {
     photography: { schemaVersion: 1 as const, photoTags: [], photos: [] },
     projects: { schemaVersion: 1 as const, projects: [project, art] },

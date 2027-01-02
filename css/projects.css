@@ -227,8 +227,8 @@ body.engineering-option-a {
   margin-top: 24px;
 }
 
-.project-gallery + .project-prose {
-  margin-top: 22px;
+.project-part + .project-part {
+  margin-top: 24px;
 }
 
 .project-row {
@@ -594,11 +594,17 @@ body.engineering-option-a .project-media.media-r54-ubertato > img {
   color: inherit;
 }
 
+/* A later text has a card of its own, without a heading. */
+.has-bookmarks .project-part + .project-part > .project-card > :first-child {
+  margin-top: 0;
+}
+
 .has-bookmarks .project-prose > :last-child {
   margin-bottom: 0;
 }
 
-.has-bookmarks .project-gallery {
+.has-bookmarks .project-gallery,
+.has-bookmarks .project-part + .project-part {
   margin-top: 0;
 }
 
@@ -613,6 +619,15 @@ body.engineering-option-a .project-media.media-r54-ubertato > img {
     padding-bottom: 48px;
   }
 
+  /* The two columns of the page again, for one text and its photos. */
+  .has-bookmarks .project-part {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: inherit;
+    gap: 12px;
+    align-items: start;
+  }
+
   /* Under the bar, or as far up as it takes to show the last line of a card that is taller. */
   .has-bookmarks .project-card {
     position: sticky;
@@ -624,7 +639,7 @@ body.engineering-option-a .project-media.media-r54-ubertato > img {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .has-bookmarks .project-card:not(:has(.project-prose, .project-facts)) {
+  .has-bookmarks .project-body:not(:has(.project-prose, .project-facts)) > .project-card {
     position: static;
     display: flex;
     gap: 16px;
@@ -641,6 +656,10 @@ body.engineering-option-a .project-media.media-r54-ubertato > img {
   .has-bookmarks .project-card {
     margin-bottom: 8px;
     padding: 16px;
+  }
+
+  .has-bookmarks .project-part + .project-part {
+    margin-top: 8px;
   }
 
   .has-bookmarks .project-card > h2 {

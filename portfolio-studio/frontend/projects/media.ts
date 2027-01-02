@@ -1,4 +1,4 @@
-import type { Catalogs } from "../../backend/api/api";
+import type { Catalogs, ImportedMedia } from "../../backend/api/api";
 import {
   isVideo,
   PLACE_PAGE,
@@ -43,9 +43,13 @@ export function newMediaId(project: Project): string {
 }
 
 /** Points a media item at another file; keeps its caption, credit and position, not its crop class. */
-export function replaceSource(item: Media, src: string, alt: string): Media {
+export function replaceSource(
+  item: Media,
+  { src, sound }: Pick<ImportedMedia, "src" | "sound">,
+  alt: string,
+): Media {
   const kind = isVideo(src) ? "video" : "image";
-  return { ...item, src, alt, kind, poster: undefined, variant: undefined };
+  return { ...item, src, alt, kind, sound, poster: undefined, variant: undefined };
 }
 
 /** One key per item: the path or "text", numbered because a project may have a file or a text twice. */

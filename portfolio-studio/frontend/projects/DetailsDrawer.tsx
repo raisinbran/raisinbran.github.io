@@ -7,6 +7,7 @@ import { siteImage } from "../app/portfolio";
 import { RichText } from "../app/RichText";
 import { LibraryPicker } from "../media/LibraryPicker";
 import { PhotoFields } from "../photography/PhotoFields";
+import { fromLibrary } from "./contents";
 import { MediaEditor } from "./MediaEditor";
 import { ProjectDetails } from "./ProjectDetails";
 import { replaceSource, type Item, type Place, type Project } from "./media";
@@ -37,6 +38,8 @@ interface DetailsDrawerProps {
 export function DetailsDrawer(props: DetailsDrawerProps) {
   const { shown, project, item, photo, photoTags, onClose } = props;
   const [replacing, setReplacing] = useState(false);
+  // An undo can close the drawer under the picker, which must not open again for the next item.
+  if (replacing && shown !== "edit") setReplacing(false);
   const title =
     shown === "details"
       ? "Project details"
@@ -97,7 +100,11 @@ export function DetailsDrawer(props: DetailsDrawerProps) {
               props.onEditItem((current) =>
                 current.kind === "text"
                   ? current
-                  : replaceSource(current, src, describeSource(useEditor.getState().catalogs, src)),
+                  : replaceSource(
+                      current,
+                      fromLibrary(useEditor.getState().catalogs, src),
+                      describeSource(useEditor.getState().catalogs, src),
+                    ),
               )
             }
           />

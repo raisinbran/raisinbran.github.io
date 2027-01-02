@@ -19,19 +19,19 @@ export function pictureOffset(position: string, box: Size, drawn: Size) {
   };
 }
 
-/** One view of the box: its middle, at `zoom`. */
+/** One view of the picture: the middle of the box that the site fits it to. */
 export interface Frame extends Size {
   label?: string;
-  zoom?: number;
+  /** Set when the site fits the picture to another box in this view. */
+  box?: Size;
 }
 
 /** Where the picture's top left corner sits in a frame that shows the middle of the box. */
-export function offsetInFrame(position: string, box: Size, drawn: Size, frame: Frame) {
-  const { zoom = 1 } = frame;
+export function offsetInFrame(position: string, box: Size, drawn: Size, frame: Size) {
   const { left, top } = pictureOffset(position, box, drawn);
   return {
-    left: (frame.width - box.width * zoom) / 2 + left * zoom,
-    top: (frame.height - box.height * zoom) / 2 + top * zoom,
+    left: (frame.width - box.width) / 2 + left,
+    top: (frame.height - box.height) / 2 + top,
   };
 }
 

@@ -4,6 +4,16 @@ import { newProject } from "./media";
 
 const bolt = { ...newProject("collapseBolt", "Bolt", "main"), cover: "cover.jpg" };
 
+// The site's closed bookmarks show a short title that this screen has no field for, so edits must keep it.
+it("keeps the short title while the other fields change", () => {
+  const short = { ...bolt, bookmark: { shortTitle: "Fruit" } };
+  expect(editBookmark(short, { title: "Peeler" }).bookmark).toEqual({
+    shortTitle: "Fruit",
+    title: "Peeler",
+  });
+  expect(choosePicture(short, "tall.jpg").bookmark?.shortTitle).toBe("Fruit");
+});
+
 // A blank field must not reach the catalog, or a save would change files that nobody edited.
 it("drops blank fields, and the whole bookmark with the last one", () => {
   const titled = editBookmark(bolt, { title: "Peeler", text: "Jamaica" });

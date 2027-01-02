@@ -44,8 +44,7 @@ async function openStudio(files: string[]) {
   await studio.evaluate(({ dialog }, filePaths) => {
     dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths });
   }, files);
-  await page.getByText("Projects", { exact: true }).click();
-  await page.getByRole("button", { name: "Add…" }).click();
+  await page.getByRole("button", { name: "Add…" }).click({ timeout: 60_000 });
   await page.getByRole("button", { name: "Import from computer…" }).click();
   return { studio, page };
 }

@@ -41,6 +41,7 @@ export function tileOf(item: Item, key: string, index: number): Tile {
     caption: item.caption,
     badges: [
       ...(video ? [{ label: "Video", color: "dark" }] : []),
+      ...(item.sound ? [{ label: "Sound", color: "gray" }] : []),
       ...(!video && !item.alt.trim() ? [{ label: "No description", color: "yellow" }] : []),
     ],
   };
