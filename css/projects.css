@@ -158,22 +158,6 @@ body.engineering-option-a {
   padding: 26px 0 38px;
 }
 
-.project-body h2 {
-  font-weight: 350;
-  font-size: clamp(32px,4vw,48px);
-  letter-spacing: -.018em;
-  line-height: 1.2;
-  margin: 0 0 14px;
-}
-
-.project-title-divider {
-  border: 0;
-  border-top: 1px solid #d5dadd;
-  margin: 0 0 18px;
-  width: 100%;
-  height: 0;
-}
-
 .project-prose {
   font: 400 15px/1.6 Inter,"Segoe UI",Arial,sans-serif;
   color: #333;
@@ -184,15 +168,55 @@ body.engineering-option-a {
   margin: 0 0 12px;
 }
 
+/* Room is short on a phone: lines of 22 px and smaller gaps. */
+@media (max-width:720px) {
+  .project-prose {
+    line-height: 22px;
+  }
+
+  .project-prose p {
+    margin-bottom: 8px;
+  }
+
+  /* An empty line within a paragraph, as large as the gap between two. */
+  .project-gap {
+    display: block;
+    height: 8px;
+    overflow: hidden;
+  }
+}
+
 .project-prose strong {
   font-weight: 650;
 }
 
-.project-body .lead {
-  font-size: clamp(17px,1.65vw,20px);
-  font-weight: 300;
-  line-height: 1.5;
-  color: #58626a;
+/* A project's short facts: their names in a narrow column, under a line. */
+.project-facts {
+  margin: 16px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid #c9cdd3;
+  font: 400 14px/1.5 Inter,"Segoe UI",Arial,sans-serif;
+  color: #1f2328;
+}
+
+.project-facts > div {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  column-gap: 10px;
+  margin-bottom: 8px;
+}
+
+.project-facts dt {
+  grid-row: 1 / span 20;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 21px;
+  color: #4e5560;
+}
+
+.project-facts dd {
+  grid-column: 2;
+  margin: 0 0 4px;
 }
 
 .project-gallery {
@@ -203,8 +227,8 @@ body.engineering-option-a {
   margin-top: 24px;
 }
 
-.project-gallery + .project-prose {
-  margin-top: 22px;
+.project-part + .project-part {
+  margin-top: 24px;
 }
 
 .project-row {
@@ -338,7 +362,8 @@ body.engineering-option-a {
   display: none !important;
 }
 
-.media-toggle {
+.media-toggle,
+.media-sound {
   position: absolute;
   top: 8px;
   right: 8px;
@@ -355,11 +380,18 @@ body.engineering-option-a {
   cursor: pointer;
 }
 
-.media-toggle:hover {
+/* Beside .media-toggle; js/projects.js adds it only to a video whose sound was kept. */
+.media-sound {
+  right: 52px;
+}
+
+.media-toggle:hover,
+.media-sound:hover {
   background: rgba(8,16,20,.85);
 }
 
-.media-toggle:focus-visible {
+.media-toggle:focus-visible,
+.media-sound:focus-visible {
   outline: 3px solid #fff;
   outline-offset: -5px;
 }
@@ -375,6 +407,38 @@ body.engineering-option-a {
   margin-left: 3px;
   background: currentColor;
   clip-path: polygon(0 0,100% 50%,0 100%);
+}
+
+/* A loudspeaker, then its sound wave, which a slash replaces while the video is muted. */
+.media-sound::before {
+  content: "";
+  grid-area: 1 / 1;
+  width: 9px;
+  height: 14px;
+  margin-right: 7px;
+  background: currentColor;
+  clip-path: polygon(0 30%,40% 30%,100% 0,100% 100%,40% 70%,0 70%);
+}
+
+.media-sound::after {
+  content: "";
+  grid-area: 1 / 1;
+  width: 5px;
+  height: 10px;
+  margin-left: 11px;
+  border: solid currentColor;
+  border-width: 0 2px 0 0;
+  border-radius: 0 50% 50% 0;
+}
+
+.media-sound[data-muted]::after {
+  width: 2px;
+  height: 20px;
+  margin-left: 0;
+  border: 0;
+  border-radius: 1px;
+  background: currentColor;
+  transform: rotate(-45deg);
 }
 
 @media (max-width:720px) {
@@ -399,7 +463,7 @@ body.engineering-option-a {
   object-position: center center;
 }
 
-.project-body > h2 {
+.project-card > h2 {
   font-family: Inter,"Segoe UI",Arial,sans-serif;
   font-size: clamp(36px,4.5vw,52px);
   font-weight: 300;
@@ -408,15 +472,12 @@ body.engineering-option-a {
   margin: 0 0 8px;
 }
 
-.project-body > .lead {
+.project-card > .lead {
+  color: #58626a;
   font-family: Inter,"Segoe UI",Arial,sans-serif;
   font-size: clamp(18px,1.9vw,22px);
   font-weight: 300;
   line-height: 1.5;
-  margin: 0 0 18px;
-}
-
-.project-title-divider {
   margin: 0 0 18px;
 }
 
@@ -486,4 +547,126 @@ body.engineering-option-a .project-media.media-r54-ubertato > img {
   transform: none !important;
   object-fit: cover !important;
   object-position: 58% 50% !important;
+}
+
+/* The project pages on the main page, where js/bookmarks.js runs: the text in a card on the left that
+   stays in view, and every photo on the right. The card is white on light gray, as in Scribe and
+   Photo-Mapper, with square corners. */
+.has-open-project .bookmark-projects {
+  padding-top: 12px;
+  background: #eceef1;
+  /* The gray runs to both sides of the window. */
+  box-shadow: 0 0 0 100vmax #eceef1;
+  clip-path: inset(0 -100vmax);
+}
+
+.has-bookmarks .bookmark-projects :is(.project, .project-body) {
+  margin-bottom: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+.has-bookmarks .project-card {
+  box-sizing: border-box;
+  padding: 24px;
+  color: #1f2328;
+  background: #fff;
+}
+
+.has-bookmarks .project-card > h2 {
+  margin: 0;
+  font-size: 32px;
+  letter-spacing: -.02em;
+  line-height: 1.14;
+}
+
+.has-bookmarks .project-card > .lead {
+  margin: 6px 0 0;
+  font-size: 17px;
+  color: #4e5560;
+}
+
+.has-bookmarks .project-card > .project-prose {
+  margin-top: 14px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: inherit;
+}
+
+/* A later text has a card of its own, without a heading. */
+.has-bookmarks .project-part + .project-part > .project-card > :first-child {
+  margin-top: 0;
+}
+
+.has-bookmarks .project-prose > :last-child {
+  margin-bottom: 0;
+}
+
+.has-bookmarks .project-gallery,
+.has-bookmarks .project-part + .project-part {
+  margin-top: 0;
+}
+
+@media (min-width: 1131px) and (min-height: 501px) {
+  .has-bookmarks .bookmark-projects .project-body {
+    display: grid;
+    grid-template-columns: 372px minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+    width: var(--row-width);
+    margin-left: calc(50% - var(--row-width) / 2);
+    padding-bottom: 48px;
+  }
+
+  /* The two columns of the page again, for one text and its photos. */
+  .has-bookmarks .project-part {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: inherit;
+    gap: 12px;
+    align-items: start;
+  }
+
+  /* Under the bar, or as far up as it takes to show the last line of a card that is taller. */
+  .has-bookmarks .project-card {
+    position: sticky;
+    top: min(var(--bar-height) + 16px, 100vh - var(--card-height, 0px) - 16px);
+  }
+
+  /* With nothing to read, the title is a strip on top and the photos get the whole width. */
+  .has-bookmarks .bookmark-projects .project-body:not(:has(.project-prose, .project-facts)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .has-bookmarks .project-body:not(:has(.project-prose, .project-facts)) > .project-card {
+    position: static;
+    display: flex;
+    gap: 16px;
+    align-items: baseline;
+  }
+}
+
+/* Phones and tablets: the first photo, then the card, then the other photos. */
+@media (max-width: 1130px), (max-height: 500px) {
+  .has-bookmarks .bookmark-projects .project-body {
+    padding-bottom: 20px;
+  }
+
+  .has-bookmarks .project-card {
+    margin-bottom: 8px;
+    padding: 16px;
+  }
+
+  .has-bookmarks .project-part + .project-part {
+    margin-top: 8px;
+  }
+
+  .has-bookmarks .project-card > h2 {
+    font-size: 28px;
+  }
+
+  .has-bookmarks .project-card > .project-prose {
+    font-size: 16px;
+  }
 }

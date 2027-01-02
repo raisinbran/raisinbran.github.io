@@ -11,8 +11,9 @@ import { resolveSiteImage } from "../storage/images";
 import { loadPortfolio } from "../storage/portfolio";
 import { deletePhoto, renamePhoto } from "../storage/manage";
 import { addPhoto } from "../storage/add";
-import { importMedia, MEDIA_EXTENSIONS } from "../storage/media";
+import { importMedia, isClip, MEDIA_EXTENSIONS } from "../storage/media";
 import { photoSrc } from "../../shared/library";
+import type { Clips } from "../video/clips";
 import { MIN_CONFIDENCE } from "./autolevel";
 import { cancelJob, runJob } from "./jobs";
 import type { Job, Rendered } from "./render";
@@ -115,6 +116,7 @@ export function previewResponse(url: URL): Response {
 export function photoHandlers(
   window: () => BrowserWindow | null,
   folder: () => string,
+  clips: Clips,
 ): PhotoMethods {
   return {
     async "photos.import"() {
@@ -141,22 +143,25 @@ export function photoHandlers(
       const settings = readSettings();
       const siteFolder = folder();
       try {
+        const images = choice.filePaths.filter((file) => !isClip(file));
         // Images get the photo rules: upright, at most 800 px, WebP, the rights and the mark.
-        return ok(
-          await importMedia(siteFolder, section, ownerId, choice.filePaths, async (file) => {
-            const image = await runJob({
-              kind: "render",
-              file,
-              recipe: DEFAULT_RECIPE,
-              format: "webp",
-              settings,
-              fontFile: FONT_FILE,
-              siteFolder,
-            });
-            if (!image) throw new Error("Cancelled");
-            return image.bytes;
-          }),
-        );
+        const media = await importMedia(siteFolder, section, ownerId, images, async (file) => {
+          const image = await runJob({
+            kind: "render",
+            file,
+            recipe: DEFAULT_RECIPE,
+            format: "webp",
+            settings,
+            fontFile: FONT_FILE,
+            siteFolder,
+          });
+          if (!image) throw new Error("Cancelled");
+          return image.bytes;
+        });
+        // An earlier import whose window went away without an answer.
+        await clips.clear();
+        const videos = choice.filePaths.filter(isClip);
+        return ok({ media, clips: videos.map((file) => clips.add(file, ownerId)) });
       } catch (error) {
         return failure("invalid", error instanceof Error ? error.message : String(error));
       }
