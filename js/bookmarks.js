@@ -347,12 +347,14 @@ function sizeTitles(narrowest) {
   }
   for (const isLong of [false, true]) {
     const alike = titles.filter(title => title.isLong === isLong);
-    const size = Math.min(isLong ? 13 : 16, ...alike.filter(title => !title.isSlim).map(title => title.fits));
+    // In tenths of a pixel, since a width can come out a little different when it is measured again.
+    const sizeOf = some => Math.floor(Math.min(isLong ? 13 : 16, ...some.map(title => title.fits)) * 10) / 10;
+    const size = sizeOf(alike.filter(title => !title.isSlim));
     if (!isLong) for (const list of [row, strip]) list.style.setProperty("--short-size", size + "px");
-    for (const { at, fits } of alike) for (const list of [row, strip]) {
-      const unit = unitsOf(list)[at];
-      unit.style.setProperty(isLong ? "--long-size" : "--short-size", Math.min(size, fits) + "px");
-      unit.style.setProperty("--title-width", narrowest[at] + "px");
+    for (const title of alike) for (const list of [row, strip]) {
+      const unit = unitsOf(list)[title.at];
+      unit.style.setProperty(isLong ? "--long-size" : "--short-size", Math.min(size, sizeOf([title])) + "px");
+      unit.style.setProperty("--title-width", narrowest[title.at] + "px");
     }
   }
 }
