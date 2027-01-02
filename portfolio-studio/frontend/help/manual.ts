@@ -44,7 +44,7 @@ export const MANUAL: ManualSection[] = [
       "- To select several, hold Ctrl or Cmd, or hold Shift for a range. Drag inside the project, or press Alt with an arrow key, to change the order.",
       "- Drag a bookmark to change the order of the projects, or to the other group. Home cards that link to it follow.",
       "- The small + beside Main or Archive makes a new project.",
-      "- Add… lists the files already in the app, with Import from computer… for new images and videos (mp4, mov or webm). Images follow the same rules as photos: upright, at most 800 px on the long side, WebP, with the watermark and rights. New items go after the selected ones, or to the end.",
+      "- Add… shows every photo and video already in the app, newest first. Search by name, description or project, or show only photos, only videos or the ones not used yet. Hover for a name and where it is used. Pick several, or double-click one. Import from computer… brings new ones in, and picks them. Imported images follow the same rules as photos: upright, at most 800 px on the long side, WebP, with the watermark and rights. New items go after the selected ones, or to the end. A video first opens the import window (mp4, mov or webm).",
       "- Add text puts a text anywhere among the photos. A text with nothing in it goes away.",
       "- Remove takes the selected items out of the project. Their files stay in the Library.",
       "Edit… opens the selected item, as a double click does. A photo or video has a caption, a credit line, a prominence and a crop mode. Square crops the item, and dragging moves it in its frame. Alt text is the same on every page that uses the file; an image without one is marked No description.",

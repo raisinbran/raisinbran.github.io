@@ -1,7 +1,7 @@
 import { Drawer } from "@mantine/core";
 import { useState } from "react";
 import type { Catalogs, PortfolioView } from "../../backend/api/api";
-import { describeSource, photoSrc, PLACE_PAGE } from "../../shared/library";
+import { describeSource, photoSrc } from "../../shared/library";
 import { useEditor } from "../app/editor";
 import { siteImage } from "../app/portfolio";
 import { RichText } from "../app/RichText";
@@ -50,6 +50,12 @@ export function DetailsDrawer(props: DetailsDrawerProps) {
     <Drawer
       opened={shown === "details" ? !!project : shown === "edit" && !!(item ?? photo)}
       onClose={onClose}
+      // The gallery over the drawer closes alone; the drawer's own handling would close both.
+      closeOnEscape={false}
+      onKeyDown={(event) => {
+        const inside = event.currentTarget.contains(event.target as Node);
+        if (event.key === "Escape" && inside) onClose();
+      }}
       position="right"
       size={700}
       title={title}
@@ -86,10 +92,9 @@ export function DetailsDrawer(props: DetailsDrawerProps) {
             }
           />
           <LibraryPicker
-            page={PLACE_PAGE[project.place]}
+            title="Replace with"
             opened={replacing}
             single
-            taken={[]}
             onClose={() => setReplacing(false)}
             onPick={([src]) =>
               props.onEditItem((current) =>

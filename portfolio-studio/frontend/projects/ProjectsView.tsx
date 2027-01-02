@@ -1,6 +1,6 @@
 // Over 400 lines: every way to move something needs the same list, selection and open project.
 import { Button, Group, Stack, Text, TextInput, Title } from "@mantine/core";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Catalogs, ClipHandle, PortfolioView } from "../../backend/api/api";
 import { CLIP_LIMITS, megabytes } from "../../shared/clips";
 import {
@@ -10,10 +10,12 @@ import {
   photographyProblem,
   photoSrc,
   PLACE_PAGE,
+  repairLibrary,
 } from "../../shared/library";
 import { editCatalogs, editInOneStep, onHistoryStep } from "../app/editor";
 import { newId } from "../app/ItemList";
 import { ToolButton } from "../app/ToolButton";
+import { addToLibrary } from "../media/gallery";
 import { LibraryPicker } from "../media/LibraryPicker";
 import { TagsWindow } from "../media/TagsWindow";
 import { movePhotos } from "../photography/arrangement";
@@ -88,7 +90,6 @@ export function ProjectsView(props: ProjectsViewProps) {
   const [joining, setJoining] = useState<Joining | null>(null);
   /** Imported videos that wait for a choice between their versions. */
   const [clips, setClips] = useState<ClipHandle[]>([]);
-  const [error, setError] = useState<string | null>(null);
   const videoBytes = useVideoBytes(current);
 
   const items = current ? contentsOf(current) : [];
@@ -131,7 +132,6 @@ export function ProjectsView(props: ProjectsViewProps) {
 
   function show(id: string) {
     setSearch("");
-    setError(null);
     onOpen(id);
   }
 
@@ -249,27 +249,45 @@ export function ProjectsView(props: ProjectsViewProps) {
   const insertAt = ordered.length ? ordered.at(-1)! + 1 : count;
 
   function add(files: Added[]) {
-    if (gallery) return setJoining({ sources: files.map(({ src }) => src), at: insertAt });
-    editInOneStep((now) =>
-      editProject(now, open, (each) =>
+    const sources = files.map(({ src }) => src);
+    if (gallery) return setJoining({ sources, at: insertAt });
+    editInOneStep((now) => {
+      const next = editProject(now, open, (each) =>
         addFiles(each, files, (src) => describeSource(now, src), insertAt),
-      ),
-    );
-    select(files.map((_, step) => insertAt + step));
+      );
+      // A file from another page joins this project's page too.
+      return { ...next, library: repairLibrary(next.library, next) };
+    });
+    select(sources.map((_, step) => insertAt + step));
   }
+
+  /** Imported videos whose sound was kept, because the Library's path does not tell. */
+  const keptSound = useRef(new Set<string>());
+  const withSound = (src: string): Added =>
+    keptSound.current.has(src) ? { src, sound: true } : fromLibrary(catalogs, src);
 
   async function importFiles() {
     const result = await window.portfolio["media.import"](PLACE_PAGE[current!.place], open);
-    if (!result.ok) return setError(result.error.message);
-    setError(null);
-    if (!result.value) return;
-    if (result.value.media.length) add(result.value.media);
-    setClips(result.value.clips);
+    if (!result.ok) throw new Error(result.error.message);
+    if (!result.value) return [];
+    const { media, clips: waiting } = result.value;
+    media.filter(({ sound }) => sound).forEach(({ src }) => keptSound.current.add(src));
+    if (media.length)
+      editCatalogs((now) =>
+        addToLibrary(
+          now,
+          media.map(({ src }) => src),
+        ),
+      );
+    if (!waiting.length) return media.map(({ src }) => src);
+    // Videos wait for a choice in their own window, so the gallery closes and the rest join now.
+    if (media.length) add(media);
+    setClips(waiting);
   }
 
   function addText() {
-    editOpen((each) => insertItems(each, [{ kind: "text", html: NEW_TEXT }], insertAt));
-    select([insertAt]);
+    editOpen((each) => insertItems(each, [{ kind: "text", html: NEW_TEXT }], count));
+    select([count]);
     setDrawer("edit");
   }
 
@@ -360,7 +378,6 @@ export function ProjectsView(props: ProjectsViewProps) {
         </ToolButton>
         <Button onClick={() => setAdding(true)}>Add…</Button>
       </Group>
-      {error && <Text c="red">{error}</Text>}
       {videoBytes > CLIP_LIMITS.projectBytes && (
         <Text size="sm" c="orange">
           Videos: {megabytes(videoBytes)} together, over{" "}
@@ -435,26 +452,33 @@ export function ProjectsView(props: ProjectsViewProps) {
         }}
       />
       <LibraryPicker
-        page={current && PLACE_PAGE[current.place]}
+        title={`Add to ${current ? current.title : "Photography"}`}
         images={gallery}
         opened={adding}
-        taken={
-          gallery
-            ? catalogs.library.items
-                .map(({ src }) => src)
-                .filter((src) => photographyProblem(catalogs, src))
-            : filesOf(items).filter((src) => src !== undefined)
-        }
+        problem={(src) => {
+          if (gallery) return photographyProblem(catalogs, src);
+          return items.some((item) => item.kind !== "text" && item.src === src)
+            ? "Already in this project"
+            : null;
+        }}
         importing={
           gallery
-            ? { label: "Open Photo Editor", onClick: onOpenPhotoEditor }
-            : { label: "Import from computer…", onClick: () => void importFiles() }
+            ? { label: "Open Photo Editor", run: onOpenPhotoEditor }
+            : { label: "Import from computer…", run: importFiles }
         }
         onClose={() => setAdding(false)}
-        onPick={(sources) => add(sources.map((src) => fromLibrary(catalogs, src)))}
+        onPick={(sources) => add(sources.map(withSound))}
       />
       {clips.length > 0 && (
-        <ClipWindow clips={clips} onUse={(media) => add([media])} onClose={() => setClips([])} />
+        <ClipWindow
+          clips={clips}
+          onUse={(media) => {
+            editCatalogs((now) => addToLibrary(now, [media.src]));
+            if (media.sound) keptSound.current.add(media.src);
+            add([media]);
+          }}
+          onClose={() => setClips([])}
+        />
       )}
       <TagsWindow sources={joining?.sources ?? []} onClose={() => setJoining(null)} onAdd={join} />
       <NewProject
