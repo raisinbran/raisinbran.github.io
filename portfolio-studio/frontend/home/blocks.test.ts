@@ -48,7 +48,7 @@ describe("linkChoices", () => {
   } as unknown as Catalogs;
   const values = (href: string) => linkChoices(catalogs, href).map((choice) => choice.value);
 
-  it("offers each page and listed project, and no unlisted one", () => {
+  it("offers each page and active project, and no inactive one", () => {
     expect(values("photography.html")).toEqual([
       "engineeringdesign.html",
       "photography.html",
@@ -58,7 +58,7 @@ describe("linkChoices", () => {
     ]);
   });
 
-  // Otherwise the box would look empty for a card whose project was unlisted or whose link was typed.
+  // Otherwise the box would look empty for a card whose project was turned off or whose link was typed.
   it("keeps a current link that is not on the list", () => {
     expect(values("engineeringdesign.html#b").at(-1)).toBe("engineeringdesign.html#b");
   });

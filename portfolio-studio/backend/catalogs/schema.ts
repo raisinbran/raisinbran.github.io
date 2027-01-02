@@ -12,7 +12,7 @@ export const Photo = z
   .object({
     file: z.string(),
     alt: description,
-    /** Shown as "Unlist", so checked means false. */
+    /** Shown as "Active". */
     visible: z.boolean(),
     displayPriority: z.enum(["low", "normal", "portraitBoost", "featured"]),
     /** Only on a photo without a gallery image; the site uses it for that photo's shape. */

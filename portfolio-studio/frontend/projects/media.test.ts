@@ -8,6 +8,10 @@ const describeFile = (src: string) => `about ${src}`;
 const bolt = newProject("collapseBolt", "Bolt", "main");
 const art = newProject("collapseArt", "Art", "archive");
 
+it("makes new projects active", () => {
+  expect([bolt.visible, art.visible]).toEqual([true, true]);
+});
+
 describe("addMedia", () => {
   it("gives a project without a cover its first image, skipping videos", () => {
     const added = addMedia(bolt, files("a.mp4", "b.webp"), describeFile);

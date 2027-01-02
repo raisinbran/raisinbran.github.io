@@ -168,7 +168,7 @@ export function PhotographyView({ catalog, onEditImage, onPhotoSaved }: Photogra
               image: photoUrl(item),
               locked: item.locked,
               badges: [
-                ...(item.visible ? [] : [{ label: "Unlisted", color: "gray" }]),
+                ...(item.visible ? [] : [{ label: "Inactive", color: "gray" }]),
                 ...(item.locked ? [{ label: "Locked", color: "orange" }] : []),
               ],
             }))}
