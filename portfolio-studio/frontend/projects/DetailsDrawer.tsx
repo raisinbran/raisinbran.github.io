@@ -38,6 +38,8 @@ interface DetailsDrawerProps {
 export function DetailsDrawer(props: DetailsDrawerProps) {
   const { shown, project, item, photo, photoTags, onClose } = props;
   const [replacing, setReplacing] = useState(false);
+  // An undo can close the drawer under the picker, which must not open again for the next item.
+  if (replacing && shown !== "edit") setReplacing(false);
   const title =
     shown === "details"
       ? "Project details"

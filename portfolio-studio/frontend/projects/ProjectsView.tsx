@@ -111,7 +111,8 @@ export function ProjectsView(props: ProjectsViewProps) {
         );
         // The photos that wait for tags are held by their places too.
         setJoining(null);
-        if (!after.projects.projects.some((each) => each.id === open)) setDrawer(null);
+        const has = ({ projects }: Catalogs) => projects.projects.some((each) => each.id === open);
+        if (has(before) && !has(after)) setDrawer(null);
       }),
     [open],
   );

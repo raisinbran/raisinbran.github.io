@@ -41,21 +41,22 @@ export function reorder<T>(items: T[], indexes: number[], at: number): T[] {
 }
 
 /**
- * Where the item of `before` at `index` is in `after`, one undo or redo later: in its place, moved, or
- * edited in its place. Undefined when it left the list.
+ * Where the item of `before` at `index` is in `after`, one undo or redo later: moved, or in its place,
+ * edited or not. Undefined when it left the list, or when two texts read the same and either may be it.
  */
 export function follow<T>(before: T[], after: T[], index: number): number | undefined {
-  const kept = after.indexOf(before[index]);
-  if (kept >= 0) return kept;
-  // A project's first text is a new object each time, so what is left compares by its content.
-  const same = (at: number, to: number) =>
-    before[at] === after[to] || JSON.stringify(before[at]) === JSON.stringify(after[to]);
-  if (same(index, index)) return index;
-  const moved = after.findIndex((_, to) => same(index, to));
+  const moved = after.indexOf(before[index]);
   if (moved >= 0) return moved;
-  const edited =
-    before.length === after.length && before.every((_, at) => at === index || same(at, at));
-  return edited ? index : undefined;
+  // A project's first text is a new object each time, so what is left compares by its content.
+  const content = JSON.stringify(before[index]);
+  const inPlace = before.every(
+    (item, at) => at === index || JSON.stringify(item) === JSON.stringify(after[at]),
+  );
+  if (inPlace && before.length === after.length) return index;
+  const alike = (items: T[]) =>
+    items.flatMap((item, at) => (JSON.stringify(item) === content ? [at] : []));
+  const found = alike(after);
+  return found.length === 1 && alike(before).length === 1 ? found[0] : undefined;
 }
 
 /** Adds items to a project at `at`. A project without a picture gets the first added photo as its own. */

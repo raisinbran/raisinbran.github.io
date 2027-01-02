@@ -175,4 +175,12 @@ describe("follow", () => {
   ])("finds an item: $name", ({ after, index, to }) => {
     expect(follow([words, first, second, video], after, index)).toBe(to);
   });
+
+  it("does not take a text for another that reads the same", () => {
+    const same = () => text("<p>Same</p>");
+    // Undoing an edit makes the last text read like the first one.
+    expect(follow([same(), first, text("<p>Edited</p>")], [same(), first, same()], 2)).toBe(2);
+    // Undoing an added text leaves the first one, which reads the same.
+    expect(follow([same(), first, same()], [same(), first], 2)).toBeUndefined();
+  });
 });
