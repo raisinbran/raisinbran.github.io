@@ -279,8 +279,10 @@ export function ProjectsView(props: ProjectsViewProps) {
           media.map(({ src }) => src),
         ),
       );
+    if (!waiting.length) return media.map(({ src }) => src);
+    // Videos wait for a choice in their own window, so the gallery closes and the rest join now.
+    if (media.length) add(media);
     setClips(waiting);
-    return media.map(({ src }) => src);
   }
 
   function addText() {

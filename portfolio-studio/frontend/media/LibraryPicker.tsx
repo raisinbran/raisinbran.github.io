@@ -34,7 +34,7 @@ interface LibraryPickerProps {
   /** Why a file cannot be picked here, or null; it stays in view, dimmed. */
   problem?: (src: string) => string | null;
   /** Brings files that are not in the app yet. The ones it returns are picked; nothing closes the gallery. */
-  importing?: { label: string; run: () => Promise<string[]> | void };
+  importing?: { label: string; run: () => Promise<string[] | undefined> | void };
   onClose: () => void;
   onPick: (sources: string[]) => void;
 }
