@@ -22,7 +22,9 @@ const photoRows=window.PortfolioPhotoRows;
     const lead=gallery.closest("details")?.querySelector(".project-lead");
     const figures=(originals.get(gallery)||[]).filter(fig=>!(lead?.offsetWidth&&fig.hasAttribute("data-lead")));
     const width=gallery.clientWidth;
-    if(!width||!figures.length||!photoRows)return;
+    if(!width||!photoRows)return;
+    // All that is left of a gallery whose one photo is at the top on phones.
+    if(!figures.length)return gallery.replaceChildren();
     const photos=figures.map(fig=>({...sizes.get(fig),displayPriority:fig.dataset.prominence}));
     const gap=photoRows.gapFor(width);
     const rows=photoRows.plan(photos,

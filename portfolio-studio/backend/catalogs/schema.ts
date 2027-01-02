@@ -8,6 +8,15 @@ const position = z
   .regex(/^\d+(\.\d+)?% \d+(\.\d+)?%$/, "must be two percentages, such as 50% 50%");
 const description = z.string().refine((text) => text.trim() !== "", "description is required");
 
+const cropFields = {
+  cropMode: z.enum(["natural", "square"]).optional(),
+  /** The width-to-height ratio the gallery uses instead of the image's own; square sets 1. */
+  displayRatio: z.number().min(0.25).max(7).nullable().optional(),
+  position: position.optional(),
+};
+/** An extra class on the figure, styled in css/projects.css. */
+const variant = z.string().optional();
+
 export const Photo = z
   .object({
     file: z.string(),
@@ -18,6 +27,14 @@ export const Photo = z
     /** Only on a photo without a gallery image; the site uses it for that photo's shape. */
     aspectRatio: z.number().positive().optional(),
     tags: z.array(z.string()),
+    /** Kept from the project the photo came from, for a move back; never written to the site. */
+    caption: z.string().optional(),
+    credit: z.string().optional(),
+    /** How that project cropped the photo, kept for the same reason. */
+    projectCrop: z
+      .object({ ...cropFields, variant })
+      .strict()
+      .optional(),
     /** One of `photoTimes`. A photo without one belongs to the time of the photo before it. */
     time: z.string().optional(),
     /** On the photo that stands for its time: the part of it that the bookmark shows. */
@@ -92,18 +109,17 @@ const ProjectMedia = z
     alt: z.string(),
     caption: z.string(),
     credit: z.string(),
-    cropMode: z.enum(["natural", "square"]).optional(),
-    /** The width-to-height ratio the gallery uses instead of the image's own; square sets 1. */
-    displayRatio: z.number().min(0.25).max(7).nullable().optional(),
-    position: position.optional(),
+    ...cropFields,
     poster: z.string().optional(),
     /** Set on a video whose sound was kept at import. The site then adds a sound button. */
     sound: z.literal(true).optional(),
-    /** An extra class on the figure, styled in css/projects.css. */
-    variant: z.string().optional(),
+    variant,
     prominence: z.enum(["low", "normal", "portraitBoost", "featured"]).optional(),
   })
   .strict();
+
+/** A text among a project's media, as HTML. A text before all media is the project's `bodyHtml` instead. */
+const ProjectText = z.object({ kind: z.literal("text"), html: z.string() }).strict();
 
 const Project = z
   .object({
@@ -137,7 +153,7 @@ const Project = z
     /** CSS background-size of the cover, such as "145% auto". */
     coverSize: z.string().optional(),
     headerMinHeight: z.string().optional(),
-    media: z.array(ProjectMedia),
+    media: z.array(z.discriminatedUnion("kind", [ProjectMedia, ProjectText])),
     expanded: z.boolean(),
     hero: z.boolean(),
   })
