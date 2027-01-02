@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { describe, expect, it } from "vitest";
+import type { Catalogs } from "../catalogs/schema";
+import { photographyScript } from "./generate";
 
 const repositoryDir = path.resolve(import.meta.dirname, "../../..");
 const read = (file: string) => readFileSync(path.join(repositoryDir, file), "utf8");
@@ -66,7 +68,7 @@ describe("photography page", () => {
   // look different online.
   it.each([
     { name: "no filter", tags: [] },
-    { name: "Night filter", tags: ["Night"] },
+    { name: "Sky filter", tags: ["Sky"] },
   ])("shows visible photos in catalog order ($name)", async ({ tags }) => {
     const { photos } = JSON.parse(read("data/media-catalog.json")) as {
       photos: { file: string; visible: boolean; tags: string[] }[];
@@ -79,5 +81,16 @@ describe("photography page", () => {
     const shown = showGallery(tags);
 
     expect(shown).toEqual(expected);
+  });
+
+  // A photo that came from a project keeps its caption and crop there for a move back.
+  it("leaves out what a photo only keeps for its project", () => {
+    const saved = JSON.parse(read("data/media-catalog.json")) as Catalogs["photography"];
+    const { locked, ...first } = saved.photos[0];
+    const kept = { caption: "Kept", credit: "Kept", projectCrop: { position: "10% 20%" } };
+
+    expect(photographyScript({ ...saved, photos: [{ ...first, ...kept, locked: true }] })).toBe(
+      photographyScript({ ...saved, photos: [first] }),
+    );
   });
 });

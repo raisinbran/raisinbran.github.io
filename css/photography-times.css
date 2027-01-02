@@ -1,0 +1,396 @@
+/* Photography on the home page: its tags and photos, the bookmarks for the times of day, and a page
+   that js/photography-times.js turns dark from morning to night. */
+.photo-body {
+  padding-bottom: 48px;
+}
+
+.photo-gallery {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.photo-justified-row {
+  display: flex;
+}
+
+.photo-tile {
+  flex: none;
+  overflow: hidden;
+}
+
+.photo-tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Without js/bookmarks.js: a plain grid. */
+html:not(.has-bookmarks) .photo-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  align-items: center;
+  padding-top: 12px;
+}
+
+html:not(.has-bookmarks) .photo-tile img {
+  height: auto;
+}
+
+html:not(.has-bookmarks) .photo-filter-bar {
+  display: none;
+}
+
+/* The tags float a little below the bookmarks. */
+.photo-filter-bar {
+  position: sticky;
+  z-index: 900;
+  top: 8px;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 100%;
+  margin: 0 auto 20px;
+  background: var(--tags-canvas);
+  box-shadow: 0 0 0 1px var(--tags-edge), 0 3px 12px rgba(10, 18, 23, .3);
+}
+
+.photo-filter-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  /* Room for the chosen tag's brackets inside the bar. */
+  padding: 5px;
+}
+
+.photo-filter-chip {
+  padding: 9px 14px;
+  border: 0;
+  background: none;
+  color: var(--tags-ink);
+  font: 400 14px/1.15 Inter, "Segoe UI", Arial, sans-serif;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* The chosen tag has corner brackets, in the bar's own ink, a little inside its edge. */
+.photo-filter-chip[aria-pressed="true"] {
+  --arm: 8px;
+  --inset: 2px;
+  --thick: 2px;
+  font-weight: 600;
+  background:
+    linear-gradient(currentColor, currentColor) var(--inset) var(--inset) / var(--arm) var(--thick) no-repeat,
+    linear-gradient(currentColor, currentColor) var(--inset) var(--inset) / var(--thick) var(--arm) no-repeat,
+    linear-gradient(currentColor, currentColor) calc(100% - var(--inset)) var(--inset) / var(--arm) var(--thick) no-repeat,
+    linear-gradient(currentColor, currentColor) calc(100% - var(--inset)) var(--inset) / var(--thick) var(--arm) no-repeat,
+    linear-gradient(currentColor, currentColor) var(--inset) calc(100% - var(--inset)) / var(--arm) var(--thick) no-repeat,
+    linear-gradient(currentColor, currentColor) var(--inset) calc(100% - var(--inset)) / var(--thick) var(--arm) no-repeat,
+    linear-gradient(currentColor, currentColor) calc(100% - var(--inset)) calc(100% - var(--inset)) / var(--arm) var(--thick) no-repeat,
+    linear-gradient(currentColor, currentColor) calc(100% - var(--inset)) calc(100% - var(--inset)) / var(--thick) var(--arm) no-repeat;
+  color: var(--tags-ink);
+}
+
+.photo-filter-chip[aria-pressed="false"]:hover,
+.photo-filter-chip[aria-pressed="false"]:focus-visible {
+  --arm: 6px;
+  --inset: 2px;
+  --thick: 1px;
+  background:
+      linear-gradient(currentColor, currentColor) var(--inset) var(--inset) / var(--arm) var(--thick) no-repeat,
+      linear-gradient(currentColor, currentColor) var(--inset) var(--inset) / var(--thick) var(--arm) no-repeat,
+      linear-gradient(currentColor, currentColor) calc(100% - var(--inset)) var(--inset) / var(--arm) var(--thick) no-repeat,
+      linear-gradient(currentColor, currentColor) calc(100% - var(--inset)) var(--inset) / var(--thick) var(--arm) no-repeat,
+      linear-gradient(currentColor, currentColor) var(--inset) calc(100% - var(--inset)) / var(--arm) var(--thick) no-repeat,
+      linear-gradient(currentColor, currentColor) var(--inset) calc(100% - var(--inset)) / var(--thick) var(--arm) no-repeat,
+      linear-gradient(currentColor, currentColor) calc(100% - var(--inset)) calc(100% - var(--inset)) / var(--arm) var(--thick) no-repeat,
+      linear-gradient(currentColor, currentColor) calc(100% - var(--inset)) calc(100% - var(--inset)) / var(--thick) var(--arm) no-repeat;
+  outline: 0;
+  animation: breathe-tag 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo-filter-chip[aria-pressed="false"]:hover,
+  .photo-filter-chip[aria-pressed="false"]:focus-visible {
+    animation: none;
+  }
+}
+
+@keyframes breathe-tag {
+  50% {
+    --inset: 5px;
+  }
+}
+
+/* Only js/bookmarks.js shows these, while Photography is open. */
+.bookmark--group,
+.bookmarks-times {
+  display: none;
+}
+
+.has-open-photography {
+  --bar-canvas: #fff;
+  --bar-ink: #1f2a30;
+  --bar-edge: #6c7174;
+  --tags-canvas: #fff;
+  --tags-edge: #6c7174;
+  --tags-ink: #1f2a30;
+}
+
+.has-open-photography.is-night {
+  --bar-canvas: #14181b;
+  --bar-ink: #fff;
+  --bar-edge: #fff;
+  --tags-canvas: #14181b;
+  --tags-edge: rgba(255, 255, 255, .55);
+  --tags-ink: #fff;
+}
+
+/* The bar keeps the site's light color; only its night overlay fades in. */
+.has-open-photography .bookmark-bar {
+  background: #fff;
+}
+
+/* No gray band as with a project: the page itself has the color. */
+.has-open-photography .bookmark-projects.bookmark-projects {
+  background: none;
+  box-shadow: none;
+}
+
+html.has-open-photography,
+.has-open-photography body {
+  background: var(--site-canvas);
+}
+
+.has-open-photography .footer-2026.footer-2026,
+.has-open-photography .footer-2026 *,
+html.has-open-photography body .site-section-intro > h1 {
+  color: var(--page-ink);
+}
+
+.has-open-photography .footer-2026.footer-2026 {
+  border-color: color-mix(in srgb, var(--page-ink) 40%, transparent);
+  background: none;
+}
+
+.has-open-photography.is-night .footer-2026-social img {
+  filter: invert(1) brightness(2);
+}
+
+@media (min-width: 1131px) and (min-height: 501px) {
+  .photo-body {
+    width: var(--row-width);
+    margin-left: calc(50% - var(--row-width) / 2);
+  }
+
+  .photo-filter-bar {
+    top: calc(var(--bar-height) + 12px);
+  }
+
+  /* On computers Photography is its times of day, always: Day, Dusk and Dark, each a bookmark of its
+     own. The one bookmark for all of them is for phones. */
+  .has-bookmarks .bookmark--group,
+  .has-bookmarks .bookmarks > .bookmark--photography {
+    display: none;
+  }
+
+  .has-bookmarks .bookmarks-times {
+    display: flex;
+    flex: var(--g, 3) 1 0;
+    flex-direction: column;
+    min-width: 0;
+    margin-left: var(--group-gap);
+  }
+
+  .bookmarks-times-title {
+    display: none;
+  }
+
+  .bookmarks-times-row {
+    display: flex;
+    flex: 1;
+    gap: 4px;
+  }
+
+  .has-bookmarks .bookmark--time {
+    box-shadow: none;
+  }
+
+  .has-bookmarks .bookmark--time[aria-current] {
+    z-index: 1;
+  }
+
+  /* Each picture keeps the size it has in the wide bookmark of the time in view. */
+  .has-bookmarks .bookmark--time.bookmark img {
+    width: calc(var(--row-width) * .25);
+    /* Only on the way from the home page's much taller row is that more. */
+    height: max(100%, var(--open-height));
+  }
+
+  .has-bookmarks .bookmark--group.bookmark img {
+    width: calc(var(--row-width) * .12);
+    height: max(100%, var(--open-height));
+  }
+
+  /* These have one title in every state. "Golden hour" stays on one line in the narrowest row. */
+  .has-bookmarks .bookmarks .bookmark:is(.bookmark--time, .bookmark--group) .bookmark-short {
+    /* The same size as every other closed bookmark's title. */
+    font-size: var(--short-size, 15px);
+    opacity: 1;
+  }
+
+  /* "Golden hour" and "Blue hour" may take two lines in the narrow ones; no word is cut. */
+  .bookmark--time .bookmark-short {
+    overflow-wrap: normal;
+    text-align: center;
+    white-space: normal;
+  }
+
+  .has-bookmarks .bookmarks .bookmark:is(.bookmark--time, .bookmark--group) .bookmark-text,
+  .has-bookmarks .bookmarks .bookmark:is(.bookmark--time, .bookmark--group)::before {
+    opacity: 0;
+  }
+
+  .has-bookmarks:has(.bookmark--photography[aria-current]) .bookmarks:not(:hover, :has(:focus-visible)) .bookmark--time img {
+    filter: none;
+  }
+
+  /* The bar keeps the site's light color until the page is nearly black. */
+  .has-open-photography :is(.bookmarks-archive-title, .bookmarks-times-title) {
+    color: var(--bar-ink);
+  }
+
+  .bookmark-bar::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: #14181b;
+    opacity: 0;
+  }
+
+  .is-night .bookmark-bar::before {
+    opacity: 1;
+  }
+
+  .is-night .bookmark-bar {
+    box-shadow: 0 1px 0 #949ca1, 0 3px 6px rgba(10, 18, 23, .16), 0 -20px 32px 32px rgba(10, 18, 23, .34);
+  }
+
+  .has-bookmarks.is-night .bookmark-bar .bookmark:not(.bookmark--logo)::after {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .38);
+  }
+}
+
+@media (min-width: 1131px) and (min-height: 501px) and (prefers-reduced-motion: no-preference) {
+  /* The ones that leave stay in sight until they have no width. */
+  .bookmarks-animate :is(.bookmark, .bookmarks-times, .bookmarks-archive) {
+    transition: flex-grow .35s ease, margin .35s ease, box-shadow .35s ease, transform .35s ease, visibility .35s;
+  }
+
+  .bookmark-bar,
+  .bookmark-bar::before,
+  .has-bookmarks .bookmark-bar .bookmark::after,
+  .bookmarks-times-title {
+    transition: opacity .5s ease, box-shadow .5s ease, color .5s ease;
+  }
+}
+
+/* Phones and tablets: the times take the other bookmarks' place at the bottom of the screen. */
+@media (max-width: 1130px), (max-height: 500px) {
+  .photo-gallery {
+    gap: 8px;
+  }
+
+  .photo-justified-row {
+    justify-content: center;
+  }
+
+  /* Every tag is in view, as wide as it needs to be (js/photography-times.js sets each width), and
+     as tall as the tallest, so that the brackets of the chosen one always have the same size. */
+  .photo-filter-bar {
+    width: max-content;
+    max-width: 100%;
+  }
+
+  .photo-filter-chips {
+    flex-wrap: nowrap;
+    justify-content: center;
+    align-items: stretch;
+    width: auto;
+    gap: 6px;
+  }
+
+  .photo-filter-chip {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: 10px var(--tag-pad, 10px);
+    font-size: clamp(12px, 3.2vw, 14px);
+    white-space: normal;
+  }
+
+  .is-filtered .project-lead {
+    display: none;
+  }
+
+  .has-bookmarks .bookmarks:has(.bookmark--photography[aria-current]) > :is(.bookmark:not(.bookmark--group), .bookmarks-archive) {
+    display: none;
+  }
+
+  .has-bookmarks .bookmarks:has(.bookmark--photography[aria-current]) > .bookmark--group {
+    display: block;
+  }
+
+  .has-bookmarks .bookmarks:has(.bookmark--photography[aria-current]) > .bookmarks-times {
+    display: flex;
+    /* As wide as that many bookmarks, and more for the time in view. */
+    flex: calc(var(--time-count) + .6) 1 calc((var(--time-count) - 1) * 4px);
+    min-width: 0;
+    margin-inline: clamp(4px, 4vw - 8px, 8px);
+  }
+
+  .bookmarks-times-row {
+    display: flex;
+    flex: 1;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .bookmarks-times-title {
+    display: none;
+  }
+
+  .has-bookmarks .bookmark--time.bookmark img {
+    filter: none;
+  }
+
+  .has-bookmarks .bookmark--time[aria-current] {
+    z-index: 1;
+    flex-grow: 1.6;
+  }
+
+  .has-open-photography .bookmark-select {
+    background: #fff;
+  }
+
+  .has-open-photography .bookmark-select::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: #14181b;
+    opacity: 0;
+    transition: opacity .5s ease;
+  }
+
+  .has-open-photography.is-night .bookmark-select::before {
+    opacity: 1;
+  }
+
+  .has-bookmarks.is-night .bookmark-select .bookmark::after {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .38);
+  }
+}

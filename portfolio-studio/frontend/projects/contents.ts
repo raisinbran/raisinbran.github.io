@@ -1,5 +1,6 @@
-import type { Catalogs } from "../../backend/api/api";
+import type { Catalogs, ImportedMedia } from "../../backend/api/api";
 import {
+  hasKeptSound,
   isVideo,
   joinPhotography,
   leavePhotography,
@@ -39,6 +40,25 @@ export function reorder<T>(items: T[], indexes: number[], at: number): T[] {
   return left;
 }
 
+/**
+ * Where the item of `before` at `index` is in `after`, one undo or redo later: moved, or in its place,
+ * edited or not. Undefined when it left the list, or when two texts read the same and either may be it.
+ */
+export function follow<T>(before: T[], after: T[], index: number): number | undefined {
+  const moved = after.indexOf(before[index]);
+  if (moved >= 0) return moved;
+  // A project's first text is a new object each time, so what is left compares by its content.
+  const content = JSON.stringify(before[index]);
+  const inPlace = before.every(
+    (item, at) => at === index || JSON.stringify(item) === JSON.stringify(after[at]),
+  );
+  if (inPlace && before.length === after.length) return index;
+  const alike = (items: T[]) =>
+    items.flatMap((item, at) => (JSON.stringify(item) === content ? [at] : []));
+  const found = alike(after);
+  return found.length === 1 && alike(before).length === 1 ? found[0] : undefined;
+}
+
 /** Adds items to a project at `at`. A project without a picture gets the first added photo as its own. */
 export function insertItems(project: Project, items: Item[], at: number): Project {
   const added = items.reduce<{ project: Project; items: Item[] }>(
@@ -58,22 +78,30 @@ export function insertItems(project: Project, items: Item[], at: number): Projec
   return next.cover || !photo ? next : { ...next, cover: photo.src };
 }
 
+/** A file that joins a project, and whether a video keeps its sound there. */
+export type Added = Pick<ImportedMedia, "src" | "sound">;
+
+/** A file the Library has. Its sound is as another project shows it, because its path does not tell. */
+export const fromLibrary = (catalogs: Catalogs | null, src: string): Added =>
+  hasKeptSound(catalogs, src) ? { src, sound: true } : { src };
+
 /** Adds files at `at`, each with the description the Library has for it. */
 export const addFiles = (
   project: Project,
-  sources: string[],
+  files: Added[],
   describe: (src: string) => string,
   at: number,
 ): Project =>
   insertItems(
     project,
-    sources.map((src) => ({
+    files.map(({ src, sound }) => ({
       id: newMediaId(project),
       kind: isVideo(src) ? "video" : "image",
       src,
       alt: describe(src),
       caption: "",
       credit: "",
+      ...(sound ? { sound } : {}),
     })),
     at,
   );
@@ -136,9 +164,17 @@ export function toPhotographyProblem(catalogs: Catalogs, items: Item[]): string 
   return sources.map((src) => photographyProblem(catalogs, src)).find(Boolean) ?? null;
 }
 
+/** The crop that an item has in its project, as Photography keeps it. */
+function cropOf({ cropMode, displayRatio, position, variant }: Media): Pick<Photo, "projectCrop"> {
+  const set = Object.entries({ cropMode, displayRatio, position, variant }).filter(
+    ([, value]) => value !== undefined,
+  );
+  return set.length ? { projectCrop: Object.fromEntries(set) } : {};
+}
+
 /**
- * Moves photos from a project to the end of Photography. Photography shows no captions or credits, so
- * the photo keeps them for a move back.
+ * Moves photos from a project to the end of Photography. Photography shows no captions, credits or
+ * project crops, so the photo keeps them for a move back.
  */
 export function moveToPhotography(
   catalogs: Catalogs,
@@ -165,6 +201,7 @@ export function moveToPhotography(
                 displayPriority: item.prominence ?? "normal",
                 ...(item.caption ? { caption: item.caption } : {}),
                 ...(item.credit ? { credit: item.credit } : {}),
+                ...cropOf(item),
               },
         ),
       },
@@ -183,6 +220,7 @@ const itemOf = (photo: Photo): Media => ({
   alt: photo.alt,
   caption: photo.caption ?? "",
   credit: photo.credit ?? "",
+  ...photo.projectCrop,
   ...(photo.displayPriority === "normal" ? {} : { prominence: photo.displayPriority }),
 });
 

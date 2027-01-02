@@ -1,5 +1,5 @@
 import { Button, Group, Modal, MultiSelect, Stack, Text } from "@mantine/core";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useEditor } from "../app/editor";
 import type { Measured } from "../projects/contents";
 
@@ -15,11 +15,16 @@ export function TagsWindow({ sources, onClose, onAdd }: TagsWindowProps) {
   const known = useEditor((state) => state.catalogs?.photography.photoTags ?? []);
   const [tags, setTags] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  // Counts the windows that closed, so that an Add still measuring then does nothing.
+  const closed = useRef(0);
+  useEffect(() => () => void closed.current++, [sources]);
 
   async function add() {
+    const opened = closed.current;
     const measured: Measured = {};
     for (const src of sources) {
       const result = await window.portfolio["photos.measure"](src);
+      if (closed.current !== opened) return;
       if (!result.ok) return setError(result.error.message);
       measured[src] = result.value;
     }

@@ -1,7 +1,8 @@
 // Over 400 lines: every way to move something needs the same list, selection and open project.
 import { Button, Group, Stack, Text, TextInput, Title } from "@mantine/core";
-import { useEffect, useState } from "react";
-import type { Catalogs, PortfolioView } from "../../backend/api/api";
+import { useEffect, useRef, useState } from "react";
+import type { Catalogs, ClipHandle, PortfolioView } from "../../backend/api/api";
+import { CLIP_LIMITS, megabytes } from "../../shared/clips";
 import {
   describeSource,
   joinPhotography,
@@ -11,19 +12,21 @@ import {
   PLACE_PAGE,
   repairLibrary,
 } from "../../shared/library";
-import { editCatalogs, editInOneStep, useEditor } from "../app/editor";
+import { editCatalogs, editInOneStep, onHistoryStep } from "../app/editor";
 import { newId } from "../app/ItemList";
 import { ToolButton } from "../app/ToolButton";
-import { call } from "../app/portfolio";
 import { addToLibrary } from "../media/gallery";
 import { LibraryPicker } from "../media/LibraryPicker";
 import { TagsWindow } from "../media/TagsWindow";
 import { movePhotos } from "../photography/arrangement";
 import { ArrangementMenu } from "../photography/ArrangementMenu";
+import { ClipWindow } from "./ClipWindow";
 import {
   addFiles,
   contentsOf,
   editProject,
+  follow,
+  fromLibrary,
   insertItems,
   landing,
   moveContents,
@@ -32,6 +35,7 @@ import {
   removeContents,
   toPhotographyProblem,
   withContents,
+  type Added,
   type Measured,
 } from "./contents";
 import { ContentsGrid, photoTile, tileOf } from "./ContentsGrid";
@@ -84,19 +88,37 @@ export function ProjectsView(props: ProjectsViewProps) {
   const [adding, setAdding] = useState(false);
   const [naming, setNaming] = useState<Place | null>(null);
   const [joining, setJoining] = useState<Joining | null>(null);
+  /** Imported videos that wait for a choice between their versions. */
+  const [clips, setClips] = useState<ClipHandle[]>([]);
+  const videoBytes = useVideoBytes(current);
 
   const items = current ? contentsOf(current) : [];
   const count = current ? items.length : photos.length;
   // Undo can shorten the list under the selection.
   const selected = selection?.in === open ? selection.indexes.filter((index) => index < count) : [];
   const select = (indexes: number[], id = open) => setSelection({ in: id, indexes });
-  // Undoing a move leaves other items at the selected places. An open drawer keeps its item.
-  useEffect(() => {
-    if (drawer) return;
-    return useEditor.temporal.subscribe((now, before) => {
-      if (now.futureStates.length > before.futureStates.length) setSelection(undefined);
-    });
-  }, [drawer]);
+  // Undo and redo change which items are at the selected places, so the selection follows its items.
+  useEffect(
+    () =>
+      onHistoryStep((before, after) => {
+        setSelection(
+          (now) =>
+            now && {
+              ...now,
+              indexes: now.indexes.flatMap(
+                (index) => follow(listOf(before, now.in), listOf(after, now.in), index) ?? [],
+              ),
+            },
+        );
+        // The photos that wait for tags are held by their places too.
+        setJoining(null);
+        const has = ({ projects }: Catalogs) => projects.projects.some((each) => each.id === open);
+        if (has(before) && !has(after)) setDrawer(null);
+      }),
+    [open],
+  );
+  // Without its item the editor is closed, and must not open again at the next selection.
+  if (drawer === "edit" && !selected.length) setDrawer(null);
   const ordered = selected.toSorted((a, b) => a - b);
 
   const query = gallery ? search.trim().toLowerCase() : "";
@@ -223,23 +245,42 @@ export function ProjectsView(props: ProjectsViewProps) {
   const editOpen = (change: (project: Project) => Project) =>
     editCatalogs((now) => editProject(now, open, change));
 
-  function add(sources: string[]) {
-    if (gallery) return setJoining({ sources, at: count });
+  /** New items go after the selected ones, or to the end. */
+  const insertAt = ordered.length ? ordered.at(-1)! + 1 : count;
+
+  function add(files: Added[]) {
+    const sources = files.map(({ src }) => src);
+    if (gallery) return setJoining({ sources, at: insertAt });
     editInOneStep((now) => {
       const next = editProject(now, open, (each) =>
-        addFiles(each, sources, (src) => describeSource(now, src), count),
+        addFiles(each, files, (src) => describeSource(now, src), insertAt),
       );
       // A file from another page joins this project's page too.
       return { ...next, library: repairLibrary(next.library, next) };
     });
-    select(sources.map((_, step) => count + step));
+    select(sources.map((_, step) => insertAt + step));
   }
 
+  /** Imported videos whose sound was kept, because the Library's path does not tell. */
+  const keptSound = useRef(new Set<string>());
+  const withSound = (src: string): Added =>
+    keptSound.current.has(src) ? { src, sound: true } : fromLibrary(catalogs, src);
+
   async function importFiles() {
-    const imported = await call(window.portfolio["media.import"](PLACE_PAGE[current!.place], open));
-    const sources = (imported ?? []).map((item) => item.src);
-    if (sources.length) editCatalogs((now) => addToLibrary(now, sources));
-    return sources;
+    const result = await window.portfolio["media.import"](PLACE_PAGE[current!.place], open);
+    if (!result.ok) throw new Error(result.error.message);
+    if (!result.value) return [];
+    const { media, clips: waiting } = result.value;
+    media.filter(({ sound }) => sound).forEach(({ src }) => keptSound.current.add(src));
+    if (media.length)
+      editCatalogs((now) =>
+        addToLibrary(
+          now,
+          media.map(({ src }) => src),
+        ),
+      );
+    setClips(waiting);
+    return media.map(({ src }) => src);
   }
 
   function addText() {
@@ -335,6 +376,12 @@ export function ProjectsView(props: ProjectsViewProps) {
         </ToolButton>
         <Button onClick={() => setAdding(true)}>Add…</Button>
       </Group>
+      {videoBytes > CLIP_LIMITS.projectBytes && (
+        <Text size="sm" c="orange">
+          Videos: {megabytes(videoBytes)} together, over{" "}
+          {megabytes(CLIP_LIMITS.projectBytes).replace(".0", "")}
+        </Text>
+      )}
       <ContentsGrid
         label={current ? current.title : "Photography"}
         tiles={tiles}
@@ -418,8 +465,19 @@ export function ProjectsView(props: ProjectsViewProps) {
             : { label: "Import from computer…", run: importFiles }
         }
         onClose={() => setAdding(false)}
-        onPick={add}
+        onPick={(sources) => add(sources.map(withSound))}
       />
+      {clips.length > 0 && (
+        <ClipWindow
+          clips={clips}
+          onUse={(media) => {
+            editCatalogs((now) => addToLibrary(now, [media.src]));
+            if (media.sound) keptSound.current.add(media.src);
+            add([media]);
+          }}
+          onClose={() => setClips([])}
+        />
+      )}
       <TagsWindow sources={joining?.sources ?? []} onClose={() => setJoining(null)} onAdd={join} />
       <NewProject
         place={naming}
@@ -444,6 +502,14 @@ export function ProjectsView(props: ProjectsViewProps) {
 }
 
 type Photos = Catalogs["photography"]["photos"];
+
+/** What the project `id` holds, or Photography. */
+function listOf(catalogs: Catalogs, id: string): (Item | Photos[number])[] {
+  if (id === PHOTOGRAPHY) return catalogs.photography.photos;
+  const project = catalogs.projects.projects.find((each) => each.id === id);
+  return project ? contentsOf(project) : [];
+}
+
 const editPhotos = (now: Catalogs, change: (photos: Photos) => Photos): Catalogs => ({
   ...now,
   photography: { ...now.photography, photos: change(now.photography.photos) },
@@ -451,3 +517,22 @@ const editPhotos = (now: Catalogs, change: (photos: Photos) => Photos): Catalogs
 
 const isBlank = (item?: Item) =>
   item?.kind === "text" && !item.html.replace(/<[^>]*>|&nbsp;/g, "").trim();
+
+/** What the open project's videos take on disk together, 0 until measured. */
+function useVideoBytes(project?: Project): number {
+  const [bytes, setBytes] = useState(0);
+  const sources = (project?.media ?? []).flatMap((item) =>
+    item.kind === "video" ? [item.src] : [],
+  );
+  const key = JSON.stringify(sources);
+  useEffect(() => {
+    let stopped = false;
+    void window.portfolio["media.videoBytes"](JSON.parse(key) as string[]).then((result) => {
+      if (!stopped && result.ok) setBytes(result.value);
+    });
+    return () => {
+      stopped = true;
+    };
+  }, [key]);
+  return bytes;
+}

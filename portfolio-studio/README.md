@@ -4,7 +4,7 @@ The desktop editor for the portfolio website in the parent folder. Version 1.0.0
 
 ## Build the installer yourself
 
-An installer can only be built on the kind of computer it is for: build the macOS installer on a Mac and the Windows installer on a Windows PC. (A Linux `.deb` can be built on Linux only; GitHub can build all three, see the end.)
+An installer can only be built on the kind of computer it is for: build the macOS installer on a Mac and the Windows installer on a Windows PC. (A Linux `.deb` can be built on Linux only.)
 
 ### One-time setup
 
@@ -46,6 +46,6 @@ Double-click `Launch.command` (macOS) or `Launch.bat` (Windows). The first run i
 
 Run `npm ci` again and then `npm run make`. If it still stops, copy the last 20 lines of the output and send them to whoever maintains the app.
 
-### Letting GitHub build all three
+### Installers from GitHub
 
-On GitHub, open **Actions**, choose **Portfolio Studio release**, then **Run workflow**. When it finishes, the three installers are on the run's page under **Artifacts** (kept for 90 days). Pushing a tag such as `v1.0.0` instead also creates a Release page with the files attached.
+GitHub checks that all three installers build, but offers none for download for now; [the video step note](docs/261225_video-step.md) says why.

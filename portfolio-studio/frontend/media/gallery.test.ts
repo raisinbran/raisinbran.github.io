@@ -7,7 +7,7 @@ import { addToLibrary, filesToPick, usedIn } from "./gallery";
 
 const peeler = addFiles(
   newProject("peeler", "Peeler", "main"),
-  ["images/a/clamp.webp", "video/spin.mp4"],
+  [{ src: "images/a/clamp.webp" }, { src: "video/spin.mp4" }],
   (src) => (src.includes("clamp") ? "Wooden clamp" : ""),
   0,
 );

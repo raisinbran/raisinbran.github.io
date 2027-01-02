@@ -41,11 +41,19 @@ export interface PortfolioApi {
   "photos.saveDraft"(sourceId: string, recipe: Recipe): R<null>;
   "photos.discardDraft"(sourceId: string): R<null>;
   /**
-   * Asks for images (and, for Engineering, videos), puts them under the site and returns their
-   * catalog paths, or null when the owner cancels. Images follow the photo rules; the catalog
-   * itself changes only on Save.
+   * Asks for images and videos, or returns null when the owner cancels. Images follow the photo
+   * rules and are under the site on return; each video waits in `clips` for the owner's choice.
+   * The catalog itself changes only on Save.
    */
-  "media.import"(section: MediaSection, ownerId: string): R<ImportedMedia[] | null>;
+  "media.import"(section: MediaSection, ownerId: string): R<ImportedFiles | null>;
+  /** The size on disk of these videos of the site together. */
+  "media.videoBytes"(sources: string[]): R<number>;
+  /** How far the smaller version of a chosen video is. The window asks repeatedly. */
+  "clips.status"(clipId: string): R<ClipStatus>;
+  /** Copies one version into the website folder and forgets the clip. */
+  "clips.use"(clipId: string, version: ClipVersion, keepSound: boolean): R<ImportedMedia>;
+  /** Stops the work on a clip and deletes what was made. The chosen file stays. */
+  "clips.cancel"(clipId: string): R<null>;
   /** Opens the saved page in the default browser. */
   "site.open"(page: SitePage): R<null>;
   /** The home page these unsaved catalogs would make, written nowhere. */
@@ -65,7 +73,58 @@ export interface ImportedMedia {
   kind: "image" | "video";
   /** Relative to the website folder. */
   src: string;
+  /** Only for a video whose sound the owner kept. */
+  sound?: true;
 }
+
+export interface ImportedFiles {
+  media: ImportedMedia[];
+  clips: ClipHandle[];
+}
+
+/** A video the backend has registered. The UI never sees its path. */
+export interface ClipHandle {
+  /** Its versions play at `portfolio://clip/<id>/<original or smaller>[-sound]`. */
+  id: string;
+  name: string;
+}
+
+export type ClipVersion = "original" | "smaller";
+
+/** What a video file holds, read from the file itself. */
+export interface VideoFacts {
+  bytes: number;
+  /** In seconds; 0 when the file does not say. */
+  duration: number;
+  width: number;
+  height: number;
+  fps: number | null;
+  format: string;
+  codec: string;
+  pixelFormat: string;
+  audio: string | null;
+  hasSound: boolean;
+  /** Tags besides the picture and the sound: "place", "date", "camera" or "other". */
+  hidden: string[];
+}
+
+/** The files with the clip's sound taken out and kept; the same one when there is none. */
+export interface ClipFiles {
+  silent: VideoFacts;
+  withSound: VideoFacts;
+}
+
+export interface ClipReady {
+  state: "ready";
+  /** The file the owner picked, which is only read. */
+  chosen: VideoFacts;
+  /** Null when some browsers cannot play it; `portfolio://clip/<id>/still` then shows it. */
+  original: ClipFiles | null;
+  smaller: ClipFiles;
+}
+
+export type ClipStatus =
+  { state: "working"; progress: number } | { state: "failed"; message: string } | ClipReady;
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: ApiError };
 
@@ -190,4 +249,6 @@ export interface AppInfo {
   electron: string;
   sharp: string;
   libvips: string;
+  /** Null when the copy that ships beside the app is missing. */
+  ffmpeg: string | null;
 }

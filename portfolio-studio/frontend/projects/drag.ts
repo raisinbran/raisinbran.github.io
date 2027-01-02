@@ -138,9 +138,10 @@ export function useDrag(handlers: DragHandlers) {
       latest.current.onDrop(dragged, spot);
     };
     const key = (pressed: KeyboardEvent) => {
-      if (pressed.key !== "Escape" || !current) return;
+      if (!current) return;
+      // Other keys wait for the drop: an undo would leave other items at the dragged places.
       pressed.stopPropagation();
-      cancel();
+      if (pressed.key === "Escape") cancel();
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);

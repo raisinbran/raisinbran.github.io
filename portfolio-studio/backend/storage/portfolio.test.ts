@@ -41,6 +41,7 @@ describe("savePortfolio", () => {
       changes: {
         "data/media-catalog.json": ['"alt": "mountains"', '"alt": "snowy mountains"'],
         "js/photography-catalog.js": ['"alt": "mountains"', '"alt": "snowy mountains"'],
+        "index.html": ['0e7d9cdb990e" alt="mountains"', '0e7d9cdb990e" alt="snowy mountains"'],
       },
     },
     {
@@ -48,8 +49,8 @@ describe("savePortfolio", () => {
       edit: (catalogs: Catalogs) => (catalogs.photography.photos[0].locked = true),
       changes: {
         "data/media-catalog.json": [
-          '      ],\n      "thumbnail"',
-          '      ],\n      "locked": true,\n      "thumbnail"',
+          '"time": "Day",\n      "thumbnail"',
+          '"time": "Day",\n      "locked": true,\n      "thumbnail"',
         ],
       },
     },
@@ -63,6 +64,8 @@ describe("savePortfolio", () => {
         "index.html": [
           "photography/thumbnails/DSCF3655_crop.jpg.webp",
           "photography/thumbnails/DSCF1024_edit_crop.jpg.webp",
+          // Its place among the photos.
+          /<div class="photo-tile" data-file="DSCF3655_crop\.jpg".*\n/,
         ],
       },
     },
@@ -90,15 +93,23 @@ describe("savePortfolio", () => {
           '<span class="caption-main">Deering Library</span>',
           '<span class="caption-main">Deering Library, Evanston</span>',
         ],
+        "index.html": [
+          '<span class="caption-main">Deering Library</span>',
+          '<span class="caption-main">Deering Library, Evanston</span>',
+        ],
       },
     },
   ])("changes only the edited sections ($name)", async ({ edit, changes }) => {
     const before = hashFiles(folder);
     const expected = Object.fromEntries(
-      Object.entries(changes).map(([file, [from, to]]) => [
+      Object.entries(changes).map(([file, [from, to, without]]) => [
         file,
         // The home page names the first listed photo twice: its card and its bookmark.
-        file === "index.html" ? read(file).replaceAll(from, to) : read(file).replace(from, to),
+        file === "index.html"
+          ? read(file)
+              .replace(without ?? "", "")
+              .replaceAll(from, to)
+          : read(file).replace(from, to),
       ]),
     );
     const view = await loadPortfolio(folder);
@@ -134,6 +145,12 @@ describe("savePortfolio", () => {
     const view = await loadPortfolio(folder);
     const [first, second] = view.catalogs.projects.projects;
     const body = first.bodyHtml;
+    // The project's text as its card shows it, after the heading and the context.
+    const [, shown] = read("engineeringdesign.html").match(
+      new RegExp(
+        `id="${first.id}"[^]*?<p class="lead">[^<]*</p>([^]*?)</div><div class="project-gallery"`,
+      ),
+    )!;
     second.media.splice(1, 0, { kind: "text", html: body });
     second.media.push({ kind: "text", html: "<p>New<script>alert(1)</script></p>" });
     first.bodyHtml = "";
@@ -142,9 +159,11 @@ describe("savePortfolio", () => {
 
     const page = read("engineeringdesign.html");
     expect(page).toContain(
-      `</figure></div><div class="project-prose">${body}</div><div class="project-gallery" data-justified-gallery><figure`,
+      `</figure></div></div><div class="project-part"><div class="project-card">${shown}</div><div class="project-gallery" data-justified-gallery><figure`,
     );
-    expect(page).toContain('</figure></div><div class="project-prose"><p>New</p></div></div>');
+    expect(page).toContain(
+      '</figure></div></div><div class="project-part"><div class="project-card"><div class="project-prose"><p>New</p></div></div></div></div>',
+    );
   });
 
   // A save after a pull in GitHub Desktop must not overwrite the pulled changes.
