@@ -905,6 +905,8 @@ describe("project bookmarks on the Home page", () => {
       const row = page.locator(".bookmarks--page");
       const links = row.locator(UNITS);
       await links.nth(0).click();
+      // The row gets much shorter now. A pointer that goes to a bookmark before that can end up below
+      // the row, and then rightly widens nothing.
       await atRest(row);
       await links.nth(5).hover();
       await atRest(row);
@@ -915,9 +917,6 @@ describe("project bookmarks on the Home page", () => {
       // The widths are polled: a slow machine can start the change after the first check for rest.
       const ratio = (3 * (12 + 1 / 3 - 2)) / (12 + 1 / 3 - 6);
       await settled(async () => {
-        // The bookmarks move under a still pointer while the open one widens, and some browsers send
-        // no new hover for that, so the pointer goes to the bookmark again.
-        await links.nth(5).hover();
         const all = await read();
         return Math.round((all[0] / all[2]) * 10) / 10;
       }).toBe(Math.round(ratio * 10) / 10);
