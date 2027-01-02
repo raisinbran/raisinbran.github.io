@@ -40,7 +40,7 @@ To add a block type, change `HomeBlock` in `backend/catalogs/schema.ts`, `homeBl
 
 `frontend/projects/ProjectsView.tsx` lists every project under the page that shows it and edits the selected one; `frontend/projects/media.ts` holds the changes it makes. A project has the same fields in either place. Moving one changes `place`, repoints the Home cards that link to it and moves its files' page assignment in the Library.
 
-A project's texts, photos and videos are one list on the page. The catalog keeps a text that comes first in `bodyHtml` and any other as a `text` item in `media`, so a project without later texts has the same data and page as before. On the page, a later text is a card of its own beside the photos after it, and a text right after another one joins that card. `frontend/projects/contents.ts` joins the two and holds every move between projects and Photography. A photo in Photography keeps the `caption` and `credit` it had in its project, which the generated script leaves out.
+A project's texts, photos and videos are one list on the page. The catalog keeps a text that comes first in `bodyHtml` and any other as a `text` item in `media`, so a project without later texts has the same data and page as before. On the page, a later text is a card of its own beside the photos after it, and a text right after another one joins that card. `frontend/projects/contents.ts` joins the two and holds every move between projects and Photography. A photo in Photography keeps the `caption`, the `credit` and the crop (`projectCrop`) it had in its project, which the generated script leaves out.
 
 ## Unsaved edits and undo
 
