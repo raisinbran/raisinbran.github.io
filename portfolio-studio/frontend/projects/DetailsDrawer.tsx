@@ -7,6 +7,7 @@ import { siteImage } from "../app/portfolio";
 import { RichText } from "../app/RichText";
 import { LibraryPicker } from "../media/LibraryPicker";
 import { PhotoFields } from "../photography/PhotoFields";
+import { fromLibrary } from "./contents";
 import { MediaEditor } from "./MediaEditor";
 import { ProjectDetails } from "./ProjectDetails";
 import { replaceSource, type Item, type Place, type Project } from "./media";
@@ -92,7 +93,11 @@ export function DetailsDrawer(props: DetailsDrawerProps) {
               props.onEditItem((current) =>
                 current.kind === "text"
                   ? current
-                  : replaceSource(current, src, describeSource(useEditor.getState().catalogs, src)),
+                  : replaceSource(
+                      current,
+                      fromLibrary(useEditor.getState().catalogs, src),
+                      describeSource(useEditor.getState().catalogs, src),
+                    ),
               )
             }
           />

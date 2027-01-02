@@ -1,5 +1,6 @@
-import type { Catalogs } from "../../backend/api/api";
+import type { Catalogs, ImportedMedia } from "../../backend/api/api";
 import {
+  hasKeptSound,
   isVideo,
   joinPhotography,
   leavePhotography,
@@ -58,22 +59,30 @@ export function insertItems(project: Project, items: Item[], at: number): Projec
   return next.cover || !photo ? next : { ...next, cover: photo.src };
 }
 
+/** A file that joins a project, and whether a video keeps its sound there. */
+export type Added = Pick<ImportedMedia, "src" | "sound">;
+
+/** A file the Library has. Its sound is as another project shows it, because its path does not tell. */
+export const fromLibrary = (catalogs: Catalogs | null, src: string): Added =>
+  hasKeptSound(catalogs, src) ? { src, sound: true } : { src };
+
 /** Adds files at `at`, each with the description the Library has for it. */
 export const addFiles = (
   project: Project,
-  sources: string[],
+  files: Added[],
   describe: (src: string) => string,
   at: number,
 ): Project =>
   insertItems(
     project,
-    sources.map((src) => ({
+    files.map(({ src, sound }) => ({
       id: newMediaId(project),
       kind: isVideo(src) ? "video" : "image",
       src,
       alt: describe(src),
       caption: "",
       credit: "",
+      ...(sound ? { sound } : {}),
     })),
     at,
   );

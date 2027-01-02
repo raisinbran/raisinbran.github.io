@@ -60,18 +60,26 @@ describe("published photo management", () => {
     )!;
     const old = photoSrc(photo);
     const { home } = view.catalogs;
-    const blocks = home.blocks.map((block) => {
-      if (block.type === "image") return { ...block, src: old };
-      if (block.type !== "cards") return block;
-      const [first, ...rest] = block.entries;
-      const preview = {
-        type: "fixed" as const,
-        images: [old],
+    const preview = {
+      type: "fixed" as const,
+      images: [old],
+      position: "50% 50%",
+      crossfade: false,
+    };
+    const entry = { id: "card", title: "Card", description: "", href: "photography.html", preview };
+    const blocks = [
+      ...home.blocks,
+      {
+        id: "picture",
+        type: "image" as const,
+        src: old,
+        alt: "A photo",
+        width: 4,
+        height: 3,
         position: "50% 50%",
-        crossfade: false,
-      };
-      return { ...block, entries: [{ ...first, preview }, ...rest] };
-    });
+      },
+      { id: "cards", type: "cards" as const, entries: [entry] },
+    ];
     const saved = await savePortfolio(folder, view.revision, {
       ...view.catalogs,
       home: { ...home, blocks },

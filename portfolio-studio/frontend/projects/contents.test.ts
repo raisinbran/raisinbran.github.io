@@ -21,13 +21,13 @@ const text = (html: string) => ({ kind: "text" as const, html });
 const bolt: Project = {
   ...addFiles(
     newProject("bolt", "Bolt", "main"),
-    ["images/a/1.webp", "images/a/2.webp", "v.mp4"],
+    [{ src: "images/a/1.webp" }, { src: "images/a/2.webp" }, { src: "v.mp4", sound: true }],
     about,
     0,
   ),
   bodyHtml: "<p>Bolt</p>",
 };
-const art = addFiles(newProject("art", "Art", "archive"), ["images/b/3.webp"], about, 0);
+const art = addFiles(newProject("art", "Art", "archive"), [{ src: "images/b/3.webp" }], about, 0);
 const content = {
   photography: { schemaVersion: 1 as const, photoTags: ["Night"], photos: [] },
   projects: { schemaVersion: 1 as const, projects: [bolt, art] },

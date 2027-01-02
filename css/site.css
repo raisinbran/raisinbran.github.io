@@ -498,6 +498,13 @@ body > main {
   }
 }
 
+/* On phones the footer is the height of its buttons and little more. */
+@media (max-width:720px), (max-height:500px) {
+  .footer-2026 .footer-2026-inner {
+    padding-block: 6px;
+  }
+}
+
 main img, .photo-gallery img, .project-accordion img {
   -webkit-user-drag: none;
   user-select: none;
@@ -592,6 +599,7 @@ html body video {
 }
 
 html body .site-section-intro,
+html body .footer-2026 .footer-2026-inner,
 body .pilot-main,
 body .photo-content {
   box-sizing: border-box;
@@ -601,6 +609,11 @@ body .photo-content {
   padding-right: var(--site-shell-gutter);
   margin-left: auto;
   margin-right: auto;
+}
+
+/* The icons sit inside larger buttons: this puts the last icon itself on the page's edge. */
+html body .footer-2026 .footer-2026-links {
+  margin-right: -10px;
 }
 
 html body .site-section-intro {

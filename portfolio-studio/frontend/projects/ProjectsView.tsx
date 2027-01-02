@@ -1,7 +1,8 @@
 // Over 400 lines: every way to move something needs the same list, selection and open project.
 import { Button, Group, Stack, Text, TextInput, Title } from "@mantine/core";
 import { useEffect, useState } from "react";
-import type { Catalogs, PortfolioView } from "../../backend/api/api";
+import type { Catalogs, ClipHandle, PortfolioView } from "../../backend/api/api";
+import { CLIP_LIMITS, megabytes } from "../../shared/clips";
 import {
   describeSource,
   joinPhotography,
@@ -17,10 +18,12 @@ import { LibraryPicker } from "../media/LibraryPicker";
 import { TagsWindow } from "../media/TagsWindow";
 import { movePhotos } from "../photography/arrangement";
 import { ArrangementMenu } from "../photography/ArrangementMenu";
+import { ClipWindow } from "./ClipWindow";
 import {
   addFiles,
   contentsOf,
   editProject,
+  fromLibrary,
   insertItems,
   landing,
   moveContents,
@@ -29,6 +32,7 @@ import {
   removeContents,
   toPhotographyProblem,
   withContents,
+  type Added,
   type Measured,
 } from "./contents";
 import { ContentsGrid, photoTile, tileOf } from "./ContentsGrid";
@@ -81,7 +85,10 @@ export function ProjectsView(props: ProjectsViewProps) {
   const [adding, setAdding] = useState(false);
   const [naming, setNaming] = useState<Place | null>(null);
   const [joining, setJoining] = useState<Joining | null>(null);
+  /** Imported videos that wait for a choice between their versions. */
+  const [clips, setClips] = useState<ClipHandle[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const videoBytes = useVideoBytes(current);
 
   const items = current ? contentsOf(current) : [];
   const count = current ? items.length : photos.length;
@@ -225,21 +232,23 @@ export function ProjectsView(props: ProjectsViewProps) {
   /** New items go after the selected ones, or to the end. */
   const insertAt = ordered.length ? ordered.at(-1)! + 1 : count;
 
-  function add(sources: string[]) {
-    if (gallery) return setJoining({ sources, at: insertAt });
+  function add(files: Added[]) {
+    if (gallery) return setJoining({ sources: files.map(({ src }) => src), at: insertAt });
     editInOneStep((now) =>
       editProject(now, open, (each) =>
-        addFiles(each, sources, (src) => describeSource(now, src), insertAt),
+        addFiles(each, files, (src) => describeSource(now, src), insertAt),
       ),
     );
-    select(sources.map((_, step) => insertAt + step));
+    select(files.map((_, step) => insertAt + step));
   }
 
   async function importFiles() {
     const result = await window.portfolio["media.import"](PLACE_PAGE[current!.place], open);
     if (!result.ok) return setError(result.error.message);
     setError(null);
-    if (result.value?.length) add(result.value.map((item) => item.src));
+    if (!result.value) return;
+    if (result.value.media.length) add(result.value.media);
+    setClips(result.value.clips);
   }
 
   function addText() {
@@ -336,6 +345,12 @@ export function ProjectsView(props: ProjectsViewProps) {
         <Button onClick={() => setAdding(true)}>Add…</Button>
       </Group>
       {error && <Text c="red">{error}</Text>}
+      {videoBytes > CLIP_LIMITS.projectBytes && (
+        <Text size="sm" c="orange">
+          Videos: {megabytes(videoBytes)} together, over{" "}
+          {megabytes(CLIP_LIMITS.projectBytes).replace(".0", "")}
+        </Text>
+      )}
       <ContentsGrid
         label={current ? current.title : "Photography"}
         tiles={tiles}
@@ -420,8 +435,11 @@ export function ProjectsView(props: ProjectsViewProps) {
             : { label: "Import from computer…", onClick: () => void importFiles() }
         }
         onClose={() => setAdding(false)}
-        onPick={add}
+        onPick={(sources) => add(sources.map((src) => fromLibrary(catalogs, src)))}
       />
+      {clips.length > 0 && (
+        <ClipWindow clips={clips} onUse={(media) => add([media])} onClose={() => setClips([])} />
+      )}
       <TagsWindow sources={joining?.sources ?? []} onClose={() => setJoining(null)} onAdd={join} />
       <NewProject
         place={naming}
@@ -453,3 +471,22 @@ const editPhotos = (now: Catalogs, change: (photos: Photos) => Photos): Catalogs
 
 const isBlank = (item?: Item) =>
   item?.kind === "text" && !item.html.replace(/<[^>]*>|&nbsp;/g, "").trim();
+
+/** What the open project's videos take on disk together, 0 until measured. */
+function useVideoBytes(project?: Project): number {
+  const [bytes, setBytes] = useState(0);
+  const sources = (project?.media ?? []).flatMap((item) =>
+    item.kind === "video" ? [item.src] : [],
+  );
+  const key = JSON.stringify(sources);
+  useEffect(() => {
+    let stopped = false;
+    void window.portfolio["media.videoBytes"](JSON.parse(key) as string[]).then((result) => {
+      if (!stopped && result.ok) setBytes(result.value);
+    });
+    return () => {
+      stopped = true;
+    };
+  }, [key]);
+  return bytes;
+}

@@ -67,10 +67,12 @@ export function MediaEditor({ media, onChange, onReplace }: MediaEditorProps) {
                   { value: "video", label: "Video" },
                 ]}
                 value={media.kind}
-                // Images have no poster.
+                // Images have no poster and no sound.
                 onChange={(kind) =>
                   onChange(
-                    kind === "image" ? { kind: "image", poster: undefined } : { kind: "video" },
+                    kind === "image"
+                      ? { kind: "image", poster: undefined, sound: undefined }
+                      : { kind: "video" },
                   )
                 }
               />

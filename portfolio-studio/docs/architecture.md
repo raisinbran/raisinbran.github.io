@@ -22,7 +22,7 @@ The frontend imports `backend/api/` with `import type` only, so no backend code 
 
 The optional `data/media-library.json` records which pages (Photography, Engineering, Design, Home) each image or video is assigned to and one shared description per file; when it is absent the app derives it from the catalogs. Photography entries whose `thumbnail` is a path (`images/Photography/<file>`) are shared by path. A rename changes only the catalog name and keeps the file; Edit Image on a file another page uses writes a new file and repoints every page. New Photo Editor photos are written to `images/Photography/` for the pages chosen when adding, and Add all drafts adds every draft in turn.
 
-The three catalogs in `data/` hold the website's content. `data/projects-catalog.json` holds the projects of both project pages, each with a `place`: `main` is the Engineering page and `archive` the Design page. Every save regenerates four files from them: `js/photography-catalog.js` and the marked regions of `index.html`, `engineeringdesign.html` and `creativedesign.html`. A save skips each file whose bytes would not change, so saving without edits changes nothing. A save refuses to write when any of these files changed after the app loaded it, because saving stale data after a pull would undo the pulled work. The owner then presses Reload.
+The three catalogs in `data/` hold the website's content. `data/projects-catalog.json` holds the projects, each with a `place`: `main` projects are the bookmarks of the main page, `index.html`, and `archive` projects its "Archival Work" bookmarks. All of them open there. `engineeringdesign.html` and `creativedesign.html` send visitors to the same project on the main page, and show their own copy only where scripts are off. Every save regenerates four files from them: `js/photography-catalog.js` and the marked regions of `index.html`, `engineeringdesign.html` and `creativedesign.html`. A save skips each file whose bytes would not change, so saving without edits changes nothing. A save refuses to write when any of these files changed after the app loaded it, because saving stale data after a pull would undo the pulled work. The owner then presses Reload.
 
 Engineering project text is HTML. A save passes each body that differs from the saved catalog through sanitize-html, which keeps only the tags the rich text editor makes, so a script or event handler from the renderer never reaches the site. A text that some saved project already has counts as unedited, so moving one changes nothing in it. Unedited bodies are left alone, because sanitizing rewrites markup such as entities and inline styles, and a save without edits must change nothing. The first edit to a body therefore also tidies it: inline styles, classes and layout `div`s go, and entities such as `&rtrif;` become characters.
 
@@ -40,7 +40,7 @@ To add a block type, change `HomeBlock` in `backend/catalogs/schema.ts`, `homeBl
 
 `frontend/projects/ProjectsView.tsx` shows every project as a bookmark, with Photography between the Main and Archive ones, and below them the contents of the open one. `Shelf.tsx` is the bookmarks, `ContentsGrid.tsx` the contents, and `DetailsDrawer.tsx` the fields of a project or of one item. `drag.ts` follows the pointer itself instead of using dnd-kit like the app's lists: holding items over a bookmark opens that project, which removes the element that a dnd-kit drag needs. `frontend/projects/media.ts` holds the changes to a project. A project has the same fields in either place. Moving one changes `place`, repoints the Home cards that link to it and moves its files' page assignment in the Library.
 
-A project's texts, photos and videos are one list on the page. The catalog keeps a text that comes first in `bodyHtml` and any other as a `text` item in `media`, so a project without later texts has the same data and page as before. `frontend/projects/contents.ts` joins the two and holds every move between projects and Photography. A photo in Photography keeps the `caption` and `credit` it had in its project, which the generated script leaves out.
+A project's texts, photos and videos are one list on the page. The catalog keeps a text that comes first in `bodyHtml` and any other as a `text` item in `media`, so a project without later texts has the same data and page as before. On the page, a later text is a card of its own beside the photos after it, and a text right after another one joins that card. `frontend/projects/contents.ts` joins the two and holds every move between projects and Photography. A photo in Photography keeps the `caption` and `credit` it had in its project, which the generated script leaves out.
 
 ## Unsaved edits and undo
 
@@ -54,11 +54,17 @@ A crop is measured inside the safe rectangle: the largest rectangle with the ori
 
 Adding a photo writes its image, `data/media-catalog.json` and the photography script in one save. Add and Edit Image need saved edits, because that save checks the files against the loaded revision, as every save does.
 
+## Videos
+
+`backend/video/clips.ts` converts chosen videos one after another, in a queue of their own: image jobs replace each other, so opening a photo would stop a video. Each clip gets a folder under `clips/` in the user data folder, holding both versions with and without sound, so ticking Keep sound needs no new work. `frontend/projects/ClipWindow.tsx` asks for the progress and plays the versions by the clip's id; it never sees a path. Choosing a version copies that one file into `video/<project>/`. Choosing, Cancel and closing the app delete the clip's folder, and the app stops ffmpeg before it quits.
+
+A media item with `sound` gets `data-sound` on the page, and `js/projects.js` then adds the sound button. An item without it generates the same page as before.
+
 ## Security
 
 The renderer runs in the OS sandbox with context isolation and no Node, and the app denies navigation and new windows. The sandbox stays on everywhere, because the app edits the owner's files. On Linux, running from source needs the one-time setup in `testing.md`.
 
-The renderer sees images only through the read-only `portfolio:` protocol, which serves image files from the website's image folders and nothing else.
+The renderer sees images only through the read-only `portfolio:` protocol, which serves image files from the website's image folders, and the versions of the videos being imported, by id.
 
 ## Private data
 
