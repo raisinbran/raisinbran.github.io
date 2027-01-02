@@ -277,7 +277,7 @@
 /* With js/bookmarks.js, the row and the bar replace the project headers. */
 /* With a project open, the other pictures are grey. A pointer over the row brings their colour back. */
 @media (hover: hover) and (min-width: 1131px) and (min-height: 501px) {
-  .has-bookmarks .bookmarks:not(.bookmarks--home, :hover, :has(:focus-visible)) .bookmark:not([aria-current], .bookmark--logo) img {
+  .has-bookmarks .bookmarks:not(.bookmarks--home, .is-pointed, :has(:focus-visible)) .bookmark:not([aria-current], .bookmark--logo) img {
     filter: grayscale(1);
   }
 }
@@ -487,20 +487,51 @@
     margin-bottom: 0;
   }
 
-  /* The logo stands beside the name at home; the bookmark for it is for the pages of projects. */
+  /* The logo stands beside the name at home; the bookmark for it is for the pages of projects. It has
+     no width here, and gets it in the same time as the others theirs, so that none of them jumps. */
   .has-bookmarks .bookmarks--home .bookmark--logo {
-    display: none;
+    margin-right: 0;
+    visibility: hidden;
+  }
+
+  /* The row holds its place at the top until js/bookmarks.js has put the bar over it. A browser
+     scrolls a page before its scripts hear of it. */
+  .has-open-project .bookmark-select {
+    --row-hold: 60vh;
+    margin-bottom: calc(-1 * var(--row-hold));
+  }
+
+  .has-open-project .bookmark-select::after {
+    content: "";
+    display: block;
+    height: var(--row-hold);
+  }
+
+  .has-open-project .bookmarks--page {
+    position: sticky;
+    top: 14px;
+  }
+
+  /* Not hidden, so that a bookmark keeps the keyboard's focus. */
+  .has-bookmarks .bookmarks--page.is-covered {
+    opacity: 0;
+    pointer-events: none;
   }
 
   /* Closed bookmarks have their short titles in one size at every width. js/bookmarks.js measures
-     the size at which the longest word fits the narrowest. */
+     the size at which the longest word fits the narrowest. --title-block is the height of the title
+     with the most lines: all start at its top, closed or wide, so that none moves and no icon does. */
   .has-bookmarks .bookmark-short {
+    box-sizing: border-box;
+    min-height: calc(var(--short-pad-top) + var(--title-block, 0px) + var(--short-pad-bottom));
+    align-content: start;
+    background: linear-gradient(0deg, rgba(10, 18, 23, .8), rgba(10, 18, 23, .62) calc(100% - 39px), rgba(10, 18, 23, 0));
     font-size: var(--short-size, 15px);
   }
 
   /* A title of several words without a short one is smaller, and keeps its lines. */
   .has-bookmarks .bookmark-short.is-long {
-    grid-template-columns: calc(var(--title-width) - 8px);
+    grid-template-columns: calc(var(--title-width) - 4px);
     font-size: var(--long-size, 12px);
     line-height: 1.25;
   }
@@ -516,7 +547,8 @@
     box-sizing: border-box;
     width: calc(var(--picture-width) * var(--text-scale, 1));
     height: auto;
-    padding: 0 16px 15px;
+    min-height: calc(var(--title-block, 0px) + var(--short-pad-bottom));
+    padding: 0 16px var(--short-pad-bottom);
     clip-path: none;
     opacity: 0;
     /* The same size as a closed bookmark's title. */
@@ -533,7 +565,7 @@
     position: absolute;
     z-index: 1;
     inset: auto 0 0;
-    height: calc(var(--full-height, 80px) + 60px);
+    height: calc(var(--title-block, 40px) + 76px);
     background: linear-gradient(0deg, rgba(10, 18, 23, .85), rgba(10, 18, 23, .64) calc(100% - 64px), rgba(10, 18, 23, 0));
     opacity: 0;
   }
@@ -547,11 +579,11 @@
     opacity: 0;
   }
 
-  /* The icon sits right above the title: above a closed title's lines, or above the full title. */
+  /* The icon sits right above the title's first line. */
   .has-bookmarks .bookmark:not(.bookmark--logo) .bookmark-icon {
     position: absolute;
     z-index: 3;
-    bottom: calc(var(--short-pad-bottom) + var(--short-block, 18px) + 6px);
+    bottom: calc(var(--short-pad-bottom) + var(--title-block, 18px) + 6px);
     left: calc(50% - 11px);
     display: block;
     width: 22px;
@@ -564,10 +596,6 @@
     stroke-linejoin: round;
     filter: drop-shadow(0 0 3px rgba(10, 18, 23, .6));
   }
-
-  .has-bookmarks .bookmark:is(.is-wide, [aria-current]) .bookmark-icon {
-    bottom: calc(var(--full-height, 40px) + 6px);
-  }
 }
 
 @media (min-width: 1131px) and (min-height: 501px) and (prefers-reduced-motion: no-preference) {
@@ -577,7 +605,7 @@
 
   /* One title leaves before the other comes. */
   .bookmarks-animate .bookmark-short {
-    transition: opacity .15s ease .15s, font-size .35s ease;
+    transition: opacity .15s ease .15s;
   }
 
   .bookmarks-animate .bookmark:is(.is-wide, [aria-current]) .bookmark-short {
@@ -658,6 +686,8 @@
   position: fixed;
   z-index: 1040;
   inset-inline: 0;
+  /* js/bookmarks.js reads this one: it stays put while the height grows. */
+  min-height: var(--bar-height);
   /* The page's own white, so that nothing scrolls past in the gaps. */
   background: var(--site-canvas, #fff);
 }
@@ -674,8 +704,9 @@
 }
 
 .bookmark-bar .bookmarks {
-  /* js/bookmarks.js reads this one: it stays put while the height below grows. */
-  min-height: var(--bar-height);
+  /* --row-end is where the row's lower edge would be now, had it scrolled on: the bar starts there
+     and gets shorter with the page. Not part of the height, which has a transition. */
+  min-height: max(var(--bar-height), var(--row-end, 0px));
   height: var(--bar-height);
   margin: 0 auto;
   padding-block: 14px 16px;
@@ -712,14 +743,28 @@
    blur, so that it doesn't thin out at the sides of the window. */
 @media (min-width: 1131px) and (min-height: 501px) {
   .bookmark-bar {
+    --bar-line: #6c7174;
     box-shadow:
-      0 1px 0 #6c7174,
+      0 1px 0 var(--bar-line),
       0 3px 6px rgba(10, 18, 23, .16),
       0 -20px 32px 32px rgba(10, 18, 23, .34);
   }
 }
 
-@media (min-width: 1131px) and (min-height: 501px) {
+@media (min-width: 1131px) and (min-height: 501px) and (prefers-reduced-motion: no-preference) {
+  /* The bookmarks are in place already when the bar arrives around them; its shadow fades in. */
+  .bookmark-bar {
+    animation: bar-arrives .25s ease-out;
+  }
+}
+
+@keyframes bar-arrives {
+  from {
+    box-shadow:
+      0 1px 0 var(--bar-line),
+      0 3px 6px rgba(10, 18, 23, 0),
+      0 -20px 32px 32px rgba(10, 18, 23, 0);
+  }
 }
 
 /* The logo bookmark grows a little under the pointer. */
@@ -734,7 +779,8 @@
    project open: the open bookmark is as tall as there. A choice settles it back, so the project shows. */
 @media (min-width: 1131px) and (min-height: 501px) {
   .bookmark-bar:not(.is-settled) .bookmarks:is(:hover, :has(:focus-visible)) {
-    height: calc(var(--open-height) + 30px);
+    /* The row's own padding, and 22 px more that the bar has. */
+    height: calc(var(--open-height) + 31px);
   }
 
   .has-open-project .bookmark-bar:not(.is-settled) .bookmarks:is(:hover, :has(:focus-visible)) .bookmark:not([aria-current]) {

@@ -79,6 +79,7 @@ function follow() {
   if (!section.open || !shown.length) {
     for (const name of ["--site-canvas", "--page-ink"]) root.style.removeProperty(name);
     root.classList.remove("is-night");
+    for (const link of links) link.removeAttribute("aria-current");
     return;
   }
   const room = innerHeight - barHeight();
@@ -117,7 +118,7 @@ function goTo(at, behavior) {
   if (!first) return;
   const tags = document.getElementById("photo-filters").offsetHeight;
   const top = scrollY + first.tile.getBoundingClientRect().top
-    - (phone.matches ? 0 : parseFloat(getComputedStyle(bar.firstElementChild).minHeight)) - tags - 24;
+    - (phone.matches ? 0 : parseFloat(getComputedStyle(bar).minHeight)) - tags - 24;
   scrollTo({ top: at > 0 ? top : 0, behavior: lessMotion.matches ? "instant" : behavior });
 }
 addEventListener("click", event => {

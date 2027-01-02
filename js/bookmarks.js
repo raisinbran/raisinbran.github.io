@@ -63,6 +63,11 @@ for (const name of ["engineering", "photography", "archive"]) {
 }
 row.append(labels);
 const strip = row.cloneNode(true);
+// Its pictures are ready before it first shows.
+for (const picture of strip.querySelectorAll("img")) picture.decoding = "sync";
+const loadCopies = () => { for (const picture of strip.querySelectorAll("img")) picture.loading = "eager"; };
+if (document.readyState === "complete") loadCopies();
+else addEventListener("load", loadCopies, { once: true });
 bar.append(strip);
 row.classList.add("bookmarks--page");
 
@@ -191,9 +196,20 @@ const cardSizes = new ResizeObserver(changes => {
   for (const { target } of changes) target.style.setProperty("--card-height", target.offsetHeight + "px");
 });
 for (const card of mount.querySelectorAll(".project-card")) cardSizes.observe(card);
-// After a choice the bar keeps its resting height until the pointer or focus comes back to it.
+// After a choice the bar keeps its resting height until the pointer or focus comes back to it. One that
+// arrives under a still pointer, as the page scrolls, keeps it until that pointer moves.
+let scrolledAt = 0, arrivedByScroll = false;
+function settle(byScroll) {
+  arrivedByScroll = byScroll;
+  bar.classList.add("is-settled");
+}
 for (const type of ["pointerleave", "focusout"])
   bar.addEventListener(type, () => bar.classList.remove("is-settled"));
+bar.addEventListener("pointermove", event => {
+  // A hand on a wheel is never quite still.
+  if (arrivedByScroll && event.pointerType === "mouse" && performance.now() - scrolledAt > 200)
+    bar.classList.remove("is-settled");
+});
 
 let openId = "";
 // An id with no project, such as "", is the home state: nothing open and a much taller row.
@@ -201,14 +217,16 @@ function select(id) {
   const project = here(id);
   const wasOpen = !!openId;
   openId = project ? id : "";
-  widen(null);
   for (const other of mount.querySelectorAll("details.project")) other.open = other === project;
   row.classList.toggle("bookmarks--home", !project);
   document.documentElement.classList.toggle("has-open-project", !!project);
   for (const link of [...row.querySelectorAll("a"), ...strip.querySelectorAll("a")]) {
     if (idOf(link) === id && link.matches(OWN)) link.setAttribute("aria-current", "true");
-    else if (!link.matches(".bookmark--time")) link.removeAttribute("aria-current");
+    // js/photography-times.js marks the time of day in view, while Photography is open.
+    else if (!link.matches(".bookmark--time") || !project?.matches("#photography"))
+      link.removeAttribute("aria-current");
   }
+  widen(null);
   const at = items.findIndex(item => project && item.id === id);
   if (at >= 0) show(at);
   if (wasOpen !== !!project) fit();
@@ -219,18 +237,29 @@ const navHeight = () => {
   const nav = document.querySelector(".site-nav-2026");
   return nav && getComputedStyle(nav).position === "sticky" ? nav.offsetHeight : 0;
 };
-// Without the growth under the pointer, which covers the page only for a moment.
-const restingHeight = () =>
-  bar.offsetHeight - strip.offsetHeight + parseFloat(getComputedStyle(strip).minHeight);
+const pixels = (element, name) => parseFloat(getComputedStyle(element)[name]);
+// The copy takes over while the row stands exactly where the copy's bookmarks would be, in the same
+// size, so nothing moves. From there its lower edge goes on up with the page to its resting height.
+// Until this has run for a scrolled page, css/home.css holds the row itself in that place.
 function update() {
-  bar.style.top = navHeight() + "px";
-  strip.style.width = row.offsetWidth + "px";
-  // The copy takes over once the row's lower edge reaches where the copy's would be.
-  bar.hidden = false;
-  bar.hidden = phone.matches || row.getBoundingClientRect().bottom > navHeight() + bar.offsetHeight;
+  const top = navHeight();
+  bar.style.top = top + "px";
+  strip.style.width = row.getBoundingClientRect().width + "px";
+  const start = chooser.getBoundingClientRect().top - top;
+  const end = start + row.offsetHeight - pixels(row, "paddingBottom") + pixels(strip, "paddingBottom");
+  const rest = pixels(bar, "minHeight");
+  const isOver = !phone.matches
+    && (openId ? start < pixels(strip, "paddingTop") - pixels(row, "paddingTop") : end <= rest);
+  bar.style.setProperty("--row-end", end + "px");
+  row.classList.toggle("is-covered", isOver);
+  if (bar.hidden === isOver) {
+    if (isOver) settle(true);
+    bar.hidden = !isOver;
+    // Hidden, it had no sizes to place the names by.
+    if (isOver) placeLabels(strip);
+  }
   // Keeps a focused or linked element from landing behind the two bars or in the shadow's dark edge.
-  document.documentElement.style.scrollPaddingTop =
-    navHeight() + (bar.hidden ? 0 : restingHeight()) + 16 + "px";
+  document.documentElement.style.scrollPaddingTop = top + (isOver ? rest : 0) + 16 + "px";
 }
 // Measures how wide each bookmark gets, and sizes its picture once for its largest frame: wide, in
 // the tall row at home.
@@ -239,10 +268,10 @@ function sizePictures() {
   const copies = [...strip.querySelectorAll(OWN)];
   const home = isHome();
   const wide = unitsOf(row).find(link => link.classList.contains("is-wide"));
-  const open = rowLinks.find(link => link.hasAttribute("aria-current"));
+  const open = [...row.querySelectorAll("a[aria-current]")];
   const animated = document.documentElement.classList.contains("bookmarks-animate");
   document.documentElement.classList.remove("bookmarks-animate");
-  open?.removeAttribute("aria-current");
+  for (const link of open) link.removeAttribute("aria-current");
   row.classList.add("bookmarks--home");
   widen(null);
   const set = (at, name, value) => {
@@ -250,88 +279,82 @@ function sizePictures() {
   };
   // On a project's page the logo bookmark takes one share of the row, and a wide bookmark less of it
   // than at home, where the pictures were measured: the full titles are laid out for that.
-  const shares = unitsOf(row).reduce((sum, unit) => sum + (unit.closest(".bookmarks-archive") ? 2 / 3 : 1), 0);
+  const shares = unitsOf(row).reduce((sum, unit) => sum + shareOf(unit), 0);
   for (const list of [row, strip]) list.style.setProperty("--text-scale", shares / (shares + 1));
-  const least = originals.map(() => Infinity);
   originals.forEach((link, at) => {
     widen(link);
     set(at, "--picture-width", link.offsetWidth);
     set(at, "--picture-height", link.offsetHeight);
-    set(at, "--full-height", link.querySelector(".bookmark-text")?.offsetHeight ?? 0);
-    originals.forEach((other, index) => {
-      if (other.offsetWidth) least[index] = Math.min(least[index], other.offsetWidth);
-    });
   });
-  least.forEach((width, at) => { if (Number.isFinite(width)) set(at, "--title-width", width); });
-  // How narrow each bookmark gets, with one wide bookmark and with two, for the titles.
+  // How narrow each bookmark ever gets: on a project's page, with one wide bookmark or with two.
+  row.classList.remove("bookmarks--home");
   const units = unitsOf(row);
-  const narrowest = [units.map(() => Infinity), units.map(() => Infinity)];
+  const narrowest = units.map(() => Infinity);
   units.forEach((link, at) => {
-    const partner = units[(at + Math.floor(units.length / 2)) % units.length];
-    [undefined, partner].forEach((extra, kind) => {
+    for (const extra of [undefined, units[(at + Math.floor(units.length / 2)) % units.length]]) {
       widen(link, extra);
       units.forEach((other, index) => {
-        if (other !== link && other !== extra && other.offsetWidth)
-          narrowest[kind][index] = Math.min(narrowest[kind][index], other.offsetWidth);
+        const { width } = other.getBoundingClientRect();
+        if (width) narrowest[index] = Math.min(narrowest[index], width);
       });
-    });
+    }
   });
   sizeTitles(narrowest);
-  // The icons stand above the titles, which are now set in their final size.
-  originals.forEach((link, at) => {
-    widen(link);
-    set(at, "--full-height", link.querySelector(".bookmark-text")?.offsetHeight ?? 0);
-  });
-  // The copy in the bar may be hidden, and then has no sizes to read: it takes the row's.
-  const all = selector => [...row.querySelectorAll(selector)];
-  const copyOf = all("a.bookmark").map((link, at) => [link, strip.querySelectorAll("a.bookmark")[at]]);
-  for (const [link, copy] of copyOf) {
-    const title = link.querySelector(".bookmark-short");
-    if (!title || link.classList.contains("bookmark--logo") || !title.offsetHeight) continue;
-    const pad = name => parseFloat(getComputedStyle(title).getPropertyValue(name));
-    const block = Math.max(0, title.offsetHeight - pad("padding-top") - pad("padding-bottom")) + "px";
-    link.style.setProperty("--short-block", block);
-    copy.style.setProperty("--short-block", block);
-  }
+  // Every title starts on one line, and every icon stands above that line, whether the bookmark is
+  // closed or wide: all leave the room that the title with the most lines takes. Only a bookmark whose
+  // closed title has several small lines has its own room, so that it doesn't lift all the others.
+  const blocks = [row, strip].map(list => [list, ...unitsOf(list)]);
+  const setBlock = (at, height) => {
+    for (const all of blocks)
+      if (height === undefined) all[at].style.removeProperty("--title-block");
+      else all[at].style.setProperty("--title-block", height + "px");
+  };
+  units.forEach((unit, at) => setBlock(at + 1));
+  setBlock(0, 0);
+  const heights = units.map(unit => Math.max(0, ...[...unit.querySelectorAll(":scope > :is(.bookmark-short, .bookmark-text)")]
+    .map(title => title.getBoundingClientRect().height - pixels(title, "paddingTop") - pixels(title, "paddingBottom"))));
+  const isLong = units.map(unit => !!unit.querySelector(".bookmark-short.is-long"));
+  const block = Math.max(0, ...heights.filter((height, at) => !isLong[at]));
+  setBlock(0, block);
+  heights.forEach((height, at) => { if (isLong[at]) setBlock(at + 1, Math.max(height, block)); });
   widen(wide);
-  open?.setAttribute("aria-current", "true");
+  for (const link of open) link.setAttribute("aria-current", "true");
   row.classList.toggle("bookmarks--home", home);
+  respread();
   // Applied before transitions are back on, so that nothing moves when the window changes its size.
   void row.offsetWidth;
   if (animated) document.documentElement.classList.add("bookmarks-animate");
 }
 // A soft hyphen (U+00AD) in a title marks where a long word may break.
-// One size for all short titles: the largest, up to 16 px, at which the longest word fits the
-// narrowest bookmark. A title of several words without a short one gets up to 13 px.
 const pen = document.createElement("canvas").getContext("2d");
-// Titles have one size. Only a closed bookmark that is too narrow for its longest word, as the
-// archive's two are and the others are while two bookmarks are wide, takes the least smaller size at
-// which the word fits.
-let titleSizes = [];
+// A title has one size, closed or wide, whatever the other bookmarks do: the largest at which its
+// longest word fits the narrowest its bookmark gets. All short titles share one, up to 16 px, and only
+// the archive's two, in slimmer bookmarks, may be smaller. A title of several words without a short
+// one gets up to 13 px.
 function sizeTitles(narrowest) {
-  const shorts = [...row.querySelectorAll(OWN + " > .bookmark-short")];
-  const { fontFamily, fontWeight } = getComputedStyle(shorts[0]);
+  const titles = unitsOf(row).map((unit, at) => ({
+    at, text: unit.querySelector(":scope > .bookmark-short"), isSlim: shareOf(unit) < 1,
+  })).filter(({ text, at }) => text && Number.isFinite(narrowest[at]));
+  if (!titles.length) return;
+  const { fontFamily, fontWeight, fontSize, letterSpacing } = getComputedStyle(titles[0].text);
+  const spacing = parseFloat(letterSpacing) / parseFloat(fontSize) || 0;
   pen.font = `${fontWeight} 100px ${fontFamily}`;
-  const words = text => text.textContent.match(/[^\s\u00ad-]+-?/g);
-  const fits = (most, isLong) => Math.min(most, ...shorts
-    .filter(text => text.classList.contains("is-long") === isLong)
-    .filter(text => text.parentElement.style.getPropertyValue("--title-width"))
-    .filter(text => !text.closest(".bookmarks-archive"))
-    .flatMap(text => words(text).map(word =>
-      // Four pixels stay free on both sides.
-      (parseFloat(text.parentElement.style.getPropertyValue("--title-width")) - 8)
-        / (pen.measureText(word).width / 100))));
-  const sizes = { "--short-size": fits(16, false), "--long-size": fits(13, true) };
-  for (const list of [row, strip])
-    for (const [name, size] of Object.entries(sizes)) list.style.setProperty(name, size + "px");
-  const base = sizes["--short-size"];
-  const fit = (unit, width) => {
-    const text = unit.querySelector(":scope > .bookmark-short");
-    if (!text || !Number.isFinite(width) || text.classList.contains("is-long")) return base;
-    return Math.min(base, ...words(text).map(word => (width - 8) / (pen.measureText(word).width / 100)));
-  };
-  titleSizes = unitsOf(row).map((unit, at) =>
-    ({ base, one: fit(unit, narrowest[0][at]), two: fit(unit, narrowest[1][at]) }));
+  for (const title of titles) {
+    title.isLong = title.text.classList.contains("is-long");
+    // Two pixels stay free on both sides.
+    title.fits = Math.min(...title.text.textContent.match(/[^\s\u00ad-]+-?/g)
+      .map(word => (narrowest[title.at] - 4) / (pen.measureText(word).width / 100 + spacing * word.length)));
+  }
+  for (const isLong of [false, true]) {
+    const alike = titles.filter(title => title.isLong === isLong);
+    const size = Math.min(isLong ? 13 : 16, ...alike.filter(title => !title.isSlim).map(title => title.fits));
+    if (!isLong) for (const list of [row, strip]) list.style.setProperty("--short-size", size + "px");
+    for (const { at, fits } of alike) for (const list of [row, strip]) {
+      const unit = unitsOf(list)[at];
+      unit.style.setProperty(isLong ? "--long-size" : "--short-size", Math.min(size, fits) + "px");
+      unit.style.setProperty("--title-width", narrowest[at] + "px");
+    }
+  }
 }
 // The bookmark under the pointer or the keyboard's focus, and the open one, are each three times as
 // wide as a closed one is with none of them wide; the others give them the room. In the gaps the last
@@ -339,26 +362,33 @@ function sizeTitles(narrowest) {
 const WIDER = 3;
 const UNIT = "a.bookmark:not(.bookmark--logo, .bookmark--photography, .bookmark--group)";
 const unitsOf = list => [...list.querySelectorAll(UNIT)];
+// A closed bookmark's share: the archive's two are two thirds of a project's.
+const shareOf = unit => unit.closest(".bookmarks-archive") ? 2 / 3 : 1;
 function spread(list, extra) {
   const units = unitsOf(list);
-  // On a project's page the logo bookmark is as wide as a closed one; at home it is not there.
+  // On a project's page the logo bookmark is as wide as a closed one; at home it has no width.
   const logo = list.querySelector(".bookmark--logo");
   const hasLogo = logo && !(list === row && isHome());
-  // A closed bookmark's share: the archive's two are two thirds of a project's.
-  const share = unit => unit.closest(".bookmarks-archive") ? 2 / 3 : 1;
   const wide = units.filter(unit => unit === extra || unit.classList.contains("is-wide") || unit.hasAttribute("aria-current"));
-  const total = units.reduce((sum, unit) => sum + share(unit), 0) + (hasLogo ? 1 : 0);
-  const wideShares = wide.reduce((sum, unit) => sum + share(unit), 0);
+  const total = units.reduce((sum, unit) => sum + shareOf(unit), 0) + (hasLogo ? 1 : 0);
+  const wideShares = wide.reduce((sum, unit) => sum + shareOf(unit), 0);
   // Each wide one is WIDER times its closed share of the whole: g / (closed + sum of the g) = WIDER * share / total.
-  const scale = wide.length && WIDER * wideShares < total ? WIDER * (total - wideShares) / (total - WIDER * wideShares) : 1;
-  for (const unit of units) unit.style.setProperty("--g", share(unit) * (wide.includes(unit) ? scale : 1));
-  logo?.style.setProperty("--g", 1);
-  // Closed titles keep their size unless the bookmark gets narrower than they fit in.
-  units.forEach((unit, at) => {
-    const sizes = titleSizes[at];
-    if (sizes) unit.style.setProperty("--short-size",
-      (wide.includes(unit) ? sizes.base : wide.length > 1 ? sizes.two : sizes.one) + "px");
-  });
+  let scale = wide.length && WIDER * wideShares < total ? WIDER * (total - wideShares) / (total - WIDER * wideShares) : 1;
+  // While two are wide, the archive's closed ones stay as wide as with one project wide, because
+  // their titles would not fit in less. The other closed ones make up for it.
+  let slim = 2 / 3;
+  const slims = units.filter(unit => shareOf(unit) < 1 && !wide.includes(unit)).length;
+  if (wide.length > 1 && slims && scale > 1) {
+    const kept = slim * (total - WIDER) / (total * (total - 1));
+    const one = (1 - WIDER * wideShares / total - slims * kept) / (total - wideShares - slims * slim);
+    if (one > 0 && Number.isFinite(one)) {
+      slim = kept / one;
+      scale = WIDER / total / one;
+    }
+  }
+  for (const unit of units)
+    unit.style.setProperty("--g", wide.includes(unit) ? shareOf(unit) * scale : shareOf(unit) < 1 ? slim : 1);
+  logo?.style.setProperty("--g", hasLogo ? 1 : 0);
   // A group is as wide as its bookmarks together.
   for (const group of list.querySelectorAll(".bookmarks-archive, .bookmarks-times"))
     group.style.setProperty("--g", unitsOf(group).reduce((sum, unit) => sum + parseFloat(unit.style.getPropertyValue("--g")), 0));
@@ -375,14 +405,21 @@ function widen(link, extra) {
 }
 const respread = () => { if (!phone.matches) { spread(row); spread(strip); } };
 phone.addEventListener("change", respread);
+const point = isPointed => { for (const list of [row, strip]) list.classList.toggle("is-pointed", isPointed); };
 for (const list of [row, strip]) {
   new MutationObserver(respread).observe(list, { subtree: true, attributes: true, attributeFilter: ["aria-current"] });
   list.addEventListener("pointermove", event => {
     if (event.pointerType !== "mouse" || phone.matches) return;
+    point(true);
     const link = event.target.closest(UNIT);
     if (link) widen(link);
   });
-  list.addEventListener("pointerleave", () => widen(null));
+  // The row and its copy trade places under a pointer while the page scrolls. It hasn't left then.
+  list.addEventListener("pointerleave", event => {
+    if (event.relatedTarget instanceof Node && (row.contains(event.relatedTarget) || strip.contains(event.relatedTarget))) return;
+    point(false);
+    widen(null);
+  });
   list.addEventListener("focusin", event => {
     if (event.target.matches(":focus-visible") && !phone.matches) widen(event.target);
   });
@@ -391,7 +428,9 @@ for (const list of [row, strip]) {
     if (event.target.matches(".is-wide:not(:hover)")) widen(null);
   });
 }
-addEventListener("scroll", update, { passive: true });
+addEventListener("scroll", () => { scrolledAt = performance.now(); update(); }, { passive: true });
+// The row may still be getting shorter while the page already scrolls.
+new ResizeObserver(update).observe(row);
 // The extent of each group is that of its visible bookmarks.
 function placeLabels(list) {
   const layer = list.querySelector(".bookmarks-labels");
@@ -589,7 +628,7 @@ for (const bookmarks of [chooser, strip]) {
     event.preventDefault();
     const choose = () => {
       select(id);
-      if (bookmarks === strip) bar.classList.add("is-settled");
+      if (bookmarks === strip) settle(false);
       if (location.hash !== "#" + id) history.pushState(null, "", "#" + id);
       if (phone.matches) {
         // The large picture that was chosen is hidden now.

@@ -10,7 +10,8 @@ const repositoryDir = path.resolve(import.meta.dirname, "../../..");
 const indexFile = path.join(repositoryDir, "index.html");
 
 /** The default one second is too short for photos that still load on a busy Mac runner. */
-const settled = <T>(read: () => T) => expect.poll(read, { timeout: 10_000 });
+const settled = <T>(read: () => T, message?: string) =>
+  expect.poll(read, { timeout: 10_000, message });
 
 const TIMES = ["Day", "Dusk", "Dark"];
 const ENGINEERING = ["Trains", "Cars", "Fruit", "Outlets", "Heat", "Plastics", "Kitchen"];
@@ -311,6 +312,60 @@ describe("Photography on the main page", () => {
           ),
         ).toBe(0);
         expect(await shown()).toEqual(all);
+      }),
+    60_000,
+  );
+
+  // A time of day is wide while it is in view. Left open, it took the room of the others' bookmarks.
+  it.each([
+    { width: 1440, height: 900 },
+    { width: 1131, height: 640 },
+  ])(
+    "closes its bookmarks however it is left, at $width px",
+    (size) =>
+      withHome(size, async (page) => {
+        const click = (selector: string) =>
+          page.locator(selector).evaluate((link) => (link as HTMLElement).click());
+        const ways: Record<string, () => unknown> = {
+          "another bookmark": () => click('.bookmarks--page .bookmark[href="#collapseFiltran"]'),
+          "another bookmark in the bar": async () => {
+            await page.evaluate(() => scrollTo(0, 4500));
+            await settled(() => row(page)).toBe(".bookmark-bar");
+            await settled(() => current(page)).not.toBe("Day");
+            await click('.bookmark-bar .bookmark--archive[href="#collapseArt"]');
+          },
+          Back: () => page.goBack(),
+          "a link": () => page.evaluate(() => (location.hash = "collapseBolt")),
+          "the logo": () => click(".bookmarks--page .bookmark--logo"),
+          "the keyboard": async () => {
+            await page.locator('.bookmarks--page .bookmark[href="#collapseBolt"]').focus();
+            await page.keyboard.press("Enter");
+            await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+          },
+        };
+        for (const [way, leave] of Object.entries(ways)) {
+          await page.evaluate(() => (location.hash = ""));
+          await settled(() => page.locator("details[open]").count()).toBe(0);
+          await page.evaluate(() => (location.hash = "photography"));
+          await settled(() => current(page)).toBe("Day");
+          await page.mouse.move(5, 5);
+          await leave();
+          await settled(() => page.locator("#photography").getAttribute("open")).toBe(null);
+          // In the row and in the bar, hidden or not, each time is a closed bookmark like another.
+          const wide = () =>
+            page
+              .locator(".bookmark--time")
+              .evaluateAll((all) =>
+                all
+                  .filter(
+                    (one) =>
+                      one.hasAttribute("aria-current") ||
+                      (one as HTMLElement).style.getPropertyValue("--g") !== "1",
+                  )
+                  .map((one) => one.textContent),
+              );
+          await settled(wide, way).toEqual([]);
+        }
       }),
     60_000,
   );
