@@ -40,6 +40,24 @@ export function reorder<T>(items: T[], indexes: number[], at: number): T[] {
   return left;
 }
 
+/**
+ * Where the item of `before` at `index` is in `after`, one undo or redo later: in its place, moved, or
+ * edited in its place. Undefined when it left the list.
+ */
+export function follow<T>(before: T[], after: T[], index: number): number | undefined {
+  const kept = after.indexOf(before[index]);
+  if (kept >= 0) return kept;
+  // A project's first text is a new object each time, so what is left compares by its content.
+  const same = (at: number, to: number) =>
+    before[at] === after[to] || JSON.stringify(before[at]) === JSON.stringify(after[to]);
+  if (same(index, index)) return index;
+  const moved = after.findIndex((_, to) => same(index, to));
+  if (moved >= 0) return moved;
+  const edited =
+    before.length === after.length && before.every((_, at) => at === index || same(at, at));
+  return edited ? index : undefined;
+}
+
 /** Adds items to a project at `at`. A project without a picture gets the first added photo as its own. */
 export function insertItems(project: Project, items: Item[], at: number): Project {
   const added = items.reduce<{ project: Project; items: Item[] }>(

@@ -4,6 +4,7 @@ import { deriveLibrary } from "../../shared/library";
 import {
   addFiles,
   contentsOf,
+  follow,
   insertItems,
   landing,
   moveContents,
@@ -152,5 +153,26 @@ describe("Photography", () => {
     expect(back.library.items.find((item) => item.src === "images/a/2.webp")?.pages).toEqual([
       "archive",
     ]);
+  });
+});
+
+describe("follow", () => {
+  const [words, first, second, video] = contentsOf(bolt);
+
+  // An open editor writes to the place it holds, so a wrong place would change another item.
+  it.each([
+    { name: "moved", after: [words, second, first, video], index: 1, to: 2 },
+    { name: "behind an item that left", after: [words, second, video], index: 2, to: 1 },
+    { name: "a first text, made anew", after: [first, text("<p>Bolt</p>")], index: 0, to: 1 },
+    {
+      name: "edited in its place",
+      after: [words, { ...first, caption: "New" }, second, video],
+      index: 1,
+      to: 1,
+    },
+    { name: "gone", after: [words, second, video], index: 1, to: undefined },
+    { name: "gone, with another at its place", after: [words, second, video, text("x")], index: 1 },
+  ])("finds an item: $name", ({ after, index, to }) => {
+    expect(follow([words, first, second, video], after, index)).toBe(to);
   });
 });

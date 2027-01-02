@@ -11,7 +11,7 @@ import {
   photoSrc,
   PLACE_PAGE,
 } from "../../shared/library";
-import { editCatalogs, editInOneStep, useEditor } from "../app/editor";
+import { editCatalogs, editInOneStep, onHistoryStep } from "../app/editor";
 import { newId } from "../app/ItemList";
 import { ToolButton } from "../app/ToolButton";
 import { LibraryPicker } from "../media/LibraryPicker";
@@ -23,6 +23,7 @@ import {
   addFiles,
   contentsOf,
   editProject,
+  follow,
   fromLibrary,
   insertItems,
   landing,
@@ -95,13 +96,27 @@ export function ProjectsView(props: ProjectsViewProps) {
   // Undo can shorten the list under the selection.
   const selected = selection?.in === open ? selection.indexes.filter((index) => index < count) : [];
   const select = (indexes: number[], id = open) => setSelection({ in: id, indexes });
-  // Undoing a move leaves other items at the selected places. An open drawer keeps its item.
-  useEffect(() => {
-    if (drawer) return;
-    return useEditor.temporal.subscribe((now, before) => {
-      if (now.futureStates.length > before.futureStates.length) setSelection(undefined);
-    });
-  }, [drawer]);
+  // Undo and redo change which items are at the selected places, so the selection follows its items.
+  useEffect(
+    () =>
+      onHistoryStep((before, after) => {
+        setSelection(
+          (now) =>
+            now && {
+              ...now,
+              indexes: now.indexes.flatMap(
+                (index) => follow(listOf(before, now.in), listOf(after, now.in), index) ?? [],
+              ),
+            },
+        );
+        // The photos that wait for tags are held by their places too.
+        setJoining(null);
+        if (!after.projects.projects.some((each) => each.id === open)) setDrawer(null);
+      }),
+    [open],
+  );
+  // Without its item the editor is closed, and must not open again at the next selection.
+  if (drawer === "edit" && !selected.length) setDrawer(null);
   const ordered = selected.toSorted((a, b) => a - b);
 
   const query = gallery ? search.trim().toLowerCase() : "";
@@ -464,6 +479,14 @@ export function ProjectsView(props: ProjectsViewProps) {
 }
 
 type Photos = Catalogs["photography"]["photos"];
+
+/** What the project `id` holds, or Photography. */
+function listOf(catalogs: Catalogs, id: string): (Item | Photos[number])[] {
+  if (id === PHOTOGRAPHY) return catalogs.photography.photos;
+  const project = catalogs.projects.projects.find((each) => each.id === id);
+  return project ? contentsOf(project) : [];
+}
+
 const editPhotos = (now: Catalogs, change: (photos: Photos) => Photos): Catalogs => ({
   ...now,
   photography: { ...now.photography, photos: change(now.photography.photos) },

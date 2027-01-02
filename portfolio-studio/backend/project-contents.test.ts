@@ -42,6 +42,20 @@ it("drops a text and a photo into another project, and both pages follow", async
     const before = await labels();
     expect(before[0]).toBe("Text");
     const photo = before.findIndex((label) => label!.startsWith("Photo"));
+
+    // An undo while the editor is open must leave it with its item, now back in its old place.
+    await tiles.nth(photo).click();
+    await page.keyboard.press("Alt+ArrowLeft");
+    expect((await labels())[photo - 1]).toBe(before[photo]);
+    await page.getByRole("button", { name: "Edit…" }).click();
+    const altText = page.getByRole("dialog").getByLabel("Alt text");
+    const named = await altText.inputValue();
+    await page.keyboard.press("ControlOrMeta+Z");
+    await expect.poll(labels).toEqual(before);
+    expect(await altText.inputValue()).toBe(named);
+    await page.keyboard.press("Escape");
+    await altText.waitFor({ state: "detached" });
+
     await tiles.first().click();
     await tiles.nth(photo).click({ modifiers: ["ControlOrMeta"] });
     await page.getByText("2 selected").waitFor();
