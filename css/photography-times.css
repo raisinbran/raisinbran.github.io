@@ -178,6 +178,11 @@ html.has-open-photography body .site-section-intro > h1 {
   filter: invert(1) brightness(2);
 }
 
+/* The footer buttons' corner brackets follow the icons' color. */
+.has-open-photography.is-night .footer-2026 a.footer-2026-social {
+  color: #e7edf0;
+}
+
 @media (min-width: 1131px) and (min-height: 501px) {
   .photo-body {
     width: var(--row-width);

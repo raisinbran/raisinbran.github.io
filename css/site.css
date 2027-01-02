@@ -339,7 +339,7 @@ body:not(.ed-page):not(.archive-2026) .hero-feature .feature-intro {
   box-shadow: none;
   background: transparent;
   color: #42515a;
-  transition: background-color .16s ease, border-color .16s ease, transform .16s ease;
+  transition: none;
 }
 
 .footer-2026 a.footer-2026-social img {
@@ -351,21 +351,67 @@ body:not(.ed-page):not(.archive-2026) .hero-feature .feature-intro {
   transition: opacity .16s ease;
 }
 
-.footer-2026 a.footer-2026-social:hover {
-  background-color: rgba(49, 95, 103, .09);
-  border-color: rgba(49, 95, 103, .22);
-  text-decoration: none;
-  transform: translateY(-1px);
+/* The buttons have no shading: corner brackets, as on the bookmarks, show the pointer (thin, breathing)
+   and a press (heavier). They take the button's color, which the night page changes. */
+.footer-2026 a.footer-2026-social {
+  position: relative;
 }
 
-.footer-2026 a.footer-2026-social:hover img {
-  opacity: .83;
+.footer-2026 a.footer-2026-social::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  --arm: 8px;
+  --inset: 3px;
+  --thick: 1px;
+  opacity: 0;
+  background:
+    linear-gradient(currentColor, currentColor) var(--inset) var(--inset) / var(--arm) var(--thick) no-repeat,
+    linear-gradient(currentColor, currentColor) var(--inset) var(--inset) / var(--thick) var(--arm) no-repeat,
+    linear-gradient(currentColor, currentColor) calc(100% - var(--inset)) var(--inset) / var(--arm) var(--thick) no-repeat,
+    linear-gradient(currentColor, currentColor) calc(100% - var(--inset)) var(--inset) / var(--thick) var(--arm) no-repeat,
+    linear-gradient(currentColor, currentColor) var(--inset) calc(100% - var(--inset)) / var(--arm) var(--thick) no-repeat,
+    linear-gradient(currentColor, currentColor) var(--inset) calc(100% - var(--inset)) / var(--thick) var(--arm) no-repeat,
+    linear-gradient(currentColor, currentColor) calc(100% - var(--inset)) calc(100% - var(--inset)) / var(--arm) var(--thick) no-repeat,
+    linear-gradient(currentColor, currentColor) calc(100% - var(--inset)) calc(100% - var(--inset)) / var(--thick) var(--arm) no-repeat;
+  pointer-events: none;
+  transition: opacity .16s ease;
 }
 
+.footer-2026 a.footer-2026-social:is(:hover, :focus-visible)::after {
+  opacity: 1;
+}
+
+.footer-2026 a.footer-2026-social:active::after {
+  --arm: 10px;
+  --thick: 2.5px;
+  --inset: 2px;
+  animation: none;
+}
+
+.footer-2026 a.footer-2026-social:hover,
 .footer-2026 a.footer-2026-social:focus-visible {
-  outline: 3px solid #bc8752;
-  outline-offset: 2px;
   text-decoration: none;
+  outline: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .footer-2026 a.footer-2026-social:is(:hover, :focus-visible):not(:active)::after {
+    animation: breathe-footer 1.6s ease-in-out infinite;
+  }
+}
+
+/* The brackets' inset grows and shrinks by a few pixels. */
+@property --inset {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 7px;
+}
+
+@keyframes breathe-footer {
+  50% {
+    --inset: 6px;
+  }
 }
 
 @media (max-width: 480px) {
@@ -387,12 +433,6 @@ body:not(.ed-page):not(.archive-2026) .hero-feature .feature-intro {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .footer-2026 a.footer-2026-social:hover {
-    transform: none;
-  }
-}
-
 .footer-2026 a.footer-2026-social,
 .footer-2026 a.footer-2026-social:hover,
 .footer-2026 a.footer-2026-social:focus-visible,
@@ -400,9 +440,6 @@ body:not(.ed-page):not(.archive-2026) .hero-feature .feature-intro {
   transform: none;
 }
 
-.footer-2026 a.footer-2026-social {
-  transition: background-color .16s ease, border-color .16s ease;
-}
 
 @media (prefers-reduced-motion: reduce) {
   .footer-2026 a.footer-2026-social {
@@ -488,7 +525,7 @@ body > main {
   height: 21px;
 }
 
-.footer-2026-social:hover {
+.footer-2026-social:is(:hover, :focus-visible) {
   opacity: 1;
 }
 

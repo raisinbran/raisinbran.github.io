@@ -1,4 +1,4 @@
-import { createReadStream, existsSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
@@ -7,14 +7,11 @@ import { describe, expect, it } from "vitest";
 
 const repositoryDir = path.resolve(import.meta.dirname, "../../..");
 
-const openHome = () =>
+const openHome = (file = "index.html") =>
   electron.launch({
     // Without chromiumSandbox, Playwright turns the sandbox off on Linux.
     chromiumSandbox: true,
-    args: [
-      path.join(import.meta.dirname, "fixtures/open-page.js"),
-      path.join(repositoryDir, "index.html"),
-    ],
+    args: [path.join(import.meta.dirname, "fixtures/open-page.js"), path.join(repositoryDir, file)],
   });
 
 /** The default one second is too short for an animation on a busy Mac runner. */
@@ -199,8 +196,8 @@ describe("project bookmarks on the Home page", () => {
     }
   }, 60_000);
 
-  // The grown row covers the page, so it must never push the page or hide a project just chosen.
-  it("grows the shortened row under the pointer and settles it after a choice", async () => {
+  // The bar never grows under the pointer, and the row of a project's page is the bar as it rests.
+  it("keeps the row and the bar at one size under the pointer", async () => {
     const browser = await openHome();
     try {
       const page = await browser.firstWindow();
@@ -243,10 +240,10 @@ describe("project bookmarks on the Home page", () => {
         await page.mouse.move(600 + (step = 1 - step), 100);
         return tall(part);
       };
-      await expect.poll(() => pointing(strip), slow).toBe(263);
-      // Open or not, every bookmark is as tall as the row.
-      await expect.poll(() => pointing(open), slow).toBe(211);
-      await expect.poll(() => pointing(closed), slow).toBe(211);
+      const resting = { open: await tall(open), closed: await tall(closed) };
+      await expect.poll(() => pointing(strip), slow).toBe(218);
+      await expect.poll(() => pointing(open), slow).toBe(resting.open);
+      await expect.poll(() => pointing(closed), slow).toBe(resting.closed);
       expect(await pageHeight()).toBe(before);
 
       const link = await closed.boundingBox();
@@ -265,7 +262,7 @@ describe("project bookmarks on the Home page", () => {
       await page.mouse.move(600, 700);
       // Two moves within one frame would count as one, and the pointer would never leave.
       await expect.poll(() => page.evaluate("window.pointerAt"), slow).toBe(700);
-      await expect.poll(() => pointing(strip), slow).toBe(263);
+      await expect.poll(() => pointing(strip), slow).toBe(218);
     } finally {
       await browser.close();
     }
@@ -955,6 +952,8 @@ describe("project bookmarks on the Home page", () => {
               // The full title is out of sight in a closed bookmark, and may not get other lines there.
               if (title.matches(".bookmark-text"))
                 return `${title.textContent}: ${title.offsetWidth}`;
+              // A shared word moves on its way to the full title, by design.
+              if (title.querySelector(".shared")) return "moves by design";
               const edge = title.closest("a")!.getBoundingClientRect();
               const range = document.createRange();
               range.selectNodeContents(title);
@@ -1051,43 +1050,62 @@ describe("project bookmarks on the Home page", () => {
                 const title = link.querySelector(selector)!;
                 // The load bloom leaves a box around the row's own words.
                 let words: Node = title;
-                while (words.firstChild) words = words.firstChild;
+                // A title that shares a word with the other is in parts: all of it is measured.
+                if (title.querySelector(".shared")) words = title;
+                else while (words.firstChild) words = words.firstChild;
                 const range = document.createRange();
                 range.selectNodeContents(words);
+                const whole = document.createRange();
+                whole.selectNodeContents(title);
                 const size = parseFloat(getComputedStyle(title).fontSize);
                 return {
                   place: [...part(range.getBoundingClientRect()), size],
-                  lines: Math.round(range.getBoundingClientRect().height / size / 1.15),
+                  lines: title.querySelector(".shared")
+                    ? new Set(
+                        [...whole.getClientRects()]
+                          .filter((box) => box.width > 1)
+                          .map((box) => Math.round(box.bottom / 4)),
+                      ).size
+                    : Math.round(range.getBoundingClientRect().height / size / 1.15),
                 };
               };
               const icon = part(link.querySelector(".bookmark-icon")!.getBoundingClientRect());
               const [short, full] = [text(".bookmark-short"), text(".bookmark-text")];
               // A second line may push the icon up.
               const isPushed = full.lines > 1 && link.matches(".is-wide, [aria-current]");
-              return { icon: isPushed ? [] : icon, short: short.place, full: full.place };
+              return {
+                icon: isPushed ? [] : icon,
+                short: short.place,
+                full: full.place,
+                moves: link.classList.contains("has-shared"),
+              };
             });
           const first = look();
           const seen = { most: 0, size: 0, frames: 0 };
           const watch = () => {
             seen.frames++;
             look().forEach((now, at) => {
-              for (const part of ["icon", "short", "full"] as const)
+              for (const part of ["icon", "short", "full"] as const) {
+                // A shared word moves from the closed title to the full one, by design.
+                if (part === "short" && now.moves) continue;
                 now[part].forEach((one, kind) => {
                   const off = Math.abs(one - first[at][part][kind]);
                   const name = kind === 2 ? "size" : "most";
                   seen[name] = Math.max(seen[name], off);
                 });
+              }
             });
             requestAnimationFrame(watch);
           };
           watch();
           Object.assign(window, { first, seen });
         }, UNITS);
-        type Places = { icon: number[]; short: number[]; full: number[] }[];
+        type Places = { icon: number[]; short: number[]; full: number[]; moves: boolean }[];
         const first = await page.evaluate(() => (window as unknown as { first: Places }).first);
         // A closed title and the full one that replaces it end at the same height, in one size.
-        for (const { short, full } of first) {
-          expect(Math.abs(short[0] - full[0])).toBeLessThan(0.5);
+        for (const { short, full, moves } of first) {
+          // A title in parts has an inline-block word, whose line box is a pixel or so off.
+          expect(Math.abs(short[0] - full[0])).toBeLessThan(moves ? 2 : 0.5);
           expect(short[2]).toBe(full[2]);
         }
         /** The most that anything was off its place in any frame since the start. */
@@ -1242,7 +1260,7 @@ describe("project bookmarks on the Home page", () => {
   );
 
   // A wheel scrolls the page under a pointer that stays on the row.
-  it("neither grows nor greys the bar that arrives under a still pointer", async () => {
+  it("keeps the bar's height and the wide bookmark as the bar arrives under a still pointer", async () => {
     const browser = await openHome();
     try {
       const page = await browser.firstWindow();
@@ -1259,13 +1277,10 @@ describe("project bookmarks on the Home page", () => {
       const wide = await row.locator(".is-wide .bookmark-short").textContent();
       await page.evaluate(() => {
         const bar = document.querySelector<HTMLElement>(".bookmark-bar")!;
-        const seen = { heights: [] as number[], grey: false };
+        const seen = { heights: [] as number[] };
         const watch = () => {
           if (!bar.hidden) {
             seen.heights.push(bar.offsetHeight);
-            seen.grey ||= [...bar.querySelectorAll(".bookmark--time img")].some(
-              (image) => getComputedStyle(image).filter !== "none",
-            );
           }
           requestAnimationFrame(watch);
         };
@@ -1279,13 +1294,12 @@ describe("project bookmarks on the Home page", () => {
       await settled(() => page.evaluate(() => scrollY)).toBe(320);
       // The bar would take the pointer for a new one within this time.
       await page.waitForTimeout(800);
-      const { heights, grey } = await page.evaluate(
-        () => (window as unknown as { seen: { heights: number[]; grey: boolean } }).seen,
+      const { heights } = await page.evaluate(
+        () => (window as unknown as { seen: { heights: number[] } }).seen,
       );
       expect(heights.length).toBeGreaterThan(5);
       expect(heights).toEqual(heights.toSorted((a, b) => b - a));
       expect(heights.at(-1)).toBe(228);
-      expect(grey).toBe(false);
       // The same bookmark is still wide, and the bar grows once the pointer does move.
       const bar = page.locator(".bookmark-bar");
       expect(await bar.locator(".is-wide .bookmark-short").textContent()).toBe(wide);
@@ -1293,7 +1307,7 @@ describe("project bookmarks on the Home page", () => {
       await settled(async () => {
         await page.mouse.move(760 + (side = 1 - side), 160);
         return bar.evaluate((one) => (one as HTMLElement).offsetHeight);
-      }).toBe(263);
+      }).toBe(228);
     } finally {
       await browser.close();
     }
@@ -1365,7 +1379,8 @@ describe("project bookmarks on the Home page", () => {
       await settled(() => shown(".bookmark-text")).toBe("0");
       await train.click();
       await page.mouse.move(5, 5);
-      await settled(() => shown(".bookmark-short")).toBe("0");
+      // "Train" stays on the way to its place in the full title: the rest of the short one is gone.
+      await settled(() => shown(".bookmark-short .rest")).toBe("0");
       await settled(() => shown(".bookmark-text")).toBe("1");
     } finally {
       await browser.close();
@@ -1557,6 +1572,161 @@ describe("project bookmarks on the Home page", () => {
       expect(await brackets(`${BOOKMARK}:not([aria-current])`)).toBe("none");
     } finally {
       await browser.close();
+    }
+  }, 30_000);
+
+  // On a project's page a photo is in colour only for the open project, or for the category pointed at.
+  it("lights the pictures of the category pointed at, and keeps the logo as it is", async () => {
+    const browser = await openHome();
+    try {
+      const page = await browser.firstWindow();
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.waitForFunction(() => document.querySelector(".bookmarks-animate"));
+      const row = page.locator(".bookmarks--page");
+      await row.locator(UNITS).first().click();
+      await settled(() => row.locator(".bookmark--logo").isVisible()).toBe(true);
+      await atRest(row);
+      const engineering = `${UNITS}:not(.bookmark--time, .bookmark--archive)`;
+      const grey = (selector: string) =>
+        row
+          .locator(selector)
+          .evaluateAll((all) =>
+            all.map((one) => getComputedStyle(one.querySelector("img")!).filter !== "none"),
+          );
+      await page.mouse.move(5, 5);
+      await settled(() => grey(".bookmark--logo")).toEqual([false]);
+      // The open project is in colour, its neighbors are not, and neither are Photography's times.
+      await settled(async () => (await grey(UNITS)).filter((one) => !one).length).toBe(1);
+      await settled(async () => (await grey(".bookmark--archive")).every(Boolean)).toBe(true);
+      await settled(async () => (await grey(".bookmark--time")).every(Boolean)).toBe(true);
+      // Pointing at another of the engineering bookmarks lights them all.
+      await row.locator(engineering).nth(3).hover();
+      await settled(async () => (await grey(engineering)).some(Boolean)).toBe(false);
+      await settled(async () => (await grey(".bookmark--time")).every(Boolean)).toBe(true);
+      // Photography's times are one project: pointing at one lights all three.
+      await row.locator(".bookmark--time").first().hover();
+      await settled(async () => (await grey(".bookmark--time")).some(Boolean)).toBe(false);
+      await settled(async () => (await grey(engineering)).filter((one) => !one).length).toBe(1);
+    } finally {
+      await browser.close();
+    }
+  }, 60_000);
+
+  it("leaves the logo's size alone on hover and gives it the corner brackets", async () => {
+    const browser = await openHome();
+    try {
+      const page = await browser.firstWindow();
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.waitForFunction(() => document.querySelector(".bookmarks-animate"));
+      const row = page.locator(".bookmarks--page");
+      await row.locator(UNITS).first().click();
+      await settled(() => row.locator(".bookmark--logo").isVisible()).toBe(true);
+      await atRest(row);
+      const logo = row.locator(".bookmark--logo");
+      const look = () =>
+        logo.evaluate((one) => ({
+          box: one.getBoundingClientRect().width,
+          transform: getComputedStyle(one).transform,
+          brackets: getComputedStyle(one, "::after").backgroundImage !== "none",
+        }));
+      const before = await look();
+      await logo.hover();
+      await atRest(row);
+      const after = await look();
+      expect(after.box).toBe(before.box);
+      expect(after.transform).toBe(before.transform);
+      expect(after.brackets).toBe(true);
+    } finally {
+      await browser.close();
+    }
+  }, 60_000);
+
+  // A title the same closed and wide doesn't fade out and back in.
+  it("keeps a title that is the same closed and wide on the screen", async () => {
+    const browser = await openHome();
+    try {
+      const page = await browser.firstWindow();
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.waitForFunction(() => document.querySelector(".bookmarks-animate"));
+      const art = page.locator(".bookmarks--page a.is-same", { hasText: "Art" }).first();
+      await atRest(page.locator(".bookmarks--page"));
+      await art.hover();
+      const seen = await art.evaluate(
+        (one) =>
+          new Promise<number[]>((done) => {
+            const short = one.querySelector(".bookmark-short")!;
+            const opacities: number[] = [];
+            const watch = () => {
+              opacities.push(parseFloat(getComputedStyle(short).opacity));
+              if (opacities.length < 40) requestAnimationFrame(watch);
+              else done(opacities);
+            };
+            watch();
+          }),
+      );
+      expect(Math.min(...seen)).toBe(1);
+    } finally {
+      await browser.close();
+    }
+  }, 30_000);
+
+  it("shows the footer's buttons as corner brackets without shading", async () => {
+    const browser = await openHome();
+    try {
+      const page = await browser.firstWindow();
+      await page.setViewportSize({ width: 1440, height: 900 });
+      const button = page.locator(".footer-2026-social").first();
+      const look = () =>
+        button.evaluate((one) => ({
+          shade: getComputedStyle(one).backgroundColor,
+          brackets: getComputedStyle(one, "::after").opacity,
+        }));
+      await page.mouse.move(5, 5);
+      await settled(look).toEqual({ shade: "rgba(0, 0, 0, 0)", brackets: "0" });
+      await button.hover();
+      await settled(look).toEqual({ shade: "rgba(0, 0, 0, 0)", brackets: "1" });
+    } finally {
+      await browser.close();
+    }
+  }, 30_000);
+
+  // A subtitle is not part of the title, so sharing a word with it leaves the subtitle alone.
+  it("keeps a subtitle when its bookmark's title shares a word with the short one", async () => {
+    const file = "index-subtitle-test.html";
+    const copy = path.join(repositoryDir, file);
+    writeFileSync(
+      copy,
+      readFileSync(path.join(repositoryDir, "index.html"), "utf8").replace(
+        "Redesigned Floor Outlet Covers</span>",
+        "Redesigned Floor Outlet Covers<small>With a subtitle</small></span>",
+      ),
+    );
+    const browser = await openHome(file);
+    try {
+      const page = await browser.firstWindow();
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.waitForFunction(() => document.querySelector(".bookmarks-animate"));
+      const row = page.locator(".bookmarks--page");
+      const unit = row.locator("a.has-shared", { hasText: "With a subtitle" });
+      const small = unit.locator(".bookmark-text > small");
+      const look = () =>
+        small.evaluate((one) => ({
+          text: one.textContent,
+          size: getComputedStyle(one).fontSize,
+          display: getComputedStyle(one).display,
+        }));
+      const expected = { text: "With a subtitle", size: "13px", display: "block" };
+      await settled(look).toEqual(expected);
+      await unit.hover();
+      await settled(() => unit.evaluate((one) => one.matches(".is-wide"))).toBe(true);
+      await atRest(row);
+      expect(await look()).toEqual(expected);
+      expect(
+        await unit.locator(".bookmark-text").evaluate((one) => getComputedStyle(one).opacity),
+      ).toBe("1");
+    } finally {
+      await browser.close();
+      rmSync(copy, { force: true });
     }
   }, 30_000);
 });

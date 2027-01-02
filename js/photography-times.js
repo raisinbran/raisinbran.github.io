@@ -106,8 +106,11 @@ function follow() {
   isNight = light < NIGHT + (isNight ? .02 : 0);
   root.classList.toggle("is-night", isNight);
   for (const link of links) {
-    if (link.hash === "#photography/" + times[now]) link.setAttribute("aria-current", "true");
-    else link.removeAttribute("aria-current");
+    const current = link.hash === "#photography/" + times[now];
+    if (current !== link.hasAttribute("aria-current")) {
+      if (current) link.setAttribute("aria-current", "true");
+      else link.removeAttribute("aria-current");
+    }
   }
 }
 
