@@ -73,6 +73,7 @@ export function PhotoFields({
 }: PhotoFieldsProps) {
   const dirty = useEditor(isDirty);
   const view = useEditor((state) => state.view);
+  const times = useEditor((state) => state.catalogs?.photography.photoTimes) ?? [];
   const [renaming, setRenaming] = useState(false);
   const [newName, setNewName] = useState(photo.file);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -198,6 +199,24 @@ export function PhotoFields({
             />
           )}
         </Field>
+        {times.length > 0 && (
+          <Field
+            label="Time"
+            hint="Which Photography bookmark leads to this photo. Blank follows the photo before it."
+          >
+            {(id) => (
+              <Select
+                id={id}
+                w={170}
+                clearable
+                placeholder="Same as before"
+                data={times.map((time) => time.name)}
+                value={photo.time ?? null}
+                onChange={(value) => edit({ time: value ?? undefined })}
+              />
+            )}
+          </Field>
+        )}
         <Field label="Active" hint="Shows in the gallery; its file stays public either way.">
           {(id) => (
             <Switch

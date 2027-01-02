@@ -3,11 +3,16 @@ import type { Project } from "./media";
 
 type Bookmark = NonNullable<Project["bookmark"]>;
 
-/** Changes some of a project's bookmark. A blank field goes away, so the project's own shows again. */
+/**
+ * Changes some of a project's bookmark. A blank field, spaces only included, goes away, so the
+ * project's own shows again; the site would otherwise show the spaces.
+ */
 export function editBookmark(project: Project, values: Partial<Bookmark>): Project {
   const { bookmark, ...rest } = project;
   const kept = Object.fromEntries(
-    Object.entries({ ...bookmark, ...values }).filter(([, value]) => value),
+    Object.entries({ ...bookmark, ...values }).filter(([, value]) =>
+      typeof value === "string" ? value.trim() : value,
+    ),
   ) as Bookmark;
   // Written in the catalog's own field order, which saving uses too.
   return Object.keys(kept).length ? { ...rest, bookmark: kept } : rest;

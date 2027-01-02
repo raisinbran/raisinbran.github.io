@@ -105,6 +105,14 @@ export function BookmarkEditor({ project, onEdit }: BookmarkEditorProps) {
             onChange={(event) => edit({ title: event.currentTarget.value })}
           />
           <TextInput
+            label="Closed title"
+            description="Shown large while the bookmark is closed on a computer. Blank uses the title."
+            placeholder={bookmark?.title || project.title}
+            value={bookmark?.shortTitle ?? ""}
+            {...shortCounter(bookmark?.shortTitle ?? "")}
+            onChange={(event) => edit({ shortTitle: event.currentTarget.value })}
+          />
+          <TextInput
             label="Bookmark subtitle"
             description="A line under the title, such as the location"
             value={bookmark?.text ?? ""}
@@ -142,6 +150,28 @@ export function BookmarkEditor({ project, onEdit }: BookmarkEditorProps) {
       />
     </Stack>
   );
+}
+
+/** Each word of a closed title fits large up to this many letters; a longer word shrinks it. */
+export const SHORT_WORD_LIMIT = 7;
+
+/** The longest word's letter count, red past the limit. A longer word only makes the title smaller. */
+function shortCounter(text: string) {
+  const longest = Math.max(0, ...text.split(/\s+/).map((word) => word.length));
+  const long = longest > SHORT_WORD_LIMIT;
+  return {
+    rightSectionWidth: 60,
+    rightSection: (
+      <Tooltip
+        label={`A word over ${SHORT_WORD_LIMIT} letters makes the title smaller`}
+        disabled={!long}
+      >
+        <Text size="xs" c={long ? "red" : "dimmed"} fw={long ? 700 : undefined}>
+          {longest}/{SHORT_WORD_LIMIT}
+        </Text>
+      </Tooltip>
+    ),
+  };
 }
 
 /** A field's letter count. It never stops the typing: past the limit it only says what happens. */
