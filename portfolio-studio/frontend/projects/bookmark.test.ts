@@ -41,3 +41,10 @@ it("keeps the closed title apart from the title, and drops it when blank", () =>
   expect(short.bookmark).toEqual({ title: "Collapse bolt", shortTitle: "Bolt" });
   expect(editBookmark(short, { shortTitle: "" }).bookmark).toEqual({ title: "Collapse bolt" });
 });
+
+// The site prefers any closed title it finds, so spaces alone would draw an empty bookmark.
+it("treats a title of spaces only as blank", () => {
+  const short = editBookmark(bolt, { title: "Collapse bolt", shortTitle: "Bolt" });
+  expect(editBookmark(short, { shortTitle: "   " }).bookmark).toEqual({ title: "Collapse bolt" });
+  expect(editBookmark(bolt, { shortTitle: " " })).toEqual(bolt);
+});
