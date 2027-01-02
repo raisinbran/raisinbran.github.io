@@ -1,5 +1,7 @@
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { _electron as electron, type Page } from "playwright";
 import { describe, expect, it } from "vitest";
 import { loadPortfolio } from "../storage/portfolio";
@@ -11,11 +13,15 @@ const indexFile = path.join(repositoryDir, "index.html");
 /** The default one second is too short for photos that still load on a busy Mac runner. */
 const settled = <T>(read: () => T) => expect.poll(read, { timeout: 10_000 });
 
-async function withHome(size: { width: number; height: number }, run: (page: Page) => unknown) {
+async function withHome(
+  size: { width: number; height: number },
+  run: (page: Page) => unknown,
+  file = indexFile,
+) {
   const browser = await electron.launch({
     // Without chromiumSandbox, Playwright turns the sandbox off on Linux.
     chromiumSandbox: true,
-    args: [path.join(import.meta.dirname, "fixtures/open-page.js"), indexFile],
+    args: [path.join(import.meta.dirname, "fixtures/open-page.js"), file],
   });
   try {
     const page = await browser.firstWindow();
@@ -143,7 +149,9 @@ describe("project pages on the main page", () => {
               };
             });
           const seen = await look();
-          const saved = project.media.map((media) => media.src);
+          const saved = project.media.flatMap((media) =>
+            media.kind === "text" ? [] : [media.src],
+          );
           expect(seen.sources, project.id).toEqual(saved.filter((src) => src !== seen.lead));
           expect(seen, project.id).toMatchObject({ short: 0, scrolls: false });
         }
@@ -182,4 +190,83 @@ describe("project pages on the main page", () => {
       expect((await place.boundingBox())!.y).toBeLessThan(0);
     });
   }, 60_000);
+
+  // Studio can put a text between two photos. Each one is a card beside the photos that follow it.
+  describe("with a text after its first photo", () => {
+    async function withLaterText(
+      size: { width: number; height: number },
+      run: (page: Page) => unknown,
+    ) {
+      const { catalogs } = await loadPortfolio(repositoryDir);
+      const project = catalogs.projects.projects.find(
+        (each) => each.id === "collapseSegal-WarmingPad",
+      )!;
+      const photos = project.media.flatMap((item) => (item.kind === "image" ? [item] : []));
+      const later = { kind: "text" as const, html: "<p>A later text.</p>" };
+      project.media = [photos[0], later, ...photos.slice(1)];
+      // Its bookmark's picture is the large one on phones, so nothing is left of the first gallery there.
+      project.bookmark = { ...project.bookmark, image: photos[0].src };
+      const html = homePage(
+        readFileSync(indexFile, "utf8"),
+        catalogs.home,
+        catalogs.photography,
+        catalogs.projects,
+      );
+      const folder = mkdtempSync(path.join(os.tmpdir(), "studio-later-text-"));
+      const file = path.join(folder, "index.html");
+      writeFileSync(
+        file,
+        html.replace("<head>", `<head><base href="${pathToFileURL(repositoryDir).href}/">`),
+      );
+      try {
+        await withHome(
+          size,
+          async (page) => {
+            await open(page, project.id);
+            await run(page);
+          },
+          file,
+        );
+      } finally {
+        rmSync(folder, { recursive: true, force: true });
+      }
+    }
+    const boxes = (page: Page, parts: string) =>
+      page.locator(`[open] :is(${parts})`).evaluateAll((all) =>
+        all.map((one) => {
+          const { left, right, top, bottom, height } = one.getBoundingClientRect();
+          return { left, right, top, bottom, height };
+        }),
+      );
+
+    it("puts the text in the left column of a computer, beside the photos after it", async () => {
+      await withLaterText({ width: 1440, height: 900 }, async (page) => {
+        const cards = await boxes(page, ".project-card");
+        const galleries = await boxes(page, ".project-gallery");
+
+        expect(cards.map((card) => [card.left, card.right])).toEqual(
+          cards.map(() => [cards[0].left, cards[0].right]),
+        );
+        // The page opens scrolled, where the first card stays in view but never covers the next one.
+        expect(cards[1].top).toBeCloseTo(galleries[1].top, 0);
+        expect(cards[1].top).toBeGreaterThan(Math.max(cards[0].bottom, galleries[0].bottom));
+        expect(galleries[1].left).toBe(galleries[0].left);
+      });
+    }, 60_000);
+
+    it("keeps the order on a phone, and the large photo only at the top", async () => {
+      await withLaterText({ width: 390, height: 760 }, async (page) => {
+        const [lead, card, left, later, rest] = await boxes(
+          page,
+          ".project-lead, .project-card, .project-gallery",
+        );
+
+        expect(left.height).toBe(0);
+        expect(lead.bottom).toBeLessThanOrEqual(card.top);
+        expect(card.bottom).toBeLessThanOrEqual(later.top);
+        expect(later.bottom).toBeLessThanOrEqual(rest.top);
+        expect(rest.height).toBeGreaterThan(0);
+      });
+    }, 60_000);
+  });
 });

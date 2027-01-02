@@ -140,9 +140,9 @@ describe("photos at a site path", () => {
     expect(readFileSync(path.join(folder, SITE_PATH))).toEqual(bytes);
     const after = (await loadPortfolio(folder)).catalogs;
     expect(after.photography.photos.at(-1)?.thumbnail).toBe(edited);
-    expect(after.projects.projects.find((each) => each.id === project.id)!.media.at(-1)?.src).toBe(
-      edited,
-    );
+    expect(
+      after.projects.projects.find((each) => each.id === project.id)!.media.at(-1),
+    ).toMatchObject({ src: edited });
     expect(after.library.items.some((item) => item.src === SITE_PATH)).toBe(false);
   });
 

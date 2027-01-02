@@ -222,18 +222,26 @@ export async function savePortfolio(
   }
 }
 
-// Only a body that differs from the saved one is sanitized, because sanitizing rewrites markup the
-// owner did not touch, and a save without edits must change no file.
+// Only a text that no saved project has is sanitized, because sanitizing rewrites markup the owner did
+// not touch. A save without edits must change no file, and a moved text must stay as it was.
 function sanitizeEditedBodies(catalog: Catalogs["projects"], savedText: string) {
   const saved = (JSON.parse(savedText) as Catalogs["projects"]).projects;
-  const savedBodies = new Map(saved.map((project) => [project.id, project.bodyHtml]));
+  const known = new Set(
+    saved.flatMap((project) => [
+      project.bodyHtml,
+      ...project.media.map((item) => (item.kind === "text" ? item.html : "")),
+    ]),
+  );
+  const clean = (html: string) => (known.has(html) ? html : sanitizeBody(html));
   return {
     ...catalog,
-    projects: catalog.projects.map((project) =>
-      savedBodies.get(project.id) === project.bodyHtml
-        ? project
-        : { ...project, bodyHtml: sanitizeBody(project.bodyHtml) },
-    ),
+    projects: catalog.projects.map((project) => ({
+      ...project,
+      bodyHtml: clean(project.bodyHtml),
+      media: project.media.map((item) =>
+        item.kind === "text" ? { ...item, html: clean(item.html) } : item,
+      ),
+    })),
   };
 }
 

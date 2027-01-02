@@ -86,7 +86,7 @@ describe("project videos", () => {
       (each) =>
         each.place === "main" && each.media.filter((item) => item.kind === "video").length > 2,
     )!;
-    const videos = project.media.filter((item) => item.kind === "video");
+    const videos = project.media.flatMap((item) => (item.kind === "video" ? [item] : []));
     videos[0].sound = videos[1].sound = true;
     const folder = mkdtempSync(path.join(os.tmpdir(), "studio-sound-page-"));
     const base = `<head><base href="${pathToFileURL(repositoryDir).href}/">`;
