@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { _electron as electron, type Page } from "playwright";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { PhotoCatalog } from "../catalogs/schema";
 import { loadPortfolio } from "../storage/portfolio";
 import { homePage } from "./generate";
@@ -13,7 +13,7 @@ const indexFile = path.join(repositoryDir, "index.html");
 const settled = <T>(read: () => T) => expect.poll(read, { timeout: 10_000 });
 
 const TIMES = ["Day", "Dusk", "Dark"];
-const ENGINEERING = ["Trains", "Cars", "Peeler", "Outlets", "Heat", "Plastics", "Kitchen"];
+const ENGINEERING = ["Trains", "Cars", "Fruit", "Outlets", "Heat", "Plastics", "Kitchen"];
 const SIZES = [
   { width: 1440, height: 900 },
   { width: 1131, height: 640 },
@@ -81,9 +81,6 @@ const luminance = (color: string) => {
   });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
-
-// Each test starts a browser and loads the real catalog, which takes longer than 5 s on CI runners.
-vi.setConfig({ testTimeout: 60_000 });
 
 describe("Photography on the main page", () => {
   it.each(SIZES)(
@@ -173,17 +170,20 @@ describe("Photography on the main page", () => {
     });
   }, 60_000);
 
-  it.each(SIZES)("shows every tag whole in its bar at $width px", (size) =>
-    withHome(size, async (page) => {
-      await open(page);
-      const cut = await page.locator(".photo-filter-bar").evaluate((bar) => ({
-        bar: bar.scrollWidth > bar.clientWidth,
-        chips: [...bar.querySelectorAll<HTMLElement>(".photo-filter-chip")].some(
-          (chip) => chip.scrollWidth > chip.clientWidth,
-        ),
-      }));
-      expect(cut).toEqual({ bar: false, chips: false });
-    }),
+  it.each(SIZES)(
+    "shows every tag whole in its bar at $width px",
+    (size) =>
+      withHome(size, async (page) => {
+        await open(page);
+        const cut = await page.locator(".photo-filter-bar").evaluate((bar) => ({
+          bar: bar.scrollWidth > bar.clientWidth,
+          chips: [...bar.querySelectorAll<HTMLElement>(".photo-filter-chip")].some(
+            (chip) => chip.scrollWidth > chip.clientWidth,
+          ),
+        }));
+        expect(cut).toEqual({ bar: false, chips: false });
+      }),
+    60_000,
   );
 
   it("fills the row with the times, between each Engineering bookmark and the two archive ones", async () => {
@@ -238,8 +238,14 @@ describe("Photography on the main page", () => {
         "Archival Work",
       ]);
       expect(named.every(({ width }) => width > 100)).toBe(true);
-      // Closed titles never differ in size.
-      expect(new Set(shown.map(({ size }) => size)).size).toBe(1);
+      // Closed titles have one size, except the archive's two, which may be smaller to fit.
+      const typical = shown.filter(({ name }) => name !== "Art" && name !== "Design");
+      expect(new Set(typical.map(({ size }) => size)).size).toBe(1);
+      shown
+        .slice(-2)
+        .forEach(({ size }) =>
+          expect(parseFloat(size)).toBeLessThanOrEqual(parseFloat(typical[0].size)),
+        );
       expect(await width()).toBe(atHome);
       await page
         .locator(
@@ -252,58 +258,61 @@ describe("Photography on the main page", () => {
     });
   }, 60_000);
 
-  it.each(SIZES)("shows each listed photo once, and a tag only its own, at $width px", (size) =>
-    withHome(size, async (page) => {
-      const { catalogs } = await loadPortfolio(repositoryDir);
-      const listed = catalogs.photography.photos.filter((photo) => photo.visible);
-      await open(page);
-      const shown = () =>
-        page.evaluate(() => {
-          const gallery = document.getElementById("photo-gallery")!;
-          const lead = document.querySelector<HTMLElement>("#photography .project-lead");
-          return {
-            files: [...gallery.querySelectorAll<HTMLElement>(".photo-tile")].map(
-              (tile) => tile.dataset.file!,
-            ),
-            hasLead: !!lead?.checkVisibility(),
-            scrolls: document.scrollingElement!.scrollWidth > innerWidth,
-          };
-        });
-      const all = await shown();
-      expect(all.scrolls).toBe(false);
-      expect(all.hasLead).toBe(size.width < 1131);
-      // On a phone the first photo is the large one at the top.
-      expect([...(all.hasLead ? [listed[0].file] : []), ...all.files].sort()).toEqual(
-        listed.map((photo) => photo.file).sort(),
-      );
-      await page.getByRole("button", { name: "Moody" }).click();
-      await settled(() =>
-        page.evaluate(
-          () =>
-            document
-              .getAnimations()
-              .filter((one) => one.effect?.getComputedTiming().iterations !== Infinity).length,
-        ),
-      ).toBe(0);
-      const moody = await shown();
-      expect(moody.files.sort()).toEqual(
-        listed
-          .filter((photo) => photo.tags.includes("Moody"))
-          .map((photo) => photo.file)
-          .sort(),
-      );
-      expect(moody.hasLead).toBe(false);
-      await page.getByRole("button", { name: "All" }).click();
-      await settled(() =>
-        page.evaluate(
-          () =>
-            document
-              .getAnimations()
-              .filter((one) => one.effect?.getComputedTiming().iterations !== Infinity).length,
-        ),
-      ).toBe(0);
-      expect(await shown()).toEqual(all);
-    }),
+  it.each(SIZES)(
+    "shows each listed photo once, and a tag only its own, at $width px",
+    (size) =>
+      withHome(size, async (page) => {
+        const { catalogs } = await loadPortfolio(repositoryDir);
+        const listed = catalogs.photography.photos.filter((photo) => photo.visible);
+        await open(page);
+        const shown = () =>
+          page.evaluate(() => {
+            const gallery = document.getElementById("photo-gallery")!;
+            const lead = document.querySelector<HTMLElement>("#photography .project-lead");
+            return {
+              files: [...gallery.querySelectorAll<HTMLElement>(".photo-tile")].map(
+                (tile) => tile.dataset.file!,
+              ),
+              hasLead: !!lead?.checkVisibility(),
+              scrolls: document.scrollingElement!.scrollWidth > innerWidth,
+            };
+          });
+        const all = await shown();
+        expect(all.scrolls).toBe(false);
+        expect(all.hasLead).toBe(size.width < 1131);
+        // On a phone the first photo is the large one at the top.
+        expect([...(all.hasLead ? [listed[0].file] : []), ...all.files].sort()).toEqual(
+          listed.map((photo) => photo.file).sort(),
+        );
+        await page.getByRole("button", { name: "Moody" }).click();
+        await settled(() =>
+          page.evaluate(
+            () =>
+              document
+                .getAnimations()
+                .filter((one) => one.effect?.getComputedTiming().iterations !== Infinity).length,
+          ),
+        ).toBe(0);
+        const moody = await shown();
+        expect(moody.files.sort()).toEqual(
+          listed
+            .filter((photo) => photo.tags.includes("Moody"))
+            .map((photo) => photo.file)
+            .sort(),
+        );
+        expect(moody.hasLead).toBe(false);
+        await page.getByRole("button", { name: "All" }).click();
+        await settled(() =>
+          page.evaluate(
+            () =>
+              document
+                .getAnimations()
+                .filter((one) => one.effect?.getComputedTiming().iterations !== Infinity).length,
+          ),
+        ).toBe(0);
+        expect(await shown()).toEqual(all);
+      }),
+    60_000,
   );
 
   it("opens at a time of day that a link names", async () => {

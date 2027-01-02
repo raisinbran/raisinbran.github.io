@@ -514,7 +514,7 @@
     left: 50%;
     transform: translateX(-50%);
     box-sizing: border-box;
-    width: var(--picture-width);
+    width: calc(var(--picture-width) * var(--text-scale, 1));
     height: auto;
     padding: 0 16px 15px;
     clip-path: none;
@@ -558,7 +558,8 @@
     height: 22px;
     fill: none;
     stroke: #fff;
-    stroke-width: 1.7;
+    --icon-stroke: 1.7;
+    stroke-width: var(--icon-stroke);
     stroke-linecap: round;
     stroke-linejoin: round;
     filter: drop-shadow(0 0 3px rgba(10, 18, 23, .6));
@@ -576,7 +577,7 @@
 
   /* One title leaves before the other comes. */
   .bookmarks-animate .bookmark-short {
-    transition: opacity .15s ease .15s;
+    transition: opacity .15s ease .15s, font-size .35s ease;
   }
 
   .bookmarks-animate .bookmark:is(.is-wide, [aria-current]) .bookmark-short {
@@ -757,9 +758,9 @@
   }
 
   .bookmark-select {
-    --shown-share: 1.6;
+    --shown-share: 2;
     --small-height: clamp(72px, 16svh, 104px);
-    --small-rise: 12px;
+    --small-rise: 0px;
     --second-line: 0px;
     --stage-height: 150px;
   }
@@ -829,26 +830,45 @@
     line-height: 1.12;
   }
 
+  /* An arrow in a square, square like the bookmarks. The word stays for screen readers. */
   .bookmark-stage-open {
     grid-column: 2;
-    font-weight: 600;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 1.5px solid currentColor;
   }
 
-  /* Only where the project opens below: Photography has a page of its own. */
-  .bookmark-stage.opens-below .bookmark-stage-open::after {
-    content: "";
-    display: inline-block;
-    flex: none;
-    width: 7px;
-    height: 7px;
-    margin: 0 2px 3px 8px;
-    border: solid currentColor;
-    border-width: 0 2px 2px 0;
-    transform: rotate(45deg);
+  .bookmark-stage-open svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .stage-open-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Down where the project opens below; Photography goes to a page of its own. */
+  .bookmark-stage.opens-below .bookmark-stage-open svg {
+    transform: rotate(90deg);
   }
 
   .has-bookmarks .bookmarks {
+    /* As on computers, no gap inside a group. The archive's two stay as wide as a project: on the
+       smallest phones two thirds would be under the width a finger needs. */
     --archive-share: 1;
+    gap: 0;
     flex-wrap: wrap;
     align-items: flex-start;
     height: auto;
@@ -904,17 +924,33 @@
     height: 16px;
     fill: none;
     stroke: #fff;
-    stroke-width: 2;
+    --icon-stroke: 2;
+    stroke-width: var(--icon-stroke);
     stroke-linecap: round;
     stroke-linejoin: round;
   }
 
+  /* The chosen one is marked by corner brackets, as on computers, and is not taller than the others. */
   .has-bookmarks .bookmark.is-shown {
     z-index: 1;
     flex-grow: var(--shown-share);
-    height: calc(var(--small-height) + var(--small-rise));
-    margin-top: calc(-1 * var(--small-rise));
-    box-shadow: 0 4px 12px rgba(10, 18, 23, .55);
+  }
+
+  .has-bookmarks .bookmark.is-shown::after {
+    --arm: 9px;
+    --inset: 3px;
+    --thick: 2px;
+    background:
+      linear-gradient(#fff, #fff) var(--inset) var(--inset) / var(--arm) var(--thick) no-repeat,
+      linear-gradient(#fff, #fff) var(--inset) var(--inset) / var(--thick) var(--arm) no-repeat,
+      linear-gradient(#fff, #fff) calc(100% - var(--inset)) var(--inset) / var(--arm) var(--thick) no-repeat,
+      linear-gradient(#fff, #fff) calc(100% - var(--inset)) var(--inset) / var(--thick) var(--arm) no-repeat,
+      linear-gradient(#fff, #fff) var(--inset) calc(100% - var(--inset)) / var(--arm) var(--thick) no-repeat,
+      linear-gradient(#fff, #fff) var(--inset) calc(100% - var(--inset)) / var(--thick) var(--arm) no-repeat,
+      linear-gradient(#fff, #fff) calc(100% - var(--inset)) calc(100% - var(--inset)) / var(--arm) var(--thick) no-repeat,
+      linear-gradient(#fff, #fff) calc(100% - var(--inset)) calc(100% - var(--inset)) / var(--thick) var(--arm) no-repeat;
+    filter: drop-shadow(1px 0 0 rgba(10, 18, 23, .85)) drop-shadow(-1px 0 0 rgba(10, 18, 23, .85))
+      drop-shadow(0 1px 0 rgba(10, 18, 23, .85)) drop-shadow(0 -1px 0 rgba(10, 18, 23, .85));
   }
 
   /* The large picture has the title; this one is for screen readers. */
@@ -938,7 +974,12 @@
 
   .has-bookmarks .bookmark--photography,
   .has-bookmarks .bookmarks-archive {
-    margin-left: clamp(4px, 4vw - 8px, 8px);
+    flex-basis: 0;
+    margin-left: clamp(8px, 4vw - 4px, 12px);
+  }
+
+  .has-bookmarks .bookmarks-archive-row {
+    gap: 0;
   }
 
   .has-bookmarks .bookmarks-archive:has(.is-shown) {
@@ -956,17 +997,18 @@
     --small-height: 84px;
   }
 
+  /* One pixel more than the line, so that it always starts a line of its own, with no gaps too. */
   .is-wrapped::before {
     content: "";
     order: 1;
-    flex: 0 0 100%;
+    flex: 0 0 calc(100% + 1px);
   }
 
   /* On that line too, a bookmark is as wide as a project's: the first line without its gaps, shared
      by its projects and the extra width of the chosen one. js/bookmarks.js counts the projects. */
   .has-bookmarks .is-wrapped {
     --first-line-extra: var(--shown-share) - 1;
-    --one-share: calc((100% - (var(--project-count) - 1) * 4px) / (var(--project-count) + var(--first-line-extra)));
+    --one-share: calc(100% / (var(--project-count) + var(--first-line-extra)));
   }
 
   .has-bookmarks .is-wrapped:has(> .bookmark--photography.is-shown, .bookmarks-archive .is-shown) {
@@ -990,18 +1032,18 @@
   }
 
   .has-bookmarks .is-wrapped > .bookmarks-archive {
-    flex: 0 0 calc(var(--one-share) * var(--archive-count, 2) + (var(--archive-count, 2) - 1) * 4px);
+    flex: 0 0 calc(var(--one-share) * var(--archive-count, 2) * var(--archive-share));
   }
 
   .has-bookmarks .is-wrapped > .bookmarks-archive:has(.is-shown) {
-    flex-basis: calc(var(--one-share) * (var(--archive-count, 2) - 1 + var(--shown-share)) + (var(--archive-count, 2) - 1) * 4px);
+    flex-basis: calc(var(--one-share) * var(--archive-share) * (var(--archive-count, 2) - 1 + var(--shown-share)));
   }
 
   /* With a project open the bookmarks stay, lower, at the bottom of the screen beside the logo. One
      tap opens another project. */
   .has-open-project .bookmark-select {
     --small-height: 52px;
-    --small-rise: 8px;
+    --small-rise: 0px;
 
     position: fixed;
     z-index: 1040;
@@ -1172,7 +1214,7 @@
 
   .bookmark-select {
     --small-height: clamp(96px, 15svh, 168px);
-    --small-rise: 18px;
+    --small-rise: 0px;
   }
 
   .bookmark-select:has(.is-wrapped) {
@@ -1198,17 +1240,12 @@
   }
 
   .has-bookmarks .bookmarks {
-    gap: 8px;
     margin: 18px 0 20px;
-  }
-
-  .has-bookmarks .bookmarks-archive-row {
-    gap: 8px;
   }
 
   .has-bookmarks .bookmark--photography,
   .has-bookmarks .bookmarks-archive {
-    margin-left: 12px;
+    margin-left: 18px;
   }
 
   .has-bookmarks .bookmark::before {
@@ -1233,7 +1270,7 @@
 
   .has-open-project .bookmark-select {
     --small-height: 84px;
-    --small-rise: 12px;
+    --small-rise: 0px;
     gap: 14px;
     padding-block: 6px max(12px, env(safe-area-inset-bottom));
   }
@@ -1350,6 +1387,10 @@
   display: none;
 }
 
+.group-icon {
+  display: none;
+}
+
 .group-label {
   position: absolute;
   top: 0;
@@ -1423,8 +1464,32 @@
   .has-bookmarks .group-label {
     top: auto;
     bottom: 0;
+    align-items: center;
     gap: 5px;
     font-size: 11px;
+  }
+
+  /* The lines sit on the icon's middle: the 8px push is for a 16px line of text. */
+  .has-bookmarks .group-label::before,
+  .has-bookmarks .group-label::after {
+    margin-top: 0;
+  }
+
+  /* An icon marks the group: it fits under any width, and the names are for computers. */
+  .has-bookmarks .group-name {
+    display: none;
+  }
+
+  .has-bookmarks .group-icon {
+    display: block;
+    flex: none;
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 }
 

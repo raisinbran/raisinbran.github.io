@@ -143,9 +143,7 @@ describe("project pages on the main page", () => {
               };
             });
           const seen = await look();
-          const saved = project.media.flatMap((media) =>
-            media.kind === "text" ? [] : [media.src],
-          );
+          const saved = project.media.map((media) => media.src);
           expect(seen.sources, project.id).toEqual(saved.filter((src) => src !== seen.lead));
           expect(seen, project.id).toMatchObject({ short: 0, scrolls: false });
         }
