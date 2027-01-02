@@ -1,4 +1,4 @@
-import type { Catalogs } from "../../backend/api/api";
+import type { Catalogs, ImportedMedia } from "../../backend/api/api";
 import { isVideo, PLACE_PAGE, repairLibrary, usesByFile } from "../../shared/library";
 import { moveItem } from "../app/ItemList";
 
@@ -39,11 +39,11 @@ function newMediaId(project: Project): string {
  */
 export function addMedia(
   project: Project,
-  sources: string[],
+  files: Pick<ImportedMedia, "src" | "sound">[],
   describe: (src: string) => string,
 ): Project {
-  const added = sources.reduce<Project>(
-    (current, src) => ({
+  const added = files.reduce<Project>(
+    (current, { src, sound }) => ({
       ...current,
       media: [
         ...current.media,
@@ -54,19 +54,24 @@ export function addMedia(
           alt: describe(src),
           caption: "",
           credit: "",
+          ...(sound ? { sound } : {}),
         },
       ],
     }),
     project,
   );
   if (project.cover) return added;
-  return { ...added, cover: sources.find((src) => !isVideo(src)) ?? "" };
+  return { ...added, cover: files.find(({ src }) => !isVideo(src))?.src ?? "" };
 }
 
 /** Points a media item at another file; keeps its caption, credit and position, not its crop class. */
-export function replaceSource(item: Media, src: string, alt: string): Media {
+export function replaceSource(
+  item: Media,
+  { src, sound }: Pick<ImportedMedia, "src" | "sound">,
+  alt: string,
+): Media {
   const kind = isVideo(src) ? "video" : "image";
-  return { ...item, src, alt, kind, poster: undefined, variant: undefined };
+  return { ...item, src, alt, kind, sound, poster: undefined, variant: undefined };
 }
 
 /** One key per row: the path, numbered because a project may use a file twice. */

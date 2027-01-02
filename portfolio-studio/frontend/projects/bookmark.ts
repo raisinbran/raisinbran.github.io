@@ -46,8 +46,8 @@ export const ICON_LABELS: Record<BookmarkIcon, string> = {
 };
 
 /**
- * How many letters the narrowest bookmark still shows whole, measured on the Home page with 60 made-up
- * titles of each length, from 721 px wide up. An archive bookmark is narrower and lower, so it holds less.
+ * How many letters the Home page still shows whole while a bookmark is wide or chosen, measured with 40
+ * made-up titles of each length on computers and phones. A phone held sideways and the archive hold least.
  */
-export const TITLE_LIMIT = { main: 44, archive: 24 };
+export const TITLE_LIMIT = 44;
 export const SUBTITLE_LIMIT = 28;

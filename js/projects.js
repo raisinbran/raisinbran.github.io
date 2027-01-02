@@ -12,74 +12,34 @@ document.addEventListener("keydown",e=>{
 const mount=document.getElementById("pilot-projects");
 if(!mount) return;
 const allGalleries=[...mount.querySelectorAll(".project-gallery")];
-function photoPriority(fig){
-  const value=fig.dataset.prominence;
-  return ["low","portraitBoost","featured"].includes(value)?value:"normal";
-}
+// The Photography page's rows, from js/photography.js. Without it each photo keeps a row of its own.
+const photoRows=window.PortfolioPhotoRows;
 
-  const ratios=new WeakMap(), originals=new WeakMap();
+  const sizes=new WeakMap(), originals=new WeakMap();
   let frame=0;
   function draw(gallery){
-    const figures=originals.get(gallery)||[];
+    // The photo that js/bookmarks.js shows at the top on phones isn't repeated here.
+    const lead=gallery.closest("details")?.querySelector(".project-lead");
+    const figures=(originals.get(gallery)||[]).filter(fig=>!(lead?.offsetWidth&&fig.hasAttribute("data-lead")));
     const width=gallery.clientWidth;
-    if(!width||!figures.length)return;
-    const gap=width<=720?8:12;
-    const target=width<=720?235:width<1024?255:295;
-    // Plan all rows together. Full rows are justified with exactly gap pixels
-    // between neighboring media, avoiding Bootstrap-like leftover gutters.
-    const n=figures.length;
-    const rr=figures.map(f=>Math.max(.25,Math.min(7,ratios.get(f)||1.5)));
-    const dp=Array(n+1).fill(Infinity), next=Array(n).fill(n);
-    dp[n]=0;
-    for(let i=n-1;i>=0;i--){
-      let sum=0;
-      for(let j=i+1;j<=Math.min(n,i+6);j++){
-        sum+=rr[j-1];
-        const count=j-i;
-        const height=(width-gap*(count-1))/sum;
-        if(height<=0)break;
-        const last=j===n;
-        // Penalize extreme row heights, but permit a modest natural final row.
-        const quality=Math.pow(Math.log(Math.max(30,height)/target),2)*150;
-        const tall=height>target*1.6?Math.pow(height/target-1.6,2)*650:0;
-        const short=height<target*.58?Math.pow(.58-height/target,2)*650:0;
-        // Prominence is a row-planning preference, never a destructive crop.
-        // High-priority media favors fewer companions; low-priority photos
-        // may share denser rows. Keep all source aspect ratios unchanged.
-        const priorities=figures.slice(i,j).map(photoPriority);
-        const featured=priorities.filter(v=>v==="featured").length;
-        const boosted=priorities.filter(v=>v==="portraitBoost").length;
-        const low=priorities.filter(v=>v==="low").length;
-        const prominencePenalty=featured*Math.max(0,count-1)*24
-          + boosted*Math.max(0,count-2)*9
-          + low*(count===1?12:0);
-        const cost=quality+tall+short+prominencePenalty+(last?0:2)+dp[j];
-        if(cost<dp[i]){dp[i]=cost;next[i]=j}
-      }
-    }
-    gallery.replaceChildren();
-    for(let i=0;i<n;){
-      const j=next[i]>i?next[i]:i+1;
-      const subset=figures.slice(i,j);
-      const sum=subset.reduce((v,f)=>v+rr[figures.indexOf(f)],0);
-      const exactHeight=(width-gap*(subset.length-1))/sum;
-      // An isolated final photograph may use natural scale, leaving blank
-      // page space to its right, never an inflated gap between photographs.
-      // On a phone every row is one photograph wide, so it fills the width too.
-      const last=j===n;
-      const height=last&&subset.length===1&&width>480?Math.min(target*1.25,exactHeight):exactHeight;
+    if(!width||!figures.length||!photoRows)return;
+    const photos=figures.map(fig=>({...sizes.get(fig),displayPriority:fig.dataset.prominence}));
+    const gap=photoRows.gapFor(width);
+    const rows=photoRows.plan(photos,
+      {width,viewportWidth:innerWidth,viewportHeight:innerHeight,fillsLastRows:true});
+    gallery.replaceChildren(...rows.map(({begin,end,height,fullWidth})=>{
       const row=document.createElement("div");row.className="project-row";
+      row.style.gap=gap+"px";
       let used=0;
-      subset.forEach((fig,k)=>{
-        const w=k===subset.length-1&&height===exactHeight
-          ? Math.max(1,width-gap*(subset.length-1)-used)
-          : height*rr[i+k];
+      figures.slice(begin,end).forEach((fig,k)=>{
+        // The last one takes what rounding left, so the row ends where the others do.
+        const w=fullWidth&&begin+k===end-1?Math.max(1,width-used):height*photoRows.ratioOf(photos[begin+k]);
         fig.style.setProperty("width",w+"px","important");
         fig.style.setProperty("height",height+"px","important");
-        row.append(fig); used+=w;
+        row.append(fig);used+=w+gap;
       });
-      gallery.append(row);i=j;
-    }
+      return row;
+    }));
   }
   function renderAll(){for(const gallery of allGalleries)draw(gallery)}
   function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(renderAll)}
@@ -93,9 +53,10 @@ function photoPriority(fig){
         // Ubertato: narrower portrait presentation crops only the side areas.
         // Height is retained; the image file is not edited.
         const customRatio=Number(fig.dataset.displayRatio || 0);
-        ratios.set(fig,customRatio>=0.25&&customRatio<=7
+        const ratio=customRatio>=0.25&&customRatio<=7
           ?customRatio
-          :(fig.classList.contains("media-r54-ubertato") ? Math.min(w/h,0.82) : w/h));
+          :(fig.classList.contains("media-r54-ubertato") ? Math.min(w/h,0.82) : w/h);
+        sizes.set(fig,{thumbnailWidth:h*ratio,thumbnailHeight:h});
       }schedule()};
       if(media.tagName==="IMG"&&media.complete)ready();
       else if(media.tagName==="VIDEO"&&media.readyState>=1)ready();
@@ -123,10 +84,28 @@ function photoPriority(fig){
     video.addEventListener("pause",update);
     update();
     video.after(button);
+    if("sound" in video.dataset)addSoundButton(video,button,caption);
+  }
+  // Only a video whose sound was kept gets this. It starts silent, as browsers require of autoplay.
+  function addSoundButton(video,toggle,caption){
+    const button=document.createElement("button");
+    button.type="button";button.className="media-sound";
+    const update=()=>{
+      button.toggleAttribute("data-muted",video.muted);
+      button.setAttribute("aria-label",(video.muted?"Turn sound on":"Turn sound off")+(caption?": "+caption:""));
+    };
+    button.addEventListener("click",()=>{
+      const on=video.muted;
+      if(on)for(const other of mount.querySelectorAll("video"))other.muted=true;
+      video.muted=!on;
+    });
+    video.addEventListener("volumechange",update);
+    update();
+    toggle.after(button);
   }
   function updateVideos(project){
     for(const video of project.querySelectorAll("video")){
-      if(!project.open){video.pause();continue}
+      if(!project.open){video.pause();video.muted=true;continue}
       video.preload="metadata";
       if(!pausedByVisitor.has(video))play(video);
     }
@@ -138,6 +117,8 @@ function photoPriority(fig){
     project.addEventListener("toggle",()=>{
       schedule();
       if(project.open){
+        // The rows need every photo's size, so none waits until it is scrolled to.
+        for(const photo of project.querySelectorAll(".project-gallery img"))photo.loading="eager";
         // Only one project open at once, matching the original Engineering page.
         // Close others before scrolling so geometry is stable.
         for(const other of mount.querySelectorAll("details.project[open]")){

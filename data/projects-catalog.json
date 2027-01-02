@@ -16,6 +16,7 @@
         "last": 2021
       },
       "bookmark": {
+        "shortTitle": "Trains",
         "icon": "train"
       },
       "media": [
@@ -73,6 +74,9 @@
         "last": 2016
       },
       "bookmark": {
+        "shortTitle": "Cars",
+        "image": "images/Filtran/160803 Ford 6F35 Helical 2.jpg",
+        "position": "44% 40%",
         "icon": "car"
       },
       "coverSize": "145% auto",
@@ -151,6 +155,8 @@
         "last": 2016
       },
       "bookmark": {
+        "shortTitle": "Fruit",
+        "position": "40% 55%",
         "icon": "peeler"
       },
       "coverSize": "125%",
@@ -282,6 +288,7 @@
         "last": 2015
       },
       "bookmark": {
+        "shortTitle": "Outlets",
         "icon": "outlet"
       },
       "coverSize": "100%",
@@ -353,7 +360,7 @@
       "title": "Infant Surgery Warming Pad Prototype",
       "heading": "Segal Design Institute & University of Ibadan",
       "context": "",
-      "bodyHtml": "<div class=\"row my-2\">\n            <div class=\"col-12 col-xl-6\">\n              <p class=\"card-text\" style=\"hyphens:auto\">​​<strong>In Lagos, Nigeria, some infants are unable </strong>to undergo gastrointestinal surgery in a timely fashion due to financial and infrastructural complications. To address this need, doctors at the University of Ibadan are looking into alternatives to high-end operating room equipment. One particular concern was high heat loss from the patient's body during an operation, with practical or inexpensive solutions few to none.</p>\n            </div>\n            <div class=\"col-12 col-xl-6\">\n              <p class=\"card-text\" style=\"hyphens:auto\">The prototype Infant Warming Pad is a low-cost, mass-manufacturable, and sanitary closed-system bed that maintains an infant's body temperature with convective heat during surgery.</p>\n\n            </div>\n          </div><p><br></p><p class=\"card-text\"><strong>Year</strong> &rtrif; 2015</p><p class=\"card-text\"><strong>Lead</strong> &rtrif; Power supply unit designing and building</p><p class=\"card-text\"><strong>Contributor</strong> &rtrif; Hardware manufacturing &amp; assembly, quality verification</p>",
+      "bodyHtml": "<div class=\"row my-2\">\n            <div class=\"col-12 col-xl-6\">\n              <p class=\"card-text\" style=\"hyphens:auto\">​​<strong>In Lagos, Nigeria, some infants are unable </strong>to undergo gastrointestinal surgery in a timely fashion due to financial and infrastructural complications. To address this need, doctors at the University of Ibadan are looking into alternatives to high-end operating room equipment. One particular concern was high heat loss from the patient's body during an operation, with practical or inexpensive solutions few to none.</p>\n            </div>\n            <div class=\"col-12 col-xl-6\">\n              <p class=\"card-text\" style=\"hyphens:auto\">The prototype Infant Warming Pad is a low-cost, mass-manufacturable, and sanitary closed-system bed that maintains an infant's body temperature with convective heat during surgery.</p>\n\n            </div>\n          </div><p class=\"card-text\"><strong>Year</strong> &rtrif; 2015</p><p class=\"card-text\"><strong>Lead</strong> &rtrif; Power supply unit designing and building</p><p class=\"card-text\"><strong>Contributor</strong> &rtrif; Hardware manufacturing &amp; assembly, quality verification</p>",
       "cover": "images/Segal Intern/10_edit_sd.jpg",
       "coverPosition": "0% 55%",
       "years": {
@@ -361,6 +368,8 @@
         "last": 2015
       },
       "bookmark": {
+        "shortTitle": "Heat",
+        "position": "42% 55%",
         "icon": "mask"
       },
       "coverSize": "100%",
@@ -415,6 +424,8 @@
       "cover": "images/Sombrero/20160314_155323.jpg",
       "coverPosition": "50% 26%",
       "bookmark": {
+        "shortTitle": "Plastics",
+        "image": "images/Sombrero/20160314_155323_sd.jpg",
         "icon": "hat"
       },
       "coverSize": "100%",
@@ -483,6 +494,8 @@
       "cover": "images/HCPD/13410515_10154350748446414_1352083497_o.jpg",
       "coverPosition": "0% 35%",
       "bookmark": {
+        "shortTitle": "Kitchen",
+        "position": "25% 35%",
         "icon": "clip"
       },
       "coverSize": "100%",
@@ -558,6 +571,7 @@
       "cover": "images/Creative/The Cost v.1.0_th.jpg",
       "coverPosition": "50% 30%",
       "bookmark": {
+        "image": "images/Creative/The Cost v.1.0 sd.jpg",
         "icon": "brush"
       },
       "coverSize": "cover",
@@ -662,6 +676,7 @@
       "cover": "images/Ind Dsgn/Furniture 1_sd.jpg",
       "coverPosition": "100% 40%",
       "bookmark": {
+        "shortTitle": "Design",
         "icon": "pencil"
       },
       "coverSize": "cover",

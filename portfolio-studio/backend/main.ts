@@ -11,10 +11,20 @@ import { readSettings, writeSettings } from "./settings";
 import { homePreview } from "./site/preview";
 import { resolveSiteImage } from "./storage/images";
 import { loadPortfolio, savePortfolio } from "./storage/portfolio";
+import { Clips } from "./video/clips";
+import { ffmpegPath, ffmpegVersion } from "./video/encode";
+import { clipHandlers, clipResponse } from "./video/handlers";
 import { openRememberedWindow } from "./window";
 
 const PRELOAD = path.join(__dirname, "preload.cjs");
 let mainWindow: BrowserWindow | null = null;
+
+const FFMPEG = ffmpegPath(
+  app.isPackaged
+    ? path.join(process.resourcesPath, "ffmpeg")
+    : path.join(app.getAppPath(), "vendor/ffmpeg"),
+);
+const clips = new Clips(FFMPEG, path.join(app.getPath("userData"), "clips"));
 
 const PAGE_FILES: Record<SitePage, string> = {
   home: "index.html",
@@ -66,13 +76,15 @@ const handlers: PortfolioApi = {
     writeSettings({ ...readSettings(), rights, watermark });
     return ok(readSettings());
   },
-  ...photoHandlers(() => mainWindow, openFolder),
+  ...photoHandlers(() => mainWindow, openFolder, clips),
+  ...clipHandlers(openFolder, clips),
   async "app.info"() {
     return ok({
       app: app.getVersion(),
       electron: process.versions.electron,
       sharp: sharp.versions.sharp ?? "unknown",
       libvips: sharp.versions.vips,
+      ffmpeg: await ffmpegVersion(FFMPEG),
     });
   },
 };
@@ -101,6 +113,7 @@ function serveImages(): void {
   protocol.handle("portfolio", async (request) => {
     const url = new URL(request.url);
     if (url.host === "preview") return previewResponse(url);
+    if (url.host === "clip") return clipResponse(clips, url, request.headers.get("range"));
     const { folder } = readSettings();
     const file = folder ? await resolveSiteImage(folder, request.url) : null;
     return file ? net.fetch(pathToFileURL(file).href) : new Response("Not found", { status: 404 });
@@ -148,7 +161,7 @@ if (squirrelStartup) {
 } else {
   app.enableSandbox();
   protocol.registerSchemesAsPrivileged([
-    { scheme: "portfolio", privileges: { standard: true, secure: true } },
+    { scheme: "portfolio", privileges: { standard: true, secure: true, stream: true } },
   ]);
   app.on("web-contents-created", (_event, contents) => {
     contents.on("will-navigate", (navigation) => navigation.preventDefault());
@@ -159,6 +172,19 @@ if (squirrelStartup) {
     mainWindow?.focus();
   });
   app.on("window-all-closed", () => app.quit());
+  // ffmpeg would outlive the app, and its unfinished files with it.
+  let cleared = false;
+  app.on("will-quit", (event) => {
+    if (cleared) return;
+    event.preventDefault();
+    void clips
+      .clear()
+      .catch(() => {})
+      .finally(() => {
+        cleared = true;
+        app.quit();
+      });
+  });
   void app.whenReady().then(() => {
     serveApi();
     serveImages();

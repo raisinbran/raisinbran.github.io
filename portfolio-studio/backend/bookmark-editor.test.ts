@@ -36,18 +36,27 @@ it("writes a bookmark's title and dragged picture to the Home page, and leaves t
     const crop = bookmark.getByRole("slider", { name: "Bookmark crop" });
     await crop.scrollIntoViewIfNeeded();
     await crop.locator("img").first().waitFor();
-    const box = (await crop.boundingBox())!;
-    await page.mouse.move(box.x + 20, box.y + 100);
-    await page.mouse.down();
-    await page.mouse.move(box.x + 60, box.y + 100, { steps: 4 });
-    await page.mouse.up();
-    const dragged = (await crop.getAttribute("aria-valuetext"))!;
+    // Another test's window can send this one the real pointer's place in the middle of a drag.
+    let dragged = "";
+    for (let attempt = 0; attempt < 5 && !(Number.parseFloat(dragged) < 50); attempt++) {
+      const box = (await crop.boundingBox())!;
+      await page.mouse.move(box.x + 20, box.y + 100);
+      await page.mouse.down();
+      await page.mouse.move(box.x + 60, box.y + 100, { steps: 4 });
+      await page.mouse.up();
+      dragged = (await crop.getAttribute("aria-valuetext"))!;
+    }
     // The picture follows the pointer to the right, so more of its left side shows.
     expect(Number.parseFloat(dragged)).toBeLessThan(50);
     // The arrow keys move it the same way, for anyone who cannot drag.
     await crop.press("ArrowRight");
     const position = (await crop.getAttribute("aria-valuetext"))!;
     expect(Number.parseFloat(position)).toBeLessThan(Number.parseFloat(dragged));
+    // Only the open bookmark, which is low and wide, hides some of this picture's top and bottom.
+    await crop.press("ArrowDown");
+    const lowered = (await crop.getAttribute("aria-valuetext"))!;
+    expect(lowered.split(" ")[0]).toBe(position.split(" ")[0]);
+    expect(Number.parseFloat(lowered.split(" ")[1])).toBeLessThan(40);
 
     // A title past the limit is counted, never cut.
     const title = bookmark.getByLabel("Bookmark title");
@@ -64,7 +73,7 @@ it("writes a bookmark's title and dragged picture to the Home page, and leaves t
     await page.getByRole("button", { name: "Save" }).click();
     await page.getByText("Saved. To publish").waitFor({ timeout: 10_000 });
     expect(readFileSync(site("index.html"), "utf8")).toContain(
-      `style="object-position:${position}"><span class="bookmark-text">Signals &amp; trains</span><svg class="bookmark-icon" viewBox="0 0 24 24" aria-hidden="true">${BOOKMARK_ICONS.pencil}</svg>`,
+      `style="object-position:${lowered}"><span class="bookmark-text">Signals &amp; trains</span><span class="bookmark-short" aria-hidden="true">Trains</span><svg class="bookmark-icon" viewBox="0 0 24 24" aria-hidden="true">${BOOKMARK_ICONS.pencil}</svg>`,
     );
     expect(readFileSync(site("engineeringdesign.html"), "utf8")).toBe(engineering);
 
@@ -77,6 +86,8 @@ it("writes a bookmark's title and dragged picture to the Home page, and leaves t
       .not.toContain("Signals &amp; trains");
     expect(readFileSync(site("data/projects-catalog.json"), "utf8")).toContain("Signals & trains");
   } finally {
+    // Closing the window would ask about unsaved edits and wait for an answer.
+    await studio.evaluate(({ app }) => app.exit()).catch(() => {});
     await studio.close();
     rmSync(root, { recursive: true, force: true });
   }

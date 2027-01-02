@@ -36,7 +36,7 @@ describe("addPhoto", () => {
         name: "IMG_0001",
         format: "webp",
         alt: "harbor",
-        tags: ["Dusk", "Harbor"],
+        tags: ["Sky", "Harbor"],
       },
       image,
     );
@@ -47,19 +47,20 @@ describe("addPhoto", () => {
     expect(changed.sort()).toEqual([
       "data/media-catalog.json",
       "images/Photography/IMG_0001.webp",
+      "index.html",
       "js/photography-catalog.js",
     ]);
     expect(readFileSync(path.join(folder, "images/Photography/IMG_0001.webp"))).toEqual(
       image.bytes,
     );
     const { catalogs } = await loadPortfolio(folder);
-    // "Dusk" is already a tag, so only "Harbor" is appended.
+    // "Sky" is already a tag, so only "Harbor" is appended.
     expect(catalogs.photography.photoTags).toEqual([...loaded.photography.photoTags, "Harbor"]);
     expect(catalogs.photography.photos.at(-1)).toMatchObject({
       file: "IMG_0001.webp",
       alt: "harbor",
       visible: true,
-      tags: ["Dusk", "Harbor"],
+      tags: ["Sky", "Harbor"],
       thumbnail: "images/Photography/IMG_0001.webp",
       thumbnailWidth: 800,
       thumbnailHeight: 600,

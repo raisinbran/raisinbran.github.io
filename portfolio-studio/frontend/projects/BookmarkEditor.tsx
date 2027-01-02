@@ -23,18 +23,26 @@ import {
 import type { Project } from "./media";
 
 /**
- * The Home page at 1440 px wide, drawn at two thirds. js/bookmarks.js fits each picture to one box, and
- * a bookmark shows the middle of it. An archive bookmark leads to another page, so it never opens.
+ * The Home page at 1440 by 900 px, drawn at two fifths. js/bookmarks.js fits each picture to its bookmark
+ * at its widest, which a closed one shows the middle of. With a project open the row is far shorter.
  */
 const CROP = {
   main: {
-    box: { width: 125, height: 281 },
+    box: { width: 124, height: 284 },
     frames: [
-      { label: "Closed", width: 85, height: 281 },
-      { label: "Open", width: 125, height: 175, zoom: 1.13 },
+      { label: "Closed", width: 41, height: 284 },
+      { label: "Hovered", width: 124, height: 284 },
+      { label: "Open", width: 111, height: 84, box: { width: 124, height: 84 } },
     ],
   },
-  archive: { box: { width: 43, height: 267 } },
+  archive: {
+    box: { width: 82, height: 284 },
+    frames: [
+      { label: "Closed", width: 27, height: 284 },
+      { label: "Hovered", width: 82, height: 284 },
+      { label: "Open", width: 74, height: 84, box: { width: 82, height: 84 } },
+    ],
+  },
 };
 
 const ICONS = Object.entries(ICON_LABELS).map(([value, name]) => ({
@@ -87,13 +95,13 @@ export function BookmarkEditor({ project, onEdit }: BookmarkEditorProps) {
             onChange={(next) => edit({ position: next })}
           />
         )}
-        <Stack w={340}>
+        <Stack w={330}>
           <TextInput
             label="Bookmark title"
             placeholder={project.title}
             value={bookmark?.title ?? ""}
             // The project's own title shows while this field is blank, so that is what counts.
-            {...counter(bookmark?.title || project.title, TITLE_LIMIT[project.place])}
+            {...counter(bookmark?.title || project.title, TITLE_LIMIT)}
             onChange={(event) => edit({ title: event.currentTarget.value })}
           />
           <TextInput
@@ -109,11 +117,11 @@ export function BookmarkEditor({ project, onEdit }: BookmarkEditorProps) {
           </Button>
           <Stack gap={4}>
             <Text size="sm" fw={500}>
-              Phone icon
+              Icon
             </Text>
             <SegmentedControl
-              aria-label="Phone icon"
-              styles={{ label: { paddingInline: 5 } }}
+              aria-label="Icon"
+              styles={{ label: { paddingInline: 4 } }}
               data={ICONS}
               value={bookmark?.icon ?? usual}
               // The usual icon is stored as none, so that it changes with the project's place.

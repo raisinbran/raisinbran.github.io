@@ -154,6 +154,10 @@ export function Settings({ view, onFolderChosen }: SettingsProps) {
               <Table.Td>libvips</Table.Td>
               <Table.Td>{info.libvips}</Table.Td>
             </Table.Tr>
+            <Table.Tr>
+              <Table.Td>FFmpeg (GNU GPL)</Table.Td>
+              <Table.Td>{info.ffmpeg ?? "Missing"}</Table.Td>
+            </Table.Tr>
           </Table.Tbody>
         </Table>
       )}

@@ -11,15 +11,15 @@ it("draws a picture as CSS does when it covers a box", () => {
   expect(pictureOffset("20% 50%", box, drawn)).toEqual({ left: -100, top: 0 });
 });
 
-// The Home page sizes a bookmark's picture once and shows the middle of it, zoomed when open.
+// A closed bookmark shows the middle of the picture that the wide one shows whole.
 it("shows the middle of the box in each frame", () => {
   expect(offsetInFrame("20% 50%", box, drawn, { width: 50, height: 300 })).toEqual({
     left: -125,
     top: 0,
   });
-  expect(offsetInFrame("20% 50%", box, drawn, { width: 100, height: 200, zoom: 2 })).toEqual({
-    left: -250,
-    top: -200,
+  expect(offsetInFrame("20% 50%", box, drawn, { width: 100, height: 200 })).toEqual({
+    left: -100,
+    top: -50,
   });
 });
 

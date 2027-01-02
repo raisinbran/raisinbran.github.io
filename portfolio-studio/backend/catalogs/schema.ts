@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BOOKMARK_ICON_NAMES } from "../../shared/bookmark-icons";
+import { BOOKMARK_ICON_NAMES, TIME_ICON_NAMES } from "../../shared/bookmark-icons";
 import { thumbnailProblem } from "../../shared/library";
 
 // Field order is the order in the JSON files, because saving writes the parsed value back.
@@ -18,6 +18,10 @@ export const Photo = z
     /** Only on a photo without a gallery image; the site uses it for that photo's shape. */
     aspectRatio: z.number().positive().optional(),
     tags: z.array(z.string()),
+    /** One of `photoTimes`. A photo without one belongs to the time of the photo before it. */
+    time: z.string().optional(),
+    /** On the photo that stands for its time: the part of it that the bookmark shows. */
+    timeCover: position.optional(),
     /** Keeps its index during arrangement; never written to the site. */
     locked: z.literal(true).optional(),
     /** A file name in `photography/thumbnails/`, or a site path under `images/`. */
@@ -41,11 +45,31 @@ export const PhotoCatalog = z
     schemaVersion: z.literal(1),
     /** Also the order of the site's filter chips. */
     photoTags: z.array(z.string()),
+    /** The times of day that Photography's bookmarks lead to, from morning to night. */
+    photoTimes: z
+      .array(
+        z
+          .object({
+            name: z.string(),
+            /** Shown on phones, where bookmarks have no titles. */
+            icon: z.enum(TIME_ICON_NAMES),
+          })
+          .strict(),
+      )
+      .optional(),
     photos: z.array(Photo),
   })
   .strict()
   .superRefine((catalog, context) => {
+    const times = catalog.photoTimes?.map((time) => time.name) ?? [];
     catalog.photos.forEach((photo, index) => {
+      if (photo.time != null && !times.includes(photo.time)) {
+        context.addIssue({
+          code: "custom",
+          path: ["photos", index, "time"],
+          message: `unknown time "${photo.time}"`,
+        });
+      }
       for (const tag of photo.tags) {
         if (!catalog.photoTags.includes(tag)) {
           context.addIssue({
@@ -73,6 +97,8 @@ const ProjectMedia = z
     displayRatio: z.number().min(0.25).max(7).nullable().optional(),
     position: position.optional(),
     poster: z.string().optional(),
+    /** Set on a video whose sound was kept at import. The site then adds a sound button. */
+    sound: z.literal(true).optional(),
     /** An extra class on the figure, styled in css/projects.css. */
     variant: z.string().optional(),
     prominence: z.enum(["low", "normal", "portraitBoost", "featured"]).optional(),
@@ -97,6 +123,8 @@ const Project = z
     bookmark: z
       .object({
         title: z.string().optional(),
+        /** The title while the bookmark is closed on a computer: words of up to seven letters fit large. */
+        shortTitle: z.string().optional(),
         /** A subtitle under the title; blank shows none. */
         text: z.string().optional(),
         image: z.string().optional(),

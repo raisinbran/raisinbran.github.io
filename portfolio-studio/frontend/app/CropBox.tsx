@@ -38,19 +38,29 @@ export function CropBox({
   const [loaded, setLoaded] = useState<{ src: string; size: Size } | null>(null);
   const start = useRef<{ x: number; y: number; position: string } | null>(null);
   const file = loaded?.src === src ? loaded.size : null;
-  const scale = file ? drawnScale(box, file) : 0;
-  const drawn = file && { width: file.width * scale, height: file.height * scale };
+  function fitted(to: Size) {
+    if (!file) return null;
+    const scale = drawnScale(to, file);
+    return { width: file.width * scale, height: file.height * scale };
+  }
 
   function onKeyDown(event: KeyboardEvent) {
     const arrow = ARROWS[event.key];
-    if (!arrow || !drawn) return;
+    if (!arrow) return;
     event.preventDefault();
     const step = event.shiftKey ? 10 : 2;
-    onChange(movedPosition(position, { x: arrow[0] * step, y: arrow[1] * step }, box, drawn));
+    // A view that hides nothing in this direction can't move that way, so the first one that can does.
+    for (const { box: to = box } of frames) {
+      const drawn = fitted(to);
+      if (!drawn) return;
+      const next = movedPosition(position, { x: arrow[0] * step, y: arrow[1] * step }, to, drawn);
+      if (next !== position) return onChange(next);
+    }
   }
 
   function picture(frame: Frame) {
-    const { zoom = 1 } = frame;
+    const to = frame.box ?? box;
+    const drawn = fitted(to);
     const media = {
       src: siteImage(src),
       draggable: false,
@@ -59,9 +69,9 @@ export function CropBox({
         maxWidth: "none",
         ...(drawn
           ? {
-              width: drawn.width * zoom,
-              height: drawn.height * zoom,
-              ...offsetInFrame(position, box, drawn, frame),
+              width: drawn.width,
+              height: drawn.height,
+              ...offsetInFrame(position, to, drawn, frame),
             }
           : { visibility: "hidden" }),
       } as CSSProperties,
@@ -120,11 +130,12 @@ export function CropBox({
                 start.current = { x: event.clientX, y: event.clientY, position };
               }}
               onPointerMove={(event) => {
+                const to = frame.box ?? box;
+                const drawn = fitted(to);
                 if (!start.current || !drawn) return;
                 const { x, y, position: from } = start.current;
-                const { zoom = 1 } = frame;
-                const by = { x: (event.clientX - x) / zoom, y: (event.clientY - y) / zoom };
-                onChange(movedPosition(from, by, box, drawn));
+                const by = { x: event.clientX - x, y: event.clientY - y };
+                onChange(movedPosition(from, by, to, drawn));
               }}
               onLostPointerCapture={() => (start.current = null)}
             >

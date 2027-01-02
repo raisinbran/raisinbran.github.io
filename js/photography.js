@@ -1,4 +1,5 @@
-/* Photography runtime: justified gallery in catalog order, and filter controls. */
+/* Photography runtime: justified gallery in catalog order, and filter controls. The project pages
+   arrange their photos with the same rows, through window.PortfolioPhotoRows. */
 
 (() => {
   "use strict";
@@ -11,23 +12,9 @@
   const WIDE_MIN_RATIO = 1.75; // A photo at least this wide may take a row alone.
   const MAX_UPSCALE = 1.15; // No photo is shown above this multiple of its file's pixels.
   const MAX_ROW_HEIGHT = 950; // About the page area of a maximized browser on a 1080p screen.
-  const gallery = document.getElementById("photo-gallery");
-  if (!gallery) return;
 
-  const allPhotos = (window.PORTFOLIO_PHOTOS || []).filter(
-    p => p.visible !== false && p.file && p.alt
-  );
-  let photos = allPhotos;
-
-  const path = name => "photography/published/" + encodeURIComponent(name);
-  // A value with a slash is a site path; a bare name lives in photography/thumbnails/.
-  const thumbnailPath = value => value.includes("/")
-    ? value.split("/").map(encodeURIComponent).join("/")
-    : "photography/thumbnails/" + encodeURIComponent(value);
-
-  function ratioAt(index) {
-    const p = photos[index];
-    const ratio = p.thumbnailWidth / p.thumbnailHeight || p.aspectRatio;
+  function ratioOf(photo) {
+    const ratio = photo.thumbnailWidth / photo.thumbnailHeight || photo.aspectRatio;
     return Number.isFinite(ratio) && ratio > 0 ? ratio : 1.5;
   }
 
@@ -64,73 +51,23 @@
     return desired;
   }
 
-  const allTiles = allPhotos.map((photo, index) => {
-    const tile = document.createElement("div");
-    tile.dataset.file = photo.file;
-    tile.className = "photo-tile";
-    
-    tile.dataset.priority = String(photo.displayPriority || "normal");
-
-    const img = document.createElement("img");
-    img.loading = "lazy";
-    img.decoding = "async";
-    img.src = photo.thumbnail
-      ? thumbnailPath(photo.thumbnail)
-        + (photo.thumbnailVersion ? `?v=${encodeURIComponent(photo.thumbnailVersion)}` : "")
-      : path(photo.file);
-    img.alt = photo.alt;
-    tile.appendChild(img);
-    
-    return tile;
-  });
-  let tiles = allTiles;
-
-  // Edit photo ordering / visibility / displayPriority through the media catalog.
-  // R30 adds optional displayPriority:
+  // Arranges photos in rows, in the order they are given. A photo has thumbnailWidth and
+  // thumbnailHeight, or an aspectRatio, and optionally a displayPriority:
   //   "low"           = allow somewhat smaller presentation
   //   "normal"        = default
   //   "portraitBoost" = try to keep portrait photos more legible on desktop
   //   "featured"      = strongest emphasis
-  function render() {
-    const width = gallery.clientWidth;
-    if (!width) return;
-    const viewportHeight = window.innerHeight || 750;
+  // With fillsLastRows the last rows end where the others do, unless a portrait is all there is.
+  function planRows(photos, { width, viewportWidth = width, viewportHeight, fillsLastRows = false }) {
     // Short tablet viewports may cap the final row, never interior rows.
-    const shortViewport = (window.innerWidth || width) <= 1024 && viewportHeight <= 500;
-
-    const gap = width < 720 ? 8 : 12;
-    const n = tiles.length;
-    const r = photos.map((_, i) => ratioAt(i));
-
-    gallery.replaceChildren();
-
-    function addRow(begin, end, height, fullWidth) {
-      const wrapper = document.createElement("div");
-      wrapper.className = "photo-justified-row";
-      wrapper.style.gap = gap + "px";
-
-      let hasPortrait = false;
-      let maxPriority = 0;
-      for (let i = begin; i < end; i++) {
-        if (r[i] < 0.95) hasPortrait = true;
-        maxPriority = Math.max(maxPriority, priorityValue(photos[i]));
-      }
-      if (hasPortrait) wrapper.classList.add("photo-portrait-row");
-      if (!fullWidth) wrapper.classList.add("photo-final-row");
-      if (maxPriority >= 2) wrapper.classList.add("photo-priority-row");
-
-      for (let i = begin; i < end; i++) {
-        const tile = tiles[i];
-        tile.style.width = (height * r[i]) + "px";
-        tile.style.height = height + "px";
-        wrapper.appendChild(tile);
-      }
-      gallery.appendChild(wrapper);
-    }
+    const shortViewport = viewportWidth <= 1024 && viewportHeight <= 500;
+    const gap = gapFor(width);
+    const n = photos.length;
+    const r = photos.map(ratioOf);
 
     // Phone rows retain catalog order, using one photo unless adjacent tall portraits pair.
     // All except the final two rows must fill the available width.
-    if ((window.innerWidth || width) <= 720) {
+    if (viewportWidth <= 720) {
       const rows = [];
       for (let begin = 0; begin < n;) {
         const pairTallPortraits = begin + 1 < n &&
@@ -141,19 +78,18 @@
         begin = end;
       }
 
-      rows.forEach(({ begin, end }, rowIndex) => {
+      return rows.map(({ begin, end }, rowIndex) => {
         const count = end - begin;
         const sum = r.slice(begin, end).reduce((total, ratio) => total + ratio, 0);
         const exact = (width - gap * (count - 1)) / sum;
         const isPortraitRow = r[begin] < 0.95;
-        const isTrailingRow = rowIndex >= rows.length - 2;
+        const isTrailingRow = !fillsLastRows && rowIndex >= rows.length - 2;
         // Only the final two portrait rows may use the old height limit.
         const height = isTrailingRow && isPortraitRow
           ? Math.min(exact, 360, viewportHeight * 0.48, 420, width * 0.9)
           : exact;
-        addRow(begin, end, height, Math.abs(height - exact) < 0.01);
+        return { begin, end, height, fullWidth: Math.abs(height - exact) < 0.01 };
       });
-      return;
     }
 
     // Plan the entire filtered set together, including the final row. Natural
@@ -169,10 +105,7 @@
         // A third photo joins a row only when all three are portraits.
         if (count > MAX_PHOTOS_PER_ROW && r.slice(begin, end).some(ratio => ratio >= 0.95)) continue;
         const rowPhotos = photos.slice(begin, end);
-        const hasPortrait = rowPhotos.some(photo => {
-          const ratio = photo.thumbnailWidth / photo.thumbnailHeight || photo.aspectRatio;
-          return Number.isFinite(ratio) && ratio > 0 && ratio < 0.95;
-        });
+        const hasPortrait = r.slice(begin, end).some(ratio => ratio < 0.95);
         const desired = width < 720
           ? (hasPortrait ? Math.min(420, width * 0.9) : 230)
           : width < 1024 ? (hasPortrait ? 440 : 280)
@@ -190,7 +123,7 @@
           ...rowPhotos.map(photo => MAX_UPSCALE * photo.thumbnailHeight || Infinity)
         );
         // Interior rows always span the gallery. Only the final row may be shorter.
-        const height = end === n && (count > 1 || hasPortrait)
+        const height = end === n && (count > 1 ? !fillsLastRows : hasPortrait)
           ? Math.min(exact, cap, ceiling)
           : end === n ? Math.min(exact, ceiling) : exact;
         // Three across is allowed only while every photo keeps a short side this long.
@@ -200,6 +133,7 @@
         const target = wideSingle ? Math.min(exact, 640) : desired;
         let penalty = 10 + 110 * Math.pow(Math.log(height / target), 2);
         penalty += 900 * Math.pow(Math.max(0, width - used) / width, 2);
+        if (fillsLastRows && width - used > 1) penalty += 400;
         // An interior row can't be shortened, so a row beyond its photos' resolution is a last resort.
         if (height > ceiling) penalty += 2000 * (height / ceiling - 1) + 200;
         if (height < 190) penalty += 150;
@@ -223,36 +157,122 @@
         }
       }
     }
-    let begin = 0;
-    while (begin < n && choice[begin]) {
-      const row = choice[begin];
-      addRow(begin, row.end, row.height, row.fullWidth);
-      begin = row.end;
+    const rows = [];
+    for (let begin = 0; begin < n && choice[begin]; begin = choice[begin].end)
+      rows.push({ begin, ...choice[begin] });
+    return rows;
+  }
+
+  const gapFor = width => width < 720 ? 8 : 12;
+  window.PortfolioPhotoRows = Object.freeze({ plan: planRows, gapFor, ratioOf });
+
+  const gallery = document.getElementById("photo-gallery");
+  if (!gallery) return;
+  // Only on the home page, where the photos have no width until they are opened.
+  const section = document.getElementById("photography");
+
+  // The order, visibility and displayPriority of the photos come from the media catalog. The home
+  // page has its tiles in its HTML already, sorted by the time of day.
+  const shownPhotos = (window.PORTFOLIO_PHOTOS || []).filter(
+    p => p.visible !== false && p.file && p.alt
+  );
+  const readyTiles = section ? [...gallery.children] : [];
+  const allPhotos = readyTiles.length
+    ? readyTiles.map(tile => shownPhotos.find(photo => photo.file === tile.dataset.file) ?? {})
+    : shownPhotos;
+  let selected = allPhotos;
+  const tileOf = photo => allTiles[allPhotos.indexOf(photo)];
+
+  const path = name => "photography/published/" + encodeURIComponent(name);
+  // A value with a slash is a site path; a bare name lives in photography/thumbnails/.
+  const thumbnailPath = value => value.includes("/")
+    ? value.split("/").map(encodeURIComponent).join("/")
+    : "photography/thumbnails/" + encodeURIComponent(value);
+
+  const allTiles = readyTiles.length ? readyTiles : allPhotos.map(photo => {
+    const tile = document.createElement("div");
+    tile.dataset.file = photo.file;
+    tile.className = "photo-tile";
+    
+    tile.dataset.priority = String(photo.displayPriority || "normal");
+
+    const img = document.createElement("img");
+    img.loading = "lazy";
+    img.decoding = "async";
+    img.src = photo.thumbnail
+      ? thumbnailPath(photo.thumbnail)
+        + (photo.thumbnailVersion ? `?v=${encodeURIComponent(photo.thumbnailVersion)}` : "")
+      : path(photo.file);
+    img.alt = photo.alt;
+    tile.appendChild(img);
+    
+    return tile;
+  });
+
+  function render() {
+    const width = gallery.clientWidth;
+    if (!width) return;
+    // The photo that js/bookmarks.js shows at the top on phones isn't repeated while all are shown.
+    const lead = section?.querySelector(".project-lead");
+    const photos = selected.filter(photo =>
+      !(selected === allPhotos && lead?.offsetWidth && tileOf(photo).hasAttribute("data-lead")));
+    const tiles = photos.map(tileOf);
+    const rows = planRows(photos, {
+      width, viewportWidth: window.innerWidth || width, viewportHeight: window.innerHeight || 750,
+    });
+
+    gallery.replaceChildren();
+
+    for (const { begin, end, height, fullWidth } of rows) {
+      const wrapper = document.createElement("div");
+      wrapper.className = "photo-justified-row";
+      wrapper.style.gap = window.PortfolioPhotoRows.gapFor(width) + "px";
+
+      let hasPortrait = false;
+      let maxPriority = 0;
+      for (let i = begin; i < end; i++) {
+        if (ratioOf(photos[i]) < 0.95) hasPortrait = true;
+        maxPriority = Math.max(maxPriority, priorityValue(photos[i]));
+      }
+      if (hasPortrait) wrapper.classList.add("photo-portrait-row");
+      if (!fullWidth) wrapper.classList.add("photo-final-row");
+      if (maxPriority >= 2) wrapper.classList.add("photo-priority-row");
+
+      for (let i = begin; i < end; i++) {
+        const tile = tiles[i];
+        tile.style.width = (height * ratioOf(photos[i])) + "px";
+        tile.style.height = height + "px";
+        wrapper.appendChild(tile);
+      }
+      gallery.appendChild(wrapper);
     }
   }
 
   let frame = 0;
-  window.addEventListener("resize", () => {
+  const schedule = () => {
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(render);
-  }, { passive: true });
+  };
+  window.addEventListener("resize", schedule, { passive: true });
+  section?.addEventListener("toggle", render);
 
   window.PortfolioPhotographyGallery = Object.freeze({
-    setFilters(selected) {
-      const active = new Set(selected);
-      photos = active.size === 0 ? allPhotos : allPhotos.filter(photo =>
+    render,
+    setFilters(tags) {
+      const active = new Set(tags);
+      selected = active.size === 0 ? allPhotos : allPhotos.filter(photo =>
         [...active].some(tag => Array.isArray(photo.tags) && photo.tags.includes(tag))
       );
-      tiles = photos.map(photo => allTiles[allPhotos.indexOf(photo)]);
+      section?.classList.toggle("is-filtered", active.size > 0);
       const empty = document.getElementById("photo-empty");
       if (empty) {
-        empty.hidden = photos.length !== 0;
-        if (!photos.length) empty.textContent = active.size === 0
+        empty.hidden = selected.length !== 0;
+        if (!selected.length) empty.textContent = active.size === 0
           ? "No photographs are currently available."
           : "No photographs match those tags.";
       }
       render();
-      return { showing: photos.length, total: allPhotos.length };
+      return { showing: selected.length, total: allPhotos.length };
     }
   });
 

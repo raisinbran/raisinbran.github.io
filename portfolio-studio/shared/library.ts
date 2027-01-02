@@ -370,6 +370,12 @@ export function repointUses(catalogs: Catalogs, from: string, to: string): Catal
 
 export const isVideo = (src: string): boolean => /\.(mp4|webm)$/i.test(src);
 
+/** Whether a project shows this video with its sound kept, which its path does not tell. */
+export const hasKeptSound = (catalogs: Catalogs | null, src: string): boolean =>
+  !!catalogs?.projects.projects.some((project) =>
+    project.media.some((media) => media.src === src && media.sound),
+  );
+
 /** The description a project starts with when it adds a file the library already describes. */
 export function describeSource(catalogs: Catalogs | null, src: string): string {
   const item = catalogs?.library.items.find((each) => each.src === src);
