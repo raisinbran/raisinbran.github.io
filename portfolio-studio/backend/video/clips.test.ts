@@ -85,14 +85,18 @@ it("goes on after a damaged file, and leaves nothing behind once cleared", async
 
 // Closing Studio clears the queue. An ffmpeg left running would keep writing after it.
 it("stops ffmpeg when cleared, for the running clip and the waiting one", async () => {
-  const file = makeTestClip(source("long.mp4"), { seconds: 20 });
+  // H.264 would take most of the time here on a busy machine.
+  const file = makeTestClip(source("long.mp4"), { seconds: 20, codec: "mpeg4" });
   const [running, waiting] = [clips.add(file, "a"), clips.add(file, "a")];
   await expect
     .poll(() => (clips.status(running.id) as { progress?: number })?.progress, { timeout: 30_000 })
     .toBeGreaterThan(0);
 
+  const start = Date.now();
   await clips.clear();
 
+  // Left to finish, ffmpeg would need many seconds more.
+  expect(Date.now() - start).toBeLessThan(5_000);
   expect(clips.status(waiting.id)).toBeNull();
   expect(await readdir(root)).toEqual(["long.mp4"]);
 }, 60_000);

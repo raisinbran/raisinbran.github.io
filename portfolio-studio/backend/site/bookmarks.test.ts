@@ -243,10 +243,10 @@ describe("project bookmarks on the Home page", () => {
         await page.mouse.move(600 + (step = 1 - step), 100);
         return tall(part);
       };
-      await expect.poll(() => pointing(strip), slow).toBe(262);
+      await expect.poll(() => pointing(strip), slow).toBe(263);
       // Open or not, every bookmark is as tall as the row.
-      await expect.poll(() => pointing(open), slow).toBe(210);
-      await expect.poll(() => pointing(closed), slow).toBe(210);
+      await expect.poll(() => pointing(open), slow).toBe(211);
+      await expect.poll(() => pointing(closed), slow).toBe(211);
       expect(await pageHeight()).toBe(before);
 
       const link = await closed.boundingBox();
@@ -265,7 +265,7 @@ describe("project bookmarks on the Home page", () => {
       await page.mouse.move(600, 700);
       // Two moves within one frame would count as one, and the pointer would never leave.
       await expect.poll(() => page.evaluate("window.pointerAt"), slow).toBe(700);
-      await expect.poll(() => pointing(strip), slow).toBe(262);
+      await expect.poll(() => pointing(strip), slow).toBe(263);
     } finally {
       await browser.close();
     }
@@ -912,10 +912,15 @@ describe("project bookmarks on the Home page", () => {
       await atRest(row);
       const read = () =>
         links.evaluateAll((all) => all.map((one) => one.getBoundingClientRect().width));
-      // The logo bookmark counts as a closed one. With two wide out of thirteen shares, a wide
-      // bookmark is three times its share of the whole, which is 4.9 times a closed one's width now.
+      // The logo bookmark counts as a closed one. A wide bookmark is three times its share of the row,
+      // without the three gaps of 26 px between the groups. With two wide those gaps are 8 px, the
+      // archive's two keep the width that they have with one wide, and the other nine share the rest.
       // The widths are polled: a slow machine can start the change after the first check for rest.
-      const ratio = (3 * (12 + 1 / 3 - 2)) / (12 + 1 / 3 - 6);
+      const shares = 12 + 1 / 3;
+      const room = 1220 - 3 * 26;
+      const wide = (3 / shares) * room;
+      const archive = ((2 / 3) * (shares - 3) * room) / (shares * (shares - 1));
+      const ratio = wide / ((1220 - 3 * 8 - 2 * wide - 2 * archive) / 9);
       await settled(async () => {
         const all = await read();
         return Math.round((all[0] / all[2]) * 10) / 10;
@@ -1013,6 +1018,286 @@ describe("project bookmarks on the Home page", () => {
     },
     60_000,
   );
+
+  // The full title takes the closed one's place, so neither it nor the icon may be seen to move.
+  it.each([
+    { width: 1131, height: 640 },
+    { width: 1440, height: 900 },
+  ])(
+    "keeps every title and icon at its height and size, closed, hovered and open, at $width px",
+    async (size) => {
+      const browser = await openHome();
+      try {
+        const page = await browser.firstWindow();
+        await page.setViewportSize(size);
+        await page.waitForFunction(() => document.querySelector(".bookmarks-animate"));
+        await page.evaluate(() => document.fonts.ready);
+        await settled(() => page.locator(".bookmarks--page [style*=color]").count()).toBe(0);
+        const row = page.locator(".bookmarks--page");
+        const links = row.locator(UNITS);
+        /**
+         * Of each bookmark: how high its icon, closed title and full title end above its lower edge, how
+         * far each is off its middle, and the size of both titles. And the lines of its full title.
+         */
+        await page.evaluate((units) => {
+          const look = () =>
+            [...document.querySelectorAll(`.bookmarks--page :is(${units})`)].map((link) => {
+              const edge = link.getBoundingClientRect();
+              const part = (box: DOMRect) => [
+                edge.bottom - box.bottom,
+                (box.left + box.right - edge.left - edge.right) / 2,
+              ];
+              const text = (selector: string) => {
+                const title = link.querySelector(selector)!;
+                // The load bloom leaves a box around the row's own words.
+                let words: Node = title;
+                while (words.firstChild) words = words.firstChild;
+                const range = document.createRange();
+                range.selectNodeContents(words);
+                const size = parseFloat(getComputedStyle(title).fontSize);
+                return {
+                  place: [...part(range.getBoundingClientRect()), size],
+                  lines: Math.round(range.getBoundingClientRect().height / size / 1.15),
+                };
+              };
+              const icon = part(link.querySelector(".bookmark-icon")!.getBoundingClientRect());
+              const [short, full] = [text(".bookmark-short"), text(".bookmark-text")];
+              // A second line may push the icon up.
+              const isPushed = full.lines > 1 && link.matches(".is-wide, [aria-current]");
+              return { icon: isPushed ? [] : icon, short: short.place, full: full.place };
+            });
+          const first = look();
+          const seen = { most: 0, size: 0, frames: 0 };
+          const watch = () => {
+            seen.frames++;
+            look().forEach((now, at) => {
+              for (const part of ["icon", "short", "full"] as const)
+                now[part].forEach((one, kind) => {
+                  const off = Math.abs(one - first[at][part][kind]);
+                  const name = kind === 2 ? "size" : "most";
+                  seen[name] = Math.max(seen[name], off);
+                });
+            });
+            requestAnimationFrame(watch);
+          };
+          watch();
+          Object.assign(window, { first, seen });
+        }, UNITS);
+        type Places = { icon: number[]; short: number[]; full: number[] }[];
+        const first = await page.evaluate(() => (window as unknown as { first: Places }).first);
+        // A closed title and the full one that replaces it end at the same height, in one size.
+        for (const { short, full } of first) {
+          expect(Math.abs(short[0] - full[0])).toBeLessThan(0.5);
+          expect(short[2]).toBe(full[2]);
+        }
+        /** The most that anything was off its place in any frame since the start. */
+        const seen = () =>
+          page.evaluate(
+            () =>
+              (window as unknown as { seen: { most: number; size: number; frames: number } }).seen,
+          );
+        const count = await links.count();
+        const point = async (at: number) => {
+          await atRest(row);
+          await links.nth(at).hover();
+          await settled(() => links.nth(at).evaluate((one) => one.matches(".is-wide"))).toBe(true);
+          await atRest(row);
+        };
+        for (const at of [0, 4, count - 1]) await point(at);
+        // By the keyboard too.
+        await page.mouse.move(5, 5);
+        await links.nth(1).focus();
+        await page.keyboard.press("Tab");
+        await atRest(row);
+        await links.nth(1).click();
+        await atRest(row);
+        const { most, size: resized, frames } = await seen();
+        expect(frames).toBeGreaterThan(50);
+        expect(most).toBeLessThan(0.75);
+        expect(resized).toBe(0);
+        // With a project open and another bookmark hovered, the closed ones are at their narrowest.
+        for (const at of [4, count - 1]) await point(at);
+        const later = await seen();
+        // Smaller letters end up to 1 px higher. Only a narrow window has no room for the usual size.
+        expect(later.most).toBeLessThan(size.width > 1250 ? 0.75 : 1.5);
+        if (size.width > 1250) expect(later.size).toBe(0);
+      } finally {
+        await browser.close();
+      }
+    },
+    60_000,
+  );
+
+  // The logo bookmark comes in with the first project. Its room may not appear all at once.
+  it("moves no bookmark at once when a project opens or closes", async () => {
+    const browser = await openHome();
+    try {
+      const page = await browser.firstWindow();
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.waitForFunction(() => document.querySelector(".bookmarks-animate"));
+      const row = page.locator(".bookmarks--page");
+      await atRest(row);
+      /** How far the bookmarks are from where they were, before the first frame after a click. */
+      const jump = (selector: string) =>
+        row.evaluate(
+          (one, { selector, units }) => {
+            const lefts = () =>
+              [...one.querySelectorAll(units)].map((link) => link.getBoundingClientRect().left);
+            const before = lefts();
+            one.querySelector<HTMLElement>(selector)!.click();
+            return Math.max(...lefts().map((left, at) => Math.abs(left - before[at])));
+          },
+          { selector, units: UNITS },
+        );
+      expect(await jump(`${BOOKMARK}[href="#collapseBolt"]`)).toBeLessThan(1);
+      await settled(() => row.locator(".bookmark--logo").isVisible()).toBe(true);
+      await atRest(row);
+      expect(await jump(".bookmark--logo")).toBeLessThan(1);
+      await settled(() => row.locator(".bookmark--logo").isVisible()).toBe(false);
+    } finally {
+      await browser.close();
+    }
+  }, 60_000);
+
+  // The bar is a copy that takes the row's place on the way down. Nobody may see that happen.
+  it.each([
+    { width: 1131, height: 501, id: "collapseBolt" },
+    { width: 1440, height: 900, id: "photography" },
+  ])(
+    "hands the row over to the bar without a jump, at $width px in $id",
+    async ({ width, height, id }) => {
+      const browser = await openHome();
+      try {
+        const page = await browser.firstWindow();
+        await page.setViewportSize({ width, height });
+        await page.waitForFunction(() => document.querySelector(".bookmarks-animate"));
+        await page.evaluate((id) => (location.hash = id), id);
+        await page.mouse.move(5, 5);
+        const row = page.locator(".bookmarks--page");
+        await settled(() => row.locator(".bookmark--logo").isVisible()).toBe(true);
+        await atRest(row);
+        const step = 10;
+        const walk = (from: number, to: number) =>
+          page.evaluate(
+            async ({ from, to, step, units }) => {
+              const bar = document.querySelector<HTMLElement>(".bookmark-bar")!;
+              const content = document.getElementById("pilot-projects")!;
+              /** The bookmarks in sight with their titles and icons, and the groups' names. */
+              const look = () => {
+                const list = bar.hidden ? document.querySelector(".bookmarks--page")! : bar;
+                const parts = `:is(${units}), :is(${units}) > :is(.bookmark-short, .bookmark-icon), .group-label`;
+                return [...list.querySelectorAll(parts)].map((one) => {
+                  const { left, right, top, bottom } = one.getBoundingClientRect();
+                  return { across: [left, right], down: [top, bottom] };
+                });
+              };
+              const most = { across: 0, down: 0, content: 0 };
+              const states = new Set<boolean>();
+              const place = () => content.getBoundingClientRect().top + scrollY;
+              const start = place();
+              let last: ReturnType<typeof look> | undefined;
+              const way = Math.sign(to - from) * step;
+              for (let y = from; way > 0 ? y <= to : y >= to; y += way) {
+                scrollTo(0, y);
+                // The frame after the page has heard of the scroll.
+                await new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
+                const now = look();
+                states.add(bar.hidden);
+                now.forEach((one, at) => {
+                  for (const kind of ["across", "down"] as const)
+                    one[kind].forEach((edge, side) => {
+                      const was = last?.[at][kind][side] ?? edge;
+                      most[kind] = Math.max(most[kind], Math.abs(edge - was));
+                    });
+                });
+                most.content = Math.max(most.content, Math.abs(place() - start));
+                last = now;
+              }
+              return { ...most, sawBoth: states.size === 2 };
+            },
+            { from, to, step, units: UNITS },
+          );
+        for (const [from, to] of [
+          [0, 200],
+          [200, 0],
+        ]) {
+          const seen = await walk(from, to);
+          expect(seen.sawBoth).toBe(true);
+          // Nothing moves sideways, or further than the page does.
+          expect(seen.across).toBeLessThan(0.5);
+          expect(seen.down).toBeLessThanOrEqual(step + 0.5);
+          expect(seen.content).toBeLessThan(0.5);
+        }
+        // A browser scrolls before the page's scripts hear of it: the row waits where the bar will be.
+        const top = await row.evaluate((one) => {
+          scrollTo(0, 180);
+          return one.getBoundingClientRect().top;
+        });
+        expect(top).toBe(14);
+      } finally {
+        await browser.close();
+      }
+    },
+    60_000,
+  );
+
+  // A wheel scrolls the page under a pointer that stays on the row.
+  it("neither grows nor greys the bar that arrives under a still pointer", async () => {
+    const browser = await openHome();
+    try {
+      const page = await browser.firstWindow();
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.waitForFunction(() => document.querySelector(".bookmarks-animate"));
+      const row = page.locator(".bookmarks--page");
+      await row.locator(BOOKMARK).first().click();
+      await settled(() => row.locator(".bookmark--logo").isVisible()).toBe(true);
+      await atRest(row);
+      // High enough to be over the bar as well.
+      await page.mouse.move(760, 160);
+      await settled(() => row.locator(".is-wide").count()).toBe(1);
+      await atRest(row);
+      const wide = await row.locator(".is-wide .bookmark-short").textContent();
+      await page.evaluate(() => {
+        const bar = document.querySelector<HTMLElement>(".bookmark-bar")!;
+        const seen = { heights: [] as number[], grey: false };
+        const watch = () => {
+          if (!bar.hidden) {
+            seen.heights.push(bar.offsetHeight);
+            seen.grey ||= [...bar.querySelectorAll(".bookmark--time img")].some(
+              (image) => getComputedStyle(image).filter !== "none",
+            );
+          }
+          requestAnimationFrame(watch);
+        };
+        watch();
+        Object.assign(window, { seen });
+      });
+      for (let at = 0; at < 8; at++) {
+        await page.mouse.wheel(0, 40);
+        await page.waitForTimeout(60);
+      }
+      await settled(() => page.evaluate(() => scrollY)).toBe(320);
+      // The bar would take the pointer for a new one within this time.
+      await page.waitForTimeout(800);
+      const { heights, grey } = await page.evaluate(
+        () => (window as unknown as { seen: { heights: number[]; grey: boolean } }).seen,
+      );
+      expect(heights.length).toBeGreaterThan(5);
+      expect(heights).toEqual(heights.toSorted((a, b) => b - a));
+      expect(heights.at(-1)).toBe(228);
+      expect(grey).toBe(false);
+      // The same bookmark is still wide, and the bar grows once the pointer does move.
+      const bar = page.locator(".bookmark-bar");
+      expect(await bar.locator(".is-wide .bookmark-short").textContent()).toBe(wide);
+      let side = 0;
+      await settled(async () => {
+        await page.mouse.move(760 + (side = 1 - side), 160);
+        return bar.evaluate((one) => (one as HTMLElement).offsetHeight);
+      }).toBe(263);
+    } finally {
+      await browser.close();
+    }
+  }, 60_000);
 
   // Short titles are there to be large. A project without one still gets a title that fits.
   it.each([

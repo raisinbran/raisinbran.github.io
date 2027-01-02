@@ -274,7 +274,7 @@ html.has-open-photography body .site-section-intro > h1 {
   }
 
   .is-night .bookmark-bar {
-    box-shadow: 0 1px 0 #949ca1, 0 3px 6px rgba(10, 18, 23, .16), 0 -20px 32px 32px rgba(10, 18, 23, .34);
+    --bar-line: #949ca1;
   }
 
   .has-bookmarks.is-night .bookmark-bar .bookmark:not(.bookmark--logo)::after {
