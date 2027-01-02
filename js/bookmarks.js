@@ -259,7 +259,10 @@ function shareWords() {
     unit.dataset.shared = "1";
     const closed = unit.querySelector(":scope > .bookmark-short"), full = unit.querySelector(":scope > .bookmark-text");
     if (!closed || !full) continue;
-    const one = closed.textContent.trim(), two = full.textContent.trim();
+    // A bookmark's own subtitle (a <small>) is not part of its title: it stays as it is.
+    const small = full.querySelector(":scope > small");
+    const titleNodes = [...full.childNodes].filter(node => node !== small);
+    const one = closed.textContent.trim(), two = titleNodes.map(node => node.textContent).join("").trim();
     if (one.toLowerCase() === two.toLowerCase()) { unit.classList.add("is-same"); continue; }
     if (/\u00ad/.test(one + two)) continue;
     const ones = one.split(/\s+/), twos = two.split(/\s+/);
@@ -275,11 +278,11 @@ function shareWords() {
     ones.forEach((word, k) => closed.append(k === best.i
       ? part("", part("shared", word.slice(0, best.n)), part("rest", word.slice(best.n)))
       : part("rest", word)));
-    full.textContent = "";
+    for (const node of titleNodes) node.remove();
     const [head, tail] = [twos.slice(0, best.j).join(" "), twos.slice(best.j + 1).join(" ")];
     const word = twos[best.j];
     // In one element, as the load bloom (js/bloom.js) makes a block of each child, and would split the lines.
-    full.append(part("", head ? head + " " : "", part("shared", word.slice(0, best.n)),
+    full.prepend(part("", head ? head + " " : "", part("shared", word.slice(0, best.n)),
       word.slice(best.n) + (tail ? " " + tail : "")));
     unit.classList.add("has-shared");
   }

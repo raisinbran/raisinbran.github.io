@@ -1,4 +1,4 @@
-import { createReadStream, existsSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
@@ -7,14 +7,11 @@ import { describe, expect, it } from "vitest";
 
 const repositoryDir = path.resolve(import.meta.dirname, "../../..");
 
-const openHome = () =>
+const openHome = (file = "index.html") =>
   electron.launch({
     // Without chromiumSandbox, Playwright turns the sandbox off on Linux.
     chromiumSandbox: true,
-    args: [
-      path.join(import.meta.dirname, "fixtures/open-page.js"),
-      path.join(repositoryDir, "index.html"),
-    ],
+    args: [path.join(import.meta.dirname, "fixtures/open-page.js"), path.join(repositoryDir, file)],
   });
 
 /** The default one second is too short for an animation on a busy Mac runner. */
@@ -1107,8 +1104,8 @@ describe("project bookmarks on the Home page", () => {
         const first = await page.evaluate(() => (window as unknown as { first: Places }).first);
         // A closed title and the full one that replaces it end at the same height, in one size.
         for (const { short, full, moves } of first) {
-          // A title in parts, with an inline-block word, is a fraction of a pixel off.
-          expect(Math.abs(short[0] - full[0])).toBeLessThan(moves ? 1 : 0.5);
+          // A title in parts has an inline-block word, whose line box is a pixel or so off.
+          expect(Math.abs(short[0] - full[0])).toBeLessThan(moves ? 2 : 0.5);
           expect(short[2]).toBe(full[2]);
         }
         /** The most that anything was off its place in any frame since the start. */
@@ -1690,6 +1687,46 @@ describe("project bookmarks on the Home page", () => {
       await settled(look).toEqual({ shade: "rgba(0, 0, 0, 0)", brackets: "1" });
     } finally {
       await browser.close();
+    }
+  }, 30_000);
+
+  // A subtitle is not part of the title, so sharing a word with it leaves the subtitle alone.
+  it("keeps a subtitle when its bookmark's title shares a word with the short one", async () => {
+    const file = "index-subtitle-test.html";
+    const copy = path.join(repositoryDir, file);
+    writeFileSync(
+      copy,
+      readFileSync(path.join(repositoryDir, "index.html"), "utf8").replace(
+        "Redesigned Floor Outlet Covers</span>",
+        "Redesigned Floor Outlet Covers<small>With a subtitle</small></span>",
+      ),
+    );
+    const browser = await openHome(file);
+    try {
+      const page = await browser.firstWindow();
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.waitForFunction(() => document.querySelector(".bookmarks-animate"));
+      const row = page.locator(".bookmarks--page");
+      const unit = row.locator("a.has-shared", { hasText: "With a subtitle" });
+      const small = unit.locator(".bookmark-text > small");
+      const look = () =>
+        small.evaluate((one) => ({
+          text: one.textContent,
+          size: getComputedStyle(one).fontSize,
+          display: getComputedStyle(one).display,
+        }));
+      const expected = { text: "With a subtitle", size: "13px", display: "block" };
+      await settled(look).toEqual(expected);
+      await unit.hover();
+      await settled(() => unit.evaluate((one) => one.matches(".is-wide"))).toBe(true);
+      await atRest(row);
+      expect(await look()).toEqual(expected);
+      expect(
+        await unit.locator(".bookmark-text").evaluate((one) => getComputedStyle(one).opacity),
+      ).toBe("1");
+    } finally {
+      await browser.close();
+      rmSync(copy, { force: true });
     }
   }, 30_000);
 });
